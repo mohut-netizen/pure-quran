@@ -133,6 +133,20 @@ html, body {
   transition: background-color 0.28s ease, color 0.28s ease;
 }
 
+/* Seamless theme-matched status bar backdrop on iOS standalone PWAs */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--safe-top);
+  background: var(--bg-page);
+  z-index: 35;
+  pointer-events: none;
+  transition: background-color 0.28s ease;
+}
+
 button, input {
   font: inherit;
   color: inherit;

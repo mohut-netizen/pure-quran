@@ -4,10 +4,33 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Noor Quran" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#FBF8F1" id="meta-theme-color" />
+  <meta name="theme-color" content="#1E2022" id="meta-theme-color" />
+  <script>
+    // Apply saved theme & status-bar color before first paint to prevent a white bar flash on iOS launch
+    (function () {
+      try {
+        var colors = { light: '#FBF8F1', sepia: '#F2E7D0', dark: '#1E2022' };
+        var raw = localStorage.getItem('noor-quran-state-v1');
+        var t = 'light';
+        if (raw) {
+          var s = JSON.parse(raw).theme || {};
+          if (s.overrideTheme && (!s.overrideUntil || Date.now() < s.overrideUntil)) {
+            t = s.overrideTheme;
+          } else if (s.mode === 'dark' || s.mode === 'sepia' || s.mode === 'light') {
+            t = s.mode;
+          } else if (s.mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            t = 'dark';
+          }
+        }
+        document.documentElement.setAttribute('data-theme', t);
+        var m = document.getElementById('meta-theme-color');
+        if (m) m.setAttribute('content', colors[t] || '#FBF8F1');
+      } catch (e) {}
+    })();
+  </script>
   <meta name="description" content="A personal, distraction-free Quran reader and multi-language Tafsir comparison PWA." />
 
   <title>Noor Quran — Reader &amp; Tafsir</title>

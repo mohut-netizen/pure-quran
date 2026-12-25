@@ -176,6 +176,7 @@ export function applyTheme() {
   if (metaTheme) {
     metaTheme.setAttribute('content', THEME_META_COLORS[effective] || '#FBF8F1');
   }
+  document.documentElement.style.backgroundColor = THEME_META_COLORS[effective] || '#FBF8F1';
 
   const label = document.getElementById('hud-theme-label');
   if (label) {

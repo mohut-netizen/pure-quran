@@ -299,6 +299,7 @@
       <div class="settings-pills-bar" role="tablist" aria-label="Settings sections" data-i18n-aria-label="settings">
         <button type="button" class="settings-pill active" role="tab" aria-selected="true" data-settings-tab="general" data-i18n="settingsCatGeneral">General</button>
         <button type="button" class="settings-pill" role="tab" aria-selected="false" data-settings-tab="study-tabs" data-i18n="settingsCatStudyTabsShort">Study Tabs</button>
+        <button type="button" class="settings-pill" role="tab" aria-selected="false" data-settings-tab="about" data-i18n="settingsCatAbout">About</button>
       </div>
 
       <div class="modal-body settings-body" id="settings-modal-body">
@@ -420,10 +421,6 @@
           </section>
 
           <section class="settings-section">
-            <button type="button" id="btn-replay-onboarding" class="secondary-btn settings-tour-btn" data-i18n="btnReplayOnboarding">App Tour &amp; Welcome Guide</button>
-          </section>
-
-          <section class="settings-section">
             <h3 class="settings-heading" data-i18n="settingsLanguage">Language</h3>
             <div class="segmented" role="group" aria-label="Interface language" data-i18n-aria-label="ariaLanguageMode">
               <button type="button" class="seg-btn" data-lang-choice="en" lang="en">English</button>
@@ -516,6 +513,49 @@
             <p class="settings-hint" data-i18n="tafsirDragHint">Hold and drag commentaries to arrange their vertical scroll order, or toggle them on and off.</p>
             <div id="tafsir-stack-list" class="reorder-list"></div>
           </section>
+        </div>
+
+        <!-- Tab 3: About (Feedback & Welcome Guide) -->
+        <div class="settings-page hidden" data-settings-page="about">
+          <section class="settings-section">
+            <h3 class="settings-heading" data-i18n="feedbackHeading">Send Feedback</h3>
+            <p class="settings-hint" data-i18n="feedbackHint">Report a bug, suggest a feature, or flag a translation issue.</p>
+
+            <form id="feedback-form" class="feedback-form" novalidate>
+              <div class="feedback-cats" role="radiogroup" aria-label="Feedback category" data-i18n-aria-label="feedbackCategoryAria">
+                <button type="button" class="feedback-cat-pill active" data-feedback-cat="Bug" aria-checked="true" role="radio" data-i18n="feedbackCatBug">Bug</button>
+                <button type="button" class="feedback-cat-pill" data-feedback-cat="Suggestion" aria-checked="false" role="radio" data-i18n="feedbackCatSuggestion">Suggestion</button>
+                <button type="button" class="feedback-cat-pill" data-feedback-cat="Translation" aria-checked="false" role="radio" data-i18n="feedbackCatTranslation">Translation</button>
+                <button type="button" class="feedback-cat-pill" data-feedback-cat="Other" aria-checked="false" role="radio" data-i18n="feedbackCatOther">Other</button>
+              </div>
+
+              <div class="feedback-field">
+                <label for="feedback-message" data-i18n="feedbackMessageLabel">Message</label>
+                <textarea id="feedback-message" class="feedback-textarea" rows="4" maxlength="2000" placeholder="Tell us what happened or what you'd like to see…" data-i18n-placeholder="feedbackMessagePlaceholder" required></textarea>
+              </div>
+
+              <div class="feedback-field">
+                <label for="feedback-email" data-i18n="feedbackEmailLabel">Email (optional)</label>
+                <input id="feedback-email" class="feedback-input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" data-i18n-placeholder="feedbackEmailPlaceholder" />
+              </div>
+
+              <div id="feedback-status" class="feedback-status hidden" role="status" aria-live="polite"></div>
+
+              <button type="submit" id="btn-submit-feedback" class="primary-btn feedback-submit-btn" data-i18n="feedbackSubmit">Send Feedback</button>
+              <a id="feedback-fallback-link" class="link-btn feedback-fallback-link hidden" target="_blank" rel="noopener noreferrer" data-i18n="feedbackOpenBrowser">Open form in browser</a>
+            </form>
+          </section>
+
+          <section class="settings-section">
+            <h3 class="settings-heading" data-i18n="aboutGuideHeading">Welcome Guide</h3>
+            <p class="settings-hint" data-i18n="aboutGuideHint">Replay the quick walkthrough of reading modes, study gestures, and navigation.</p>
+            <button type="button" id="btn-replay-onboarding" class="secondary-btn settings-tour-btn" data-i18n="btnReplayOnboarding">App Tour &amp; Welcome Guide</button>
+          </section>
+
+          <div class="about-footer">
+            <span class="about-app-name">Pure Quran</span>
+            <span class="about-app-meta" data-i18n="aboutVersionNote">Read &amp; Understand</span>
+          </div>
         </div>
       </div>
     </div>

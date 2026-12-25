@@ -3236,3 +3236,140 @@ html[dir="rtl"] .subview-back-btn svg {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
   cursor: grabbing;
 }
+
+/* ============================================================
+   Settings -> About Tab & Feedback Form
+   ============================================================ */
+.feedback-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feedback-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.feedback-cat-pill {
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.feedback-cat-pill:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.feedback-cat-pill.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.feedback-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.feedback-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.feedback-textarea,
+.feedback-input {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  padding: 10px 12px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.feedback-textarea {
+  resize: vertical;
+  min-height: 92px;
+  line-height: 1.5;
+}
+
+.feedback-textarea:focus,
+.feedback-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.feedback-status {
+  font-size: 12.5px;
+  line-height: 1.45;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.feedback-status.is-success {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.feedback-status.is-error {
+  border-color: #C95B4E;
+  background: rgba(201, 91, 78, 0.1);
+  color: #B44034;
+}
+
+[data-theme="dark"] .feedback-status.is-error {
+  color: #F29489;
+  border-color: rgba(242, 148, 137, 0.45);
+}
+
+.feedback-submit-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.feedback-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.feedback-fallback-link {
+  align-self: center;
+  font-size: 12.5px;
+  text-decoration: none;
+}
+
+.about-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.about-app-name {
+  font-weight: 700;
+  color: var(--text-secondary);
+}

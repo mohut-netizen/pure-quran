@@ -16,6 +16,7 @@ import {
 } from './store.js';
 import { applyTheme, clearThemeOverride, getScheduleSummary } from './theme.js';
 import { attachVerticalDragReorder } from './drag.js';
+import { FEEDBACK_FORM, isFeedbackConfigured, submitFeedback } from './feedback.js';
 import {
   applyLanguageToDocument,
   formatRevelationType,
@@ -117,13 +118,13 @@ export class ModalsController {
   }
 
   showSettingsPage(pageId = 'general') {
-    const valid = ['general', 'study-tabs', 'translations', 'tafsir'];
+    const valid = ['general', 'study-tabs', 'about', 'translations', 'tafsir'];
     const target = valid.includes(pageId) ? pageId : 'general';
     this.currentSettingsPage = target;
     document.querySelectorAll('[data-settings-page]').forEach((el) => {
       el.classList.toggle('hidden', el.dataset.settingsPage !== target);
     });
-    const activePill = target === 'general' ? 'general' : 'study-tabs';
+    const activePill = target === 'general' ? 'general' : target === 'about' ? 'about' : 'study-tabs';
     document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
       const isAct = btn.dataset.settingsTab === activePill;
       btn.classList.toggle('active', isAct);
@@ -346,6 +347,11 @@ export class ModalsController {
         }
         applyLanguageToDocument();
         applyTheme();
+        const fbStatus = document.getElementById('feedback-status');
+        if (fbStatus) {
+          fbStatus.classList.add('hidden');
+          fbStatus.textContent = '';
+        }
         this.renderSurahList(this.surahSearch.value.trim());
         this.renderJuzGrid();
         this.pageJumpPreview.textContent = getPageSummary(Number(this.pageJumpInput.value) || 1);
@@ -366,6 +372,9 @@ export class ModalsController {
         if (this.onReplayOnboarding) this.onReplayOnboarding();
       });
     }
+
+    // About -> Feedback form (submits to Google Forms /formResponse)
+    this.initFeedbackForm();
 
     // Reading Mode buttons
     document.querySelectorAll('[data-setting-mode]').forEach((btn) => {
@@ -807,6 +816,96 @@ export class ModalsController {
         this.updateSettingsMenuSummaries();
         this.onSettingsChange('tafsirOrder');
       },
+    });
+  }
+
+  initFeedbackForm() {
+    const form = document.getElementById('feedback-form');
+    if (!form) return;
+
+    const messageEl = document.getElementById('feedback-message');
+    const emailEl = document.getElementById('feedback-email');
+    const statusEl = document.getElementById('feedback-status');
+    const submitBtn = document.getElementById('btn-submit-feedback');
+    const fallbackLink = document.getElementById('feedback-fallback-link');
+    const catBtns = Array.from(form.querySelectorAll('[data-feedback-cat]'));
+
+    let selectedCategory = 'Bug';
+
+    if (fallbackLink && FEEDBACK_FORM.viewUrl) {
+      fallbackLink.href = FEEDBACK_FORM.viewUrl;
+      fallbackLink.classList.remove('hidden');
+    }
+
+    const showStatus = (text, kind = '') => {
+      if (!statusEl) return;
+      statusEl.textContent = text;
+      statusEl.className = 'feedback-status';
+      if (kind) statusEl.classList.add(kind);
+    };
+
+    const hideStatus = () => {
+      if (!statusEl) return;
+      statusEl.classList.add('hidden');
+      statusEl.textContent = '';
+    };
+
+    catBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedCategory = btn.dataset.feedbackCat;
+        catBtns.forEach((b) => {
+          const isAct = b === btn;
+          b.classList.toggle('active', isAct);
+          b.setAttribute('aria-checked', String(isAct));
+        });
+        hideStatus();
+      });
+    });
+
+    messageEl?.addEventListener('input', hideStatus);
+    emailEl?.addEventListener('input', hideStatus);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideStatus();
+
+      const message = (messageEl?.value || '').trim();
+      const email = (emailEl?.value || '').trim();
+
+      if (!message) {
+        showStatus(t('feedbackErrorMessage'), 'is-error');
+        messageEl?.focus();
+        return;
+      }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showStatus(t('feedbackErrorEmail'), 'is-error');
+        emailEl?.focus();
+        return;
+      }
+      if (!isFeedbackConfigured()) {
+        showStatus(t('feedbackNotConfigured'), 'is-error');
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = t('feedbackSending');
+      }
+
+      try {
+        await submitFeedback({ category: selectedCategory, message, email });
+        if (messageEl) messageEl.value = '';
+        if (emailEl) emailEl.value = '';
+        showStatus(t('feedbackSuccess'), 'is-success');
+        this.onToast(t('feedbackSuccess'));
+      } catch {
+        showStatus(t('feedbackErrorNetwork'), 'is-error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = t('feedbackSubmit');
+        }
+      }
     });
   }
 }

@@ -1,9 +1,11 @@
-import { getSurahMeta } from './meta.js';
+import { getSurahMeta, TOTAL_PAGES } from './meta.js';
 import { dismissHint, getState } from './store.js';
 import { initTheme, toggleLightDarkOverride } from './theme.js';
+import { applyLanguageToDocument, formatSurahName, isRtl, t } from './i18n.js';
 import { QuranReader } from './reader.js';
 import { VerseSheet } from './sheet.js';
 import { ModalsController } from './modals.js';
+import { OnboardingController } from './onboarding.js';
 
 let toastTimer = null;
 function showToast(message) {
@@ -33,10 +35,10 @@ function updateBookmarkPill() {
 
 function updateHud({ surah, page, juz }) {
   const meta = getSurahMeta(surah);
-  document.getElementById('hud-surah').textContent = meta.en;
-  document.getElementById('hud-meta').textContent = `Juz ${juz} · Page ${page}`;
-  document.getElementById('bottom-page-label').textContent = `Page ${page} of 604`;
-  document.getElementById('bottom-juz-label').textContent = `Juz ${juz}`;
+  document.getElementById('hud-surah').textContent = formatSurahName(meta);
+  document.getElementById('hud-meta').textContent = t('hudMeta', { juz, page });
+  document.getElementById('bottom-page-label').textContent = t('pageOfTotal', { page, total: TOTAL_PAGES });
+  document.getElementById('bottom-juz-label').textContent = t('juzLabel', { juz });
   const scrubber = document.getElementById('page-scrubber');
   if (scrubber && document.activeElement !== scrubber) {
     scrubber.value = String(page);
@@ -44,6 +46,7 @@ function updateHud({ surah, page, juz }) {
 }
 
 async function boot() {
+  applyLanguageToDocument();
   applyTypographyVars();
   initTheme();
   updateBookmarkPill();
@@ -51,6 +54,47 @@ async function boot() {
   let reader;
   let sheet;
   let modals;
+  let onboarding;
+
+  const scheduleGestureHint = () => {
+    const hint = document.getElementById('gesture-hint');
+    if (!hint || getState().hintDismissed) return;
+    let hideTimer = null;
+    const dismiss = () => {
+      if (hideTimer) clearTimeout(hideTimer);
+      hint.classList.add('hidden');
+      dismissHint();
+    };
+    setTimeout(() => {
+      if (onboarding?.isOpen) return;
+      hint.classList.remove('hidden');
+      hideTimer = setTimeout(dismiss, 6000);
+    }, 1000);
+    document.getElementById('btn-dismiss-hint').addEventListener('click', dismiss, { once: true });
+  };
+
+  onboarding = new OnboardingController({
+    onLanguageChange: () => {
+      updateHud({
+        surah: reader.currentSurah,
+        ayah: reader.currentAyah,
+        page: reader.currentPage,
+        juz: reader.currentJuz,
+      });
+      reader.refreshLocalizedContent();
+      modals.renderSurahList(modals.surahSearch.value.trim());
+      modals.renderJuzGrid();
+      modals.syncSettingsUI();
+      if (sheet.isOpen) {
+        sheet.refreshLanguage();
+      }
+    },
+    onComplete: ({ isReplay }) => {
+      if (!isReplay) {
+        scheduleGestureHint();
+      }
+    },
+  });
 
   sheet = new VerseSheet({
     onClose: (lastStudied) => {
@@ -67,6 +111,9 @@ async function boot() {
     onBookmarkChange: () => {
       updateBookmarkPill();
       reader.refreshBookmarkHighlights();
+    },
+    onEditTabs: () => {
+      modals.openSettings('study-tabs');
     },
     onToast: showToast,
   });
@@ -95,7 +142,21 @@ async function boot() {
           sheet.syncTafsirJumpBar();
           sheet.loadVerseContent();
         }
+      } else if (key === 'language') {
+        updateHud({
+          surah: reader.currentSurah,
+          ayah: reader.currentAyah,
+          page: reader.currentPage,
+          juz: reader.currentJuz,
+        });
+        reader.refreshLocalizedContent();
+        if (sheet.isOpen) {
+          sheet.refreshLanguage();
+        }
       }
+    },
+    onReplayOnboarding: () => {
+      onboarding.open({ replay: true });
     },
     onToast: showToast,
   });
@@ -105,12 +166,12 @@ async function boot() {
     modals.openNav(reader.currentPage);
   });
   document.getElementById('btn-settings').addEventListener('click', () => {
-    modals.openSettings();
+    modals.openSettings('main');
   });
   document.getElementById('btn-mode-toggle').addEventListener('click', () => {
     const next = getState().readingMode === 'scroll' ? 'page' : 'scroll';
     reader.switchMode(next);
-    showToast(next === 'page' ? 'Classic Page View' : 'Continuous Scroll');
+    showToast(next === 'page' ? t('toastModePage') : t('toastModeScroll'));
   });
   document.querySelectorAll('[data-mode-pick]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -123,7 +184,7 @@ async function boot() {
     const bm = getState().bookmark;
     const meta = getSurahMeta(bm.surah);
     reader.jumpTo({ page: bm.page, surah: bm.surah, ayah: bm.ayah, highlight: true });
-    showToast(`Resumed ${meta.en} ${bm.surah}:${bm.ayah}`);
+    showToast(t('toastResumedBookmark', { surah: formatSurahName(meta), ref: `${bm.surah}:${bm.ayah}` }));
   });
 
   // Bottom quick page scrubber
@@ -135,38 +196,37 @@ async function boot() {
   // Bottom quick theme chip
   document.getElementById('btn-theme-quick').addEventListener('click', () => {
     const next = toggleLightDarkOverride();
-    showToast(next === 'dark' ? 'Dark mode' : 'Light mode');
+    showToast(next === 'dark' ? t('toastDarkMode') : t('toastLightMode'));
   });
 
-  // First-visit gentle gesture hint (auto-fades after 6s so reading stays clutter-free)
-  const hint = document.getElementById('gesture-hint');
-  if (!getState().hintDismissed) {
-    let hideTimer = null;
-    const dismiss = () => {
-      if (hideTimer) clearTimeout(hideTimer);
-      hint.classList.add('hidden');
-      dismissHint();
-    };
-    setTimeout(() => {
-      hint.classList.remove('hidden');
-      hideTimer = setTimeout(dismiss, 6000);
-    }, 1000);
-    document.getElementById('btn-dismiss-hint').addEventListener('click', dismiss);
+  // First-visit gentle gesture hint (deferred until onboarding is finished)
+  if (!onboarding.shouldShow()) {
+    scheduleGestureHint();
   }
 
   // Keyboard shortcuts for desktop/iPad hardware keyboards
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input, textarea')) return;
+    if (onboarding.isOpen) {
+      if (e.key === 'Escape' && onboarding.isReplay) onboarding.finish();
+      else if (e.key === 'ArrowRight') onboarding.goToStep(onboarding.step + (isRtl() ? -1 : 1));
+      else if (e.key === 'ArrowLeft') onboarding.goToStep(onboarding.step + (isRtl() ? 1 : -1));
+      return;
+    }
     if (e.key === 'Escape') {
-      if (sheet.isOpen) sheet.close();
-      else {
-        document.getElementById('nav-modal').classList.add('hidden');
+      const settingsOpen = !document.getElementById('settings-modal').classList.contains('hidden');
+      const navOpen = !document.getElementById('nav-modal').classList.contains('hidden');
+      if (settingsOpen) {
         document.getElementById('settings-modal').classList.add('hidden');
+      } else if (navOpen) {
+        document.getElementById('nav-modal').classList.add('hidden');
+      } else if (sheet.isOpen) {
+        sheet.close();
       }
     } else if (sheet.isOpen && e.key === 'ArrowRight') {
-      sheet.stepVerse(1);
+      sheet.stepVerse(isRtl() ? -1 : 1);
     } else if (sheet.isOpen && e.key === 'ArrowLeft') {
-      sheet.stepVerse(-1);
+      sheet.stepVerse(isRtl() ? 1 : -1);
     } else if (!sheet.isOpen && getState().readingMode === 'page') {
       if (e.key === 'ArrowLeft') reader.turnPage(1);
       else if (e.key === 'ArrowRight') reader.turnPage(-1);
@@ -174,6 +234,10 @@ async function boot() {
   });
 
   await reader.init();
+
+  if (onboarding.shouldShow()) {
+    onboarding.open({ replay: false });
+  }
 
   // Register Service Worker for offline PWA support
   if ('serviceWorker' in navigator) {

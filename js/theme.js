@@ -1,4 +1,5 @@
 import { getState, updateThemePrefs } from './store.js';
+import { formatThemeName, t } from './i18n.js';
 
 const THEME_META_COLORS = {
   light: '#FBF8F1',
@@ -24,7 +25,7 @@ function formatMinutesHHMM(totalMin) {
   const wrapped = ((Math.round(totalMin) % 1440) + 1440) % 1440;
   const h24 = Math.floor(wrapped / 60);
   const m = wrapped % 60;
-  const suffix = h24 >= 12 ? 'PM' : 'AM';
+  const suffix = h24 >= 12 ? t('pmLabel') : t('amLabel');
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
   return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
 }
@@ -163,8 +164,15 @@ export function getScheduleSummary() {
   const now = new Date();
   const { lightStartMin, darkStartMin, estimated } = getScheduleBounds(prefs, now);
   const label = prefs.autoMethod === 'solar'
-    ? `Sunrise ~${formatMinutesHHMM(lightStartMin)} · Sunset ~${formatMinutesHHMM(darkStartMin)}${estimated ? ' (est. from timezone)' : ''}`
-    : `Light at ${formatMinutesHHMM(lightStartMin)} · Dark at ${formatMinutesHHMM(darkStartMin)}`;
+    ? t('scheduleSolarSummary', {
+        light: formatMinutesHHMM(lightStartMin),
+        dark: formatMinutesHHMM(darkStartMin),
+        est: estimated ? t('scheduleSolarEst') : '',
+      })
+    : t('scheduleCustomSummary', {
+        light: formatMinutesHHMM(lightStartMin),
+        dark: formatMinutesHHMM(darkStartMin),
+      });
   return label;
 }
 
@@ -181,8 +189,8 @@ export function applyTheme() {
   const label = document.getElementById('hud-theme-label');
   if (label) {
     const mode = getState().theme.mode;
-    const cap = effective.charAt(0).toUpperCase() + effective.slice(1);
-    label.textContent = mode === 'auto' ? `${cap} · Auto` : cap;
+    const cap = formatThemeName(effective);
+    label.textContent = mode === 'auto' ? `${cap} · ${t('themeAutoSuffix')}` : cap;
   }
 
   if (onChangeCallback) onChangeCallback(effective);

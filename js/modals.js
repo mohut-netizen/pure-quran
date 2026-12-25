@@ -1,15 +1,30 @@
-import { JUZ_LIST, SURAHS, TAFSIR_CATALOG, TOTAL_PAGES } from './meta.js';
+import { JUZ_LIST, SURAHS, TAFSIR_CATALOG, TOTAL_PAGES, getSurahMeta } from './meta.js';
 import { escapeHtml } from './api.js';
 import {
-  getOrderedTabs,
+  getHiddenTabs,
   getState,
+  getVisibleTabs,
+  moveTranslationLastForArabic,
+  resetTabsToDefault,
   setDisplayPrefs,
-  setTabOrder,
+  setLanguage,
   setTafsirOrder,
+  setTabVisibility,
   setTypography,
+  setVisibleTabOrder,
   updateThemePrefs,
 } from './store.js';
-import { applyTheme, clearThemeOverride, getScheduleSummary } from './theme.js';
+import { applyTheme, clearThemeOverride, getScheduleSummary, resolveTheme } from './theme.js';
+import { attachVerticalDragReorder } from './drag.js';
+import {
+  applyLanguageToDocument,
+  formatRevelationType,
+  formatSurahName,
+  formatTab,
+  formatThemeName,
+  isRtl,
+  t,
+} from './i18n.js';
 
 function getPageSummary(pageNum) {
   const p = Math.max(1, Math.min(TOTAL_PAGES, Number(pageNum)));
@@ -23,14 +38,15 @@ function getPageSummary(pageNum) {
     if (JUZ_LIST[i].p <= p) juz = JUZ_LIST[i];
     else break;
   }
-  return `Page ${p} · ${surah.en} · Juz ${juz.j}`;
+  return t('pageSummary', { page: p, surah: formatSurahName(surah), juz: juz.j });
 }
 
 export class ModalsController {
-  constructor({ onNavigate, onModeChange, onSettingsChange, onToast }) {
+  constructor({ onNavigate, onModeChange, onSettingsChange, onReplayOnboarding, onToast }) {
     this.onNavigate = onNavigate;
     this.onModeChange = onModeChange;
     this.onSettingsChange = onSettingsChange;
+    this.onReplayOnboarding = onReplayOnboarding;
     this.onToast = onToast;
 
     this.navModal = document.getElementById('nav-modal');
@@ -43,6 +59,10 @@ export class ModalsController {
     this.pageJumpSlider = document.getElementById('page-jump-slider');
     this.pageJumpPreview = document.getElementById('page-jump-preview');
     this.btnPageJumpGo = document.getElementById('btn-page-jump-go');
+    this.solarStatusKey = 'solarLocal';
+    this.currentSettingsPage = 'main';
+    this.detachTabDrag = null;
+    this.detachTafsirDrag = null;
 
     this.bindModalChrome();
     this.initNavigationModal();
@@ -70,9 +90,66 @@ export class ModalsController {
     this.navModal.classList.remove('hidden');
   }
 
-  openSettings() {
+  openSettings(page = 'main') {
     this.syncSettingsUI();
+    this.showSettingsPage(page);
     this.settingsModal.classList.remove('hidden');
+  }
+
+  showSettingsPage(pageId = 'main') {
+    this.currentSettingsPage = pageId;
+    document.querySelectorAll('[data-settings-page]').forEach((el) => {
+      el.classList.toggle('hidden', el.dataset.settingsPage !== pageId);
+    });
+    const backBtn = document.getElementById('btn-settings-back');
+    const titleEl = document.getElementById('settings-modal-title');
+    backBtn?.classList.toggle('hidden', pageId === 'main');
+    if (titleEl) {
+      const titleMap = {
+        main: 'settings',
+        general: 'settingsCatGeneral',
+        display: 'settingsCatDisplay',
+        'study-tabs': 'settingsCatStudyTabs',
+        tafsir: 'settingsCatTafsir',
+      };
+      titleEl.textContent = t(titleMap[pageId] || 'settings');
+    }
+    const body = document.getElementById('settings-modal-body');
+    if (body) body.scrollTop = 0;
+  }
+
+  updateSettingsMenuSummaries() {
+    const state = getState();
+    const langLabel = state.language === 'ar' ? t('langArabic') : t('langEnglish');
+    const modeLabel = state.readingMode === 'page' ? t('modePageFull') : t('modeScrollFull');
+    const subGeneral = document.getElementById('settings-sub-general');
+    if (subGeneral) {
+      subGeneral.textContent = t('settingsCatGeneralSub', { lang: langLabel, mode: modeLabel });
+    }
+
+    const subDisplay = document.getElementById('settings-sub-display');
+    if (subDisplay) {
+      subDisplay.textContent = t('settingsCatDisplaySub', {
+        theme: formatThemeName(resolveTheme()),
+        qSize: state.quranFontSize,
+        sSize: state.studyFontSize,
+      });
+    }
+
+    const visibleTabs = getVisibleTabs().map(formatTab);
+    const subTabs = document.getElementById('settings-sub-study-tabs');
+    if (subTabs) {
+      subTabs.textContent = t('settingsCatStudyTabsSub', {
+        count: visibleTabs.length,
+        first: visibleTabs[0]?.label || '',
+      });
+    }
+
+    const enabledTafsirCount = state.tafsirOrder.filter((b) => b.enabled).length;
+    const subTafsir = document.getElementById('settings-sub-tafsir');
+    if (subTafsir) {
+      subTafsir.textContent = t('settingsCatTafsirSub', { count: enabledTafsirCount });
+    }
   }
 
   initNavigationModal() {
@@ -94,25 +171,7 @@ export class ModalsController {
     });
 
     // Juz grid
-    this.juzGrid.innerHTML = JUZ_LIST.map(
-      (j) => `
-      <button type="button" class="juz-card" data-juz-page="${j.p}" data-juz-surah="${j.s}" data-juz-ayah="${j.a}">
-        <div class="juz-card-num">Juz ${j.j}</div>
-        <div class="juz-card-sub">${escapeHtml(j.en)} ${j.s}:${j.a}</div>
-        <div class="juz-card-page">Page ${j.p}</div>
-      </button>
-    `
-    ).join('');
-    this.juzGrid.querySelectorAll('.juz-card').forEach((card) => {
-      card.addEventListener('click', () => {
-        this.navModal.classList.add('hidden');
-        this.onNavigate({
-          page: Number(card.dataset.juzPage),
-          surah: Number(card.dataset.juzSurah),
-          ayah: Number(card.dataset.juzAyah),
-        });
-      });
-    });
+    this.renderJuzGrid();
 
     // Page jump input & slider
     const syncPreview = (val) => {
@@ -145,8 +204,32 @@ export class ModalsController {
     });
   }
 
+  renderJuzGrid() {
+    this.juzGrid.innerHTML = JUZ_LIST.map((j) => {
+      const meta = getSurahMeta(j.s);
+      return `
+      <button type="button" class="juz-card" data-juz-page="${j.p}" data-juz-surah="${j.s}" data-juz-ayah="${j.a}">
+        <div class="juz-card-num">${escapeHtml(t('juzLabel', { juz: j.j }))}</div>
+        <div class="juz-card-sub">${escapeHtml(formatSurahName(meta))} ${j.s}:${j.a}</div>
+        <div class="juz-card-page">${escapeHtml(t('pageLabel', { page: j.p }))}</div>
+      </button>
+    `;
+    }).join('');
+    this.juzGrid.querySelectorAll('.juz-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        this.navModal.classList.add('hidden');
+        this.onNavigate({
+          page: Number(card.dataset.juzPage),
+          surah: Number(card.dataset.juzSurah),
+          ayah: Number(card.dataset.juzAyah),
+        });
+      });
+    });
+  }
+
   renderSurahList(query) {
     const q = query.toLowerCase();
+    const rtl = isRtl();
     const matches = SURAHS.filter((s) => {
       if (!q) return true;
       return (
@@ -164,18 +247,18 @@ export class ModalsController {
           <button type="button" class="surah-row" data-surah-num="${s.n}" data-surah-page="${s.p}">
             <span class="surah-num-badge">${s.n}</span>
             <span class="surah-row-info">
-              <div class="surah-row-name">${escapeHtml(s.en)}</div>
-              <div class="surah-row-sub">${escapeHtml(s.tr)} · ${s.type} · ${s.v} ayahs</div>
+              <div class="surah-row-name">${escapeHtml(rtl ? s.ar : s.en)}</div>
+              <div class="surah-row-sub">${rtl ? '' : `${escapeHtml(s.tr)} · `}${escapeHtml(formatRevelationType(s.type))} · ${escapeHtml(t('ayahsCount', { count: s.v }))}</div>
             </span>
             <span class="surah-row-right">
-              <div class="surah-row-ar" dir="rtl" lang="ar">${escapeHtml(s.ar)}</div>
-              <div class="surah-row-page">p. ${s.p}</div>
+              <div class="surah-row-ar" dir="${rtl ? 'ltr' : 'rtl'}" lang="${rtl ? 'en' : 'ar'}">${escapeHtml(rtl ? s.en : s.ar)}</div>
+              <div class="surah-row-page">${escapeHtml(t('pageAbbrev', { page: s.p }))}</div>
             </span>
           </button>
         `
           )
           .join('')
-      : `<div class="empty-state">No surah matches "${escapeHtml(query)}".</div>`;
+      : `<div class="empty-state">${escapeHtml(t('noSurahMatch', { query }))}</div>`;
 
     this.surahList.querySelectorAll('.surah-row').forEach((row) => {
       row.addEventListener('click', () => {
@@ -190,6 +273,59 @@ export class ModalsController {
   }
 
   initSettingsModal() {
+    // Drill-in sub-page navigation
+    document.querySelectorAll('[data-settings-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.showSettingsPage(btn.dataset.settingsNav);
+      });
+    });
+    document.getElementById('btn-settings-back')?.addEventListener('click', () => {
+      this.showSettingsPage('main');
+    });
+
+    // Reset study tabs to default order (all visible)
+    document.getElementById('btn-reset-tabs')?.addEventListener('click', () => {
+      resetTabsToDefault();
+      this.renderTabOrderList();
+      this.updateSettingsMenuSummaries();
+      this.onSettingsChange('tabOrder');
+      this.onToast(t('toastTabsReset'));
+    });
+
+    // Language toggle (English / Arabic)
+    document.querySelectorAll('[data-lang-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextLang = btn.dataset.langChoice;
+        if (nextLang === getState().language) return;
+        setLanguage(nextLang);
+        let tabOrderChanged = false;
+        if (nextLang === 'ar') {
+          moveTranslationLastForArabic();
+          tabOrderChanged = true;
+        }
+        applyLanguageToDocument();
+        applyTheme();
+        this.renderSurahList(this.surahSearch.value.trim());
+        this.renderJuzGrid();
+        this.pageJumpPreview.textContent = getPageSummary(Number(this.pageJumpInput.value) || 1);
+        this.syncSettingsUI();
+        this.onSettingsChange('language');
+        if (tabOrderChanged) {
+          this.onSettingsChange('tabOrder');
+          this.onToast(t('toastArabicTafsirFirst'));
+        }
+      });
+    });
+
+    // Replay App Tour / Onboarding
+    const replayBtn = document.getElementById('btn-replay-onboarding');
+    if (replayBtn) {
+      replayBtn.addEventListener('click', () => {
+        this.settingsModal.classList.add('hidden');
+        if (this.onReplayOnboarding) this.onReplayOnboarding();
+      });
+    }
+
     // Reading Mode buttons
     document.querySelectorAll('[data-setting-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -212,13 +348,13 @@ export class ModalsController {
       const val = Number(qSlider.value);
       setTypography({ quranFontSize: val });
       document.documentElement.style.setProperty('--quran-font-size', `${val}px`);
-      document.getElementById('val-quran-size').textContent = `${val} px`;
+      document.getElementById('val-quran-size').textContent = t('sizePx', { size: val });
     });
     sSlider.addEventListener('input', () => {
       const val = Number(sSlider.value);
       setTypography({ studyFontSize: val });
       document.documentElement.style.setProperty('--study-font-size', `${val}px`);
-      document.getElementById('val-study-size').textContent = `${val} px`;
+      document.getElementById('val-study-size').textContent = t('sizePx', { size: val });
     });
 
     // Theme mode selector
@@ -233,7 +369,7 @@ export class ModalsController {
     document.getElementById('btn-clear-override').addEventListener('click', () => {
       clearThemeOverride();
       this.syncSettingsUI();
-      this.onToast('Resumed scheduled theme');
+      this.onToast(t('toastResumedSchedule'));
     });
 
     // Auto schedule controls
@@ -271,10 +407,12 @@ export class ModalsController {
     document.getElementById('btn-use-location').addEventListener('click', () => {
       const status = document.getElementById('solar-status');
       if (!navigator.geolocation) {
-        status.textContent = 'Geolocation unavailable';
+        this.solarStatusKey = 'solarUnavailable';
+        status.textContent = t(this.solarStatusKey);
         return;
       }
-      status.textContent = 'Detecting…';
+      this.solarStatusKey = 'solarDetecting';
+      status.textContent = t(this.solarStatusKey);
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const lat = Number(pos.coords.latitude.toFixed(2));
@@ -282,12 +420,14 @@ export class ModalsController {
           updateThemePrefs({ lat, lng, overrideTheme: null, overrideUntil: null });
           latIn.value = String(lat);
           lngIn.value = String(lng);
-          status.textContent = 'Location saved locally';
+          this.solarStatusKey = 'solarSaved';
+          status.textContent = t(this.solarStatusKey);
           applyTheme();
           this.syncSettingsUI();
         },
         () => {
-          status.textContent = 'Permission denied (using estimate)';
+          this.solarStatusKey = 'solarDenied';
+          status.textContent = t(this.solarStatusKey);
         },
         { timeout: 8000 }
       );
@@ -296,15 +436,18 @@ export class ModalsController {
 
   syncSettingsUI() {
     const state = getState();
+    document.querySelectorAll('[data-lang-choice]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.langChoice === state.language);
+    });
     document.querySelectorAll('[data-setting-mode]').forEach((b) => {
       b.classList.toggle('active', b.dataset.settingMode === state.readingMode);
     });
     document.getElementById('toggle-tafsir-pills').checked = state.showTafsirPills;
 
     document.getElementById('slider-quran-size').value = String(state.quranFontSize);
-    document.getElementById('val-quran-size').textContent = `${state.quranFontSize} px`;
+    document.getElementById('val-quran-size').textContent = t('sizePx', { size: state.quranFontSize });
     document.getElementById('slider-study-size').value = String(state.studyFontSize);
-    document.getElementById('val-study-size').textContent = `${state.studyFontSize} px`;
+    document.getElementById('val-study-size').textContent = t('sizePx', { size: state.studyFontSize });
 
     // Theme controls
     document.querySelectorAll('[data-theme-choice]').forEach((b) => {
@@ -313,10 +456,11 @@ export class ModalsController {
     const ovBanner = document.getElementById('theme-override-banner');
     ovBanner.classList.toggle('hidden', !state.theme.overrideTheme);
     if (state.theme.overrideTheme) {
+      const ovThemeName = formatThemeName(state.theme.overrideTheme);
       document.getElementById('theme-override-text').textContent =
         state.theme.mode === 'auto'
-          ? `Override (${state.theme.overrideTheme}) active until next scheduled switch.`
-          : `Override (${state.theme.overrideTheme}) active from double-tap.`;
+          ? t('overrideAutoText', { theme: ovThemeName })
+          : t('overrideManualText', { theme: ovThemeName });
     }
 
     const autoPanel = document.getElementById('auto-schedule-panel');
@@ -330,30 +474,65 @@ export class ModalsController {
     document.getElementById('input-light-start').value = state.theme.lightStart || '06:30';
     document.getElementById('input-lat').value = state.theme.lat ?? '';
     document.getElementById('input-lng').value = state.theme.lng ?? '';
+    document.getElementById('solar-status').textContent = t(this.solarStatusKey || 'solarLocal');
     document.getElementById('schedule-summary').textContent = getScheduleSummary();
+    this.showSettingsPage(this.currentSettingsPage);
+    this.updateSettingsMenuSummaries();
 
     this.renderTabOrderList();
     this.renderTafsirStackList();
   }
 
+  dragHandleMarkup() {
+    return `<button type="button" class="drag-handle" aria-label="${escapeHtml(t('ariaDragHandle'))}" title="${escapeHtml(t('ariaDragHandle'))}">
+      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <circle cx="5.5" cy="3.5" r="1.3"/><circle cx="10.5" cy="3.5" r="1.3"/>
+        <circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/>
+        <circle cx="5.5" cy="12.5" r="1.3"/><circle cx="10.5" cy="12.5" r="1.3"/>
+      </svg>
+    </button>`;
+  }
+
   renderTabOrderList() {
     const container = document.getElementById('tab-order-list');
-    const ordered = getOrderedTabs();
-    container.innerHTML = ordered
+    const previewEl = document.getElementById('study-tabs-preview');
+    const hiddenSection = document.getElementById('hidden-tabs-section');
+    const hiddenList = document.getElementById('hidden-tabs-list');
+
+    const visible = getVisibleTabs().map(formatTab);
+    const hidden = getHiddenTabs().map(formatTab);
+    const isOnlyOne = visible.length <= 1;
+
+    // Live Hold Menu Preview bar
+    if (previewEl) {
+      previewEl.innerHTML = visible
+        .map(
+          (tab, idx) =>
+            `<span class="study-preview-pill${idx === 0 ? ' active' : ''}">${escapeHtml(tab.shortLabel)}</span>`
+        )
+        .join('');
+    }
+
+    // Active (visible) tabs — hold & drag reorderable + hide button + up/down fallback
+    container.innerHTML = visible
       .map(
-        (t, idx) => `
-        <div class="reorder-item">
+        (tItem, idx) => `
+        <div class="reorder-item" data-drag-id="${tItem.id}">
+          ${this.dragHandleMarkup()}
           <span class="reorder-rank${idx === 0 ? ' is-first' : ''}">${idx + 1}</span>
           <div class="reorder-info">
-            <div class="reorder-title">${escapeHtml(t.label)}${idx === 0 ? ' <span class="lang-badge">Default</span>' : ''}</div>
-            <div class="reorder-sub">${escapeHtml(t.description)}</div>
+            <div class="reorder-title">${escapeHtml(tItem.label)}${idx === 0 ? ` <span class="lang-badge">${escapeHtml(t('defaultBadge'))}</span>` : ''}</div>
+            <div class="reorder-sub">${escapeHtml(tItem.description)}</div>
           </div>
           <div class="reorder-controls">
-            <button type="button" class="move-btn" data-tab-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Move up">
+            <button type="button" class="move-btn" data-tab-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="${escapeHtml(t('ariaMoveUp'))}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="18 15 12 9 6 15"/></svg>
             </button>
-            <button type="button" class="move-btn" data-tab-move="${idx}" data-dir="1" ${idx === ordered.length - 1 ? 'disabled' : ''} aria-label="Move down">
+            <button type="button" class="move-btn" data-tab-move="${idx}" data-dir="1" ${idx === visible.length - 1 ? 'disabled' : ''} aria-label="${escapeHtml(t('ariaMoveDown'))}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <button type="button" class="move-btn hide-tab-btn" data-tab-hide="${tItem.id}" ${isOnlyOne ? 'disabled' : ''} aria-label="${escapeHtml(t('ariaHideTab', { name: tItem.label }))}" title="${escapeHtml(t('ariaHideTab', { name: tItem.label }))}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
           </div>
         </div>
@@ -365,15 +544,66 @@ export class ModalsController {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.tabMove);
         const dir = Number(btn.dataset.dir);
-        const nextOrder = getState().tabOrder.slice();
+        const nextVisible = visible.map((v) => v.id);
         const swap = idx + dir;
-        if (swap < 0 || swap >= nextOrder.length) return;
-        [nextOrder[idx], nextOrder[swap]] = [nextOrder[swap], nextOrder[idx]];
-        setTabOrder(nextOrder);
+        if (swap < 0 || swap >= nextVisible.length) return;
+        [nextVisible[idx], nextVisible[swap]] = [nextVisible[swap], nextVisible[idx]];
+        setVisibleTabOrder(nextVisible);
         this.renderTabOrderList();
+        this.updateSettingsMenuSummaries();
         this.onSettingsChange('tabOrder');
       });
     });
+
+    container.querySelectorAll('[data-tab-hide]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ok = setTabVisibility(btn.dataset.tabHide, false);
+        if (!ok) {
+          this.onToast(t('toastMinOneTab'));
+          return;
+        }
+        this.renderTabOrderList();
+        this.updateSettingsMenuSummaries();
+        this.onSettingsChange('tabOrder');
+      });
+    });
+
+    if (this.detachTabDrag) this.detachTabDrag();
+    this.detachTabDrag = attachVerticalDragReorder(container, {
+      onReorder: (newIds) => {
+        setVisibleTabOrder(newIds);
+        this.renderTabOrderList();
+        this.updateSettingsMenuSummaries();
+        this.onSettingsChange('tabOrder');
+      },
+    });
+
+    // Hidden tabs section
+    if (hiddenSection && hiddenList) {
+      hiddenSection.classList.toggle('hidden', hidden.length === 0);
+      hiddenList.innerHTML = hidden
+        .map(
+          (tItem) => `
+          <div class="reorder-item disabled-item">
+            <div class="reorder-info">
+              <div class="reorder-title">${escapeHtml(tItem.label)}</div>
+              <div class="reorder-sub">${escapeHtml(tItem.description)}</div>
+            </div>
+            <button type="button" class="secondary-btn add-tab-btn" data-tab-show="${tItem.id}" aria-label="${escapeHtml(t('ariaShowTab', { name: tItem.label }))}">+ ${escapeHtml(t('btnAddTab'))}</button>
+          </div>
+        `
+        )
+        .join('');
+
+      hiddenList.querySelectorAll('[data-tab-show]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setTabVisibility(btn.dataset.tabShow, true);
+          this.renderTabOrderList();
+          this.updateSettingsMenuSummaries();
+          this.onSettingsChange('tabOrder');
+        });
+      });
+    }
   }
 
   renderTafsirStackList() {
@@ -386,20 +616,21 @@ export class ModalsController {
         const book = byId.get(entry.id);
         if (!book) return '';
         return `
-          <div class="reorder-item${entry.enabled ? '' : ' disabled-item'}">
-            <input type="checkbox" class="ios-switch" data-tafsir-toggle="${idx}" ${entry.enabled ? 'checked' : ''} aria-label="Enable ${escapeHtml(book.name)}" />
+          <div class="reorder-item${entry.enabled ? '' : ' disabled-item'}" data-drag-id="${book.id}">
+            ${this.dragHandleMarkup()}
+            <input type="checkbox" class="ios-switch" data-tafsir-toggle="${idx}" ${entry.enabled ? 'checked' : ''} aria-label="${escapeHtml(t('ariaEnableBook', { name: book.name }))}" />
             <div class="reorder-info">
-              <div class="reorder-title" dir="ltr">
+              <div class="reorder-title">
                 <bdi dir="${book.dir}" lang="${book.lang}">${escapeHtml(book.name)}</bdi>
                 <span class="lang-badge ${book.lang === 'ar' ? 'ar' : ''}">${book.lang.toUpperCase()}</span>
               </div>
-              <div class="reorder-sub" dir="ltr"><bdi dir="${book.dir}" lang="${book.lang}">${escapeHtml(book.author)}</bdi></div>
+              <div class="reorder-sub"><bdi dir="${book.dir}" lang="${book.lang}">${escapeHtml(book.author)}</bdi></div>
             </div>
             <div class="reorder-controls">
-              <button type="button" class="move-btn" data-tafsir-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Move up">
+              <button type="button" class="move-btn" data-tafsir-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="${escapeHtml(t('ariaMoveUp'))}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="18 15 12 9 6 15"/></svg>
               </button>
-              <button type="button" class="move-btn" data-tafsir-move="${idx}" data-dir="1" ${idx === order.length - 1 ? 'disabled' : ''} aria-label="Move down">
+              <button type="button" class="move-btn" data-tafsir-move="${idx}" data-dir="1" ${idx === order.length - 1 ? 'disabled' : ''} aria-label="${escapeHtml(t('ariaMoveDown'))}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
               </button>
             </div>
@@ -415,6 +646,7 @@ export class ModalsController {
         next[idx].enabled = cb.checked;
         setTafsirOrder(next);
         this.renderTafsirStackList();
+        this.updateSettingsMenuSummaries();
         this.onSettingsChange('tafsirOrder');
       });
     });
@@ -429,8 +661,21 @@ export class ModalsController {
         [next[idx], next[swap]] = [next[swap], next[idx]];
         setTafsirOrder(next);
         this.renderTafsirStackList();
+        this.updateSettingsMenuSummaries();
         this.onSettingsChange('tafsirOrder');
       });
+    });
+
+    if (this.detachTafsirDrag) this.detachTafsirDrag();
+    this.detachTafsirDrag = attachVerticalDragReorder(container, {
+      onReorder: (newIds) => {
+        const byEntryId = new Map(getState().tafsirOrder.map((item) => [item.id, item]));
+        const next = newIds.map((id) => ({ ...byEntryId.get(id) })).filter((i) => i && i.id);
+        setTafsirOrder(next);
+        this.renderTafsirStackList();
+        this.updateSettingsMenuSummaries();
+        this.onSettingsChange('tafsirOrder');
+      },
     });
   }
 }

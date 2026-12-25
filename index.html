@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" dir="ltr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0" />
@@ -15,8 +15,11 @@
         var colors = { light: '#FBF8F1', sepia: '#F2E7D0', dark: '#1E2022' };
         var raw = localStorage.getItem('noor-quran-state-v1');
         var t = 'light';
+        var lang = 'en';
         if (raw) {
-          var s = JSON.parse(raw).theme || {};
+          var parsed = JSON.parse(raw);
+          lang = parsed.language === 'ar' ? 'ar' : 'en';
+          var s = parsed.theme || {};
           if (s.overrideTheme && (!s.overrideUntil || Date.now() < s.overrideUntil)) {
             t = s.overrideTheme;
           } else if (s.mode === 'dark' || s.mode === 'sepia' || s.mode === 'light') {
@@ -25,6 +28,8 @@
             t = 'dark';
           }
         }
+        document.documentElement.setAttribute('lang', lang);
+        document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
         document.documentElement.setAttribute('data-theme', t);
         var m = document.getElementById('meta-theme-color');
         if (m) m.setAttribute('content', colors[t] || '#FBF8F1');
@@ -42,28 +47,28 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body class="mode-scroll">
   <!-- Subtle Top Reader Chrome (single-tap toggles visibility) -->
-  <header id="top-chrome" class="chrome chrome-top" aria-label="Reader controls">
+  <header id="top-chrome" class="chrome chrome-top" aria-label="Reader controls" data-i18n-aria-label="ariaReaderControls">
     <div class="chrome-top-inner">
-      <button id="btn-nav-jump" class="nav-pill" type="button" aria-label="Open Surah, Juz, or Page navigation">
+      <button id="btn-nav-jump" class="nav-pill" type="button" aria-label="Open Surah, Juz, or Page navigation" data-i18n-aria-label="ariaNavJump">
         <span class="nav-pill-surah" id="hud-surah">Al-Fatihah</span>
         <span class="nav-pill-meta" id="hud-meta">Juz 1 · Page 1</span>
       </button>
 
       <div class="chrome-actions">
-        <button id="btn-bookmark-resume" class="icon-pill bookmark-resume-btn" type="button" aria-label="Jump to currently reading bookmark" title="Resume bookmark">
+        <button id="btn-bookmark-resume" class="icon-pill bookmark-resume-btn" type="button" aria-label="Jump to currently reading bookmark" data-i18n-aria-label="ariaResumeBookmark" title="Resume bookmark" data-i18n-title="titleResumeBookmark">
           <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M6 3a2 2 0 0 0-2 2v16l8-4 8 4V5a2 2 0 0 0-2-2H6z"/>
           </svg>
           <span id="hud-bookmark-label" class="bookmark-label">1:1</span>
         </button>
 
-        <button id="btn-mode-toggle" class="icon-btn" type="button" aria-label="Switch reading mode" title="Toggle Scroll / Page View">
+        <button id="btn-mode-toggle" class="icon-btn" type="button" aria-label="Switch reading mode" data-i18n-aria-label="ariaSwitchMode" title="Toggle Scroll / Page View" data-i18n-title="titleSwitchMode">
           <svg class="icon icon-mode-page" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v15a1.5 1.5 0 0 0-1.5-1.5H4.5A2.5 2.5 0 0 0 2 21V5.5z"/>
             <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v15a1.5 1.5 0 0 1 1.5-1.5h6A2.5 2.5 0 0 1 22 21V5.5z"/>
@@ -76,7 +81,7 @@
           </svg>
         </button>
 
-        <button id="btn-settings" class="icon-btn" type="button" aria-label="Open settings" title="Settings">
+        <button id="btn-settings" class="icon-btn" type="button" aria-label="Open settings" data-i18n-aria-label="ariaOpenSettings" title="Settings" data-i18n-title="titleOpenSettings">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -87,19 +92,19 @@
   </header>
 
   <!-- Main Distraction-Free Reading Surface -->
-  <main id="reader-root" class="reader-root" aria-label="Quran reader">
+  <main id="reader-root" class="reader-root" aria-label="Quran reader" data-i18n-aria-label="ariaReader">
     <!-- Continuous Vertical Scroll Mode -->
-    <section id="continuous-view" class="continuous-view" aria-label="Continuous scroll view">
+    <section id="continuous-view" class="continuous-view" aria-label="Continuous scroll view" data-i18n-aria-label="ariaContinuousView">
       <div id="scroll-top-sentinel" class="scroll-sentinel" aria-hidden="true"></div>
-      <div id="scroll-top-loader" class="page-loader hidden">Loading previous page…</div>
+      <div id="scroll-top-loader" class="page-loader hidden" data-i18n="loadingPrevPage">Loading previous page…</div>
       <div id="continuous-pages" class="continuous-pages"></div>
-      <div id="scroll-bottom-loader" class="page-loader hidden">Loading next page…</div>
+      <div id="scroll-bottom-loader" class="page-loader hidden" data-i18n="loadingNextPage">Loading next page…</div>
       <div id="scroll-bottom-sentinel" class="scroll-sentinel" aria-hidden="true"></div>
     </section>
 
     <!-- Classic Single-Page Mushaf Mode -->
-    <section id="page-view" class="page-view hidden" aria-label="Classic page view">
-      <button id="btn-prev-page" class="page-edge-arrow page-edge-right" type="button" aria-label="Previous Mushaf page" title="Previous page">
+    <section id="page-view" class="page-view hidden" aria-label="Classic page view" data-i18n-aria-label="ariaPageView">
+      <button id="btn-prev-page" class="page-edge-arrow page-edge-right" type="button" aria-label="Previous Mushaf page" data-i18n-aria-label="ariaPrevMushafPage" title="Previous page" data-i18n-title="titlePrevPage">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
 
@@ -116,26 +121,26 @@
         </article>
       </div>
 
-      <button id="btn-next-page" class="page-edge-arrow page-edge-left" type="button" aria-label="Next Mushaf page" title="Next page">
+      <button id="btn-next-page" class="page-edge-arrow page-edge-left" type="button" aria-label="Next Mushaf page" data-i18n-aria-label="ariaNextMushafPage" title="Next page" data-i18n-title="titleNextPage">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
       </button>
     </section>
   </main>
 
   <!-- Subtle Bottom Reader Chrome (single-tap toggles visibility) -->
-  <footer id="bottom-chrome" class="chrome chrome-bottom" aria-label="Page progress">
+  <footer id="bottom-chrome" class="chrome chrome-bottom" aria-label="Page progress" data-i18n-aria-label="ariaPageProgress">
     <div class="chrome-bottom-inner">
       <div class="progress-row">
         <span class="progress-page-label" id="bottom-page-label">Page 1 of 604</span>
-        <input id="page-scrubber" class="page-scrubber" type="range" min="1" max="604" value="1" dir="rtl" aria-label="Jump to Mushaf page" />
+        <input id="page-scrubber" class="page-scrubber" type="range" min="1" max="604" value="1" dir="rtl" aria-label="Jump to Mushaf page" data-i18n-aria-label="ariaJumpMushafPage" />
         <span class="progress-juz-label" id="bottom-juz-label">Juz 1</span>
       </div>
       <div class="bottom-quick-row">
-        <div class="segmented segmented-compact" role="group" aria-label="Reading mode">
-          <button type="button" class="seg-btn active" data-mode-pick="scroll">Scroll</button>
-          <button type="button" class="seg-btn" data-mode-pick="page">Page View</button>
+        <div class="segmented segmented-compact" role="group" aria-label="Reading mode" data-i18n-aria-label="ariaReadingMode">
+          <button type="button" class="seg-btn active" data-mode-pick="scroll" data-i18n="modeScrollShort">Scroll</button>
+          <button type="button" class="seg-btn" data-mode-pick="page" data-i18n="modePageShort">Page View</button>
         </div>
-        <button id="btn-theme-quick" class="text-chip" type="button" title="Double-tap anywhere to toggle Light/Dark">
+        <button id="btn-theme-quick" class="text-chip" type="button" title="Double-tap anywhere to toggle Light/Dark" data-i18n-title="titleThemeQuick">
           <span id="hud-theme-label">Light</span>
         </button>
       </div>
@@ -144,8 +149,8 @@
 
   <!-- Gentle First-Visit Gesture Hint -->
   <div id="gesture-hint" class="gesture-hint hidden" role="status">
-    <span>Hold any verse to study · Tap to hide bars · Double-tap Light/Dark</span>
-    <button id="btn-dismiss-hint" type="button" aria-label="Dismiss hint">Got it</button>
+    <span data-i18n="gestureHintText">Hold any verse to study · Tap to hide bars · Double-tap Light/Dark</span>
+    <button id="btn-dismiss-hint" type="button" aria-label="Dismiss hint" data-i18n-aria-label="ariaDismissHint" data-i18n="gotIt">Got it</button>
   </div>
 
   <!-- Tap-and-Hold Verse Sheet / Full-Screen Study Mode -->
@@ -159,13 +164,13 @@
           <span id="sheet-verse-meta" class="sheet-verse-meta">Page 1 · Juz 1</span>
         </div>
         <div class="sheet-header-actions">
-          <button id="btn-sheet-bookmark" class="sheet-action-btn" type="button" title="Move Reading Bookmark Here" aria-label="Move reading bookmark to this verse">
+          <button id="btn-sheet-bookmark" class="sheet-action-btn" type="button" title="Move Reading Bookmark Here" aria-label="Move reading bookmark to this verse" data-i18n-aria-label="ariaSheetBookmark">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 3a2 2 0 0 0-2 2v16l8-4 8 4V5a2 2 0 0 0-2-2H6z"/>
             </svg>
-            <span class="sheet-bm-text">Bookmark</span>
+            <span class="sheet-bm-text" data-i18n="bookmark">Bookmark</span>
           </button>
-          <button id="btn-sheet-expand" class="icon-btn icon-btn-subtle" type="button" title="Expand to full-screen Study Mode" aria-label="Toggle full-screen study mode">
+          <button id="btn-sheet-expand" class="icon-btn icon-btn-subtle" type="button" title="Expand to full-screen Study Mode" data-i18n-title="titleExpandSheet" aria-label="Toggle full-screen study mode" data-i18n-aria-label="ariaToggleFullscreen">
             <svg class="icon icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="15 3 21 3 21 9"/>
               <polyline points="9 21 3 21 3 15"/>
@@ -179,7 +184,7 @@
               <line x1="3" y1="21" x2="10" y2="14"/>
             </svg>
           </button>
-          <button id="btn-sheet-close" class="icon-btn icon-btn-subtle" type="button" aria-label="Close verse sheet">
+          <button id="btn-sheet-close" class="icon-btn icon-btn-subtle" type="button" aria-label="Close verse sheet" data-i18n-aria-label="ariaCloseSheet">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"/>
               <line x1="6" y1="6" x2="18" y2="18"/>
@@ -194,11 +199,19 @@
       <p id="sheet-arabic-text" class="sheet-arabic-text" dir="rtl" lang="ar"></p>
     </div>
 
-    <!-- Swipeable Tab Strip (order mirrors Settings -> Tab Order) -->
-    <nav id="sheet-tabs" class="sheet-tabs" role="tablist" aria-label="Reference modules"></nav>
+    <!-- Swipeable Tab Strip (order mirrors Settings -> Verse Study Tabs) -->
+    <div class="sheet-tabs-row">
+      <nav id="sheet-tabs" class="sheet-tabs" role="tablist" aria-label="Reference modules" data-i18n-aria-label="ariaReferenceModules"></nav>
+      <button id="btn-sheet-edit-tabs" class="sheet-tabs-edit-btn" type="button" aria-label="Edit verse study tabs" data-i18n-aria-label="btnEditTabsAria" title="Customize study tabs" data-i18n-title="btnEditTabsTitle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </button>
+    </div>
 
     <!-- Optional Quick-Jump Pills when Tafsir Stack tab is active -->
-    <div id="tafsir-jump-bar" class="tafsir-jump-bar hidden" aria-label="Jump to Tafsir book"></div>
+    <div id="tafsir-jump-bar" class="tafsir-jump-bar hidden" aria-label="Jump to Tafsir book" data-i18n-aria-label="ariaTafsirJumpBar"></div>
 
     <!-- Horizontally Swipeable Content Panels -->
     <div id="sheet-swipe-viewport" class="sheet-swipe-viewport">
@@ -207,16 +220,16 @@
 
     <!-- Locked Prev/Next Verse Footer -->
     <footer class="sheet-footer">
-      <button id="btn-verse-prev" class="verse-step-btn" type="button" aria-label="Previous verse">
+      <button id="btn-verse-prev" class="verse-step-btn" type="button" aria-label="Previous verse" data-i18n-aria-label="ariaPrevVerse">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-        <span>Previous</span>
+        <span data-i18n="previous">Previous</span>
       </button>
       <div class="sheet-footer-center">
         <span id="sheet-footer-ref" class="sheet-footer-ref">1:1</span>
         <span id="sheet-footer-tab" class="sheet-footer-tab">Translation</span>
       </div>
-      <button id="btn-verse-next" class="verse-step-btn" type="button" aria-label="Next verse">
-        <span>Next</span>
+      <button id="btn-verse-next" class="verse-step-btn" type="button" aria-label="Next verse" data-i18n-aria-label="ariaNextVerse">
+        <span data-i18n="next">Next</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
     </footer>
@@ -226,21 +239,21 @@
   <div id="nav-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="nav-modal-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="nav-modal-title">Navigate</h2>
-        <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="nav-modal" aria-label="Close navigation menu">
+        <h2 id="nav-modal-title" data-i18n="navigate">Navigate</h2>
+        <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="nav-modal" aria-label="Close navigation menu" data-i18n-aria-label="ariaCloseNav">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div class="modal-tabs" role="tablist">
-        <button class="modal-tab active" type="button" data-nav-tab="surah">Surah</button>
-        <button class="modal-tab" type="button" data-nav-tab="juz">Juz</button>
-        <button class="modal-tab" type="button" data-nav-tab="page">Page</button>
+        <button class="modal-tab active" type="button" data-nav-tab="surah" data-i18n="navSurah">Surah</button>
+        <button class="modal-tab" type="button" data-nav-tab="juz" data-i18n="navJuz">Juz</button>
+        <button class="modal-tab" type="button" data-nav-tab="page" data-i18n="navPage">Page</button>
       </div>
       <div class="modal-body" id="nav-modal-body">
         <div id="nav-panel-surah" class="nav-panel">
           <div class="search-box">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input id="surah-search-input" type="search" placeholder="Search Surah name or number…" autocomplete="off" />
+            <input id="surah-search-input" type="search" placeholder="Search Surah name or number…" data-i18n-placeholder="searchSurahPlaceholder" autocomplete="off" />
           </div>
           <div id="surah-list" class="surah-list"></div>
         </div>
@@ -251,23 +264,23 @@
 
         <div id="nav-panel-page" class="nav-panel hidden">
           <div class="page-jump-box">
-            <label for="page-jump-input" class="field-label">Mushaf Page (1 – 604)</label>
+            <label for="page-jump-input" class="field-label" data-i18n="mushafPageRangeLabel">Mushaf Page (1 – 604)</label>
             <div class="page-jump-row">
               <input id="page-jump-input" type="number" min="1" max="604" value="1" inputmode="numeric" />
-              <button id="btn-page-jump-go" class="primary-btn" type="button">Go to Page</button>
+              <button id="btn-page-jump-go" class="primary-btn" type="button" data-i18n="goToPage">Go to Page</button>
             </div>
             <input id="page-jump-slider" class="range-slider" type="range" min="1" max="604" value="1" />
             <div id="page-jump-preview" class="page-jump-preview">Page 1 · Al-Fatihah · Juz 1</div>
-            <div class="quick-pages-label">Quick Landmarks</div>
+            <div class="quick-pages-label" data-i18n="quickLandmarks">Quick Landmarks</div>
             <div class="quick-pages-grid">
-              <button type="button" class="quick-page-chip" data-jump-page="1">Al-Fatihah (1)</button>
-              <button type="button" class="quick-page-chip" data-jump-page="2">Al-Baqarah (2)</button>
-              <button type="button" class="quick-page-chip" data-jump-page="42">Ayat al-Kursi (42)</button>
-              <button type="button" class="quick-page-chip" data-jump-page="293">Al-Kahf (293)</button>
-              <button type="button" class="quick-page-chip" data-jump-page="440">Ya-Sin (440)</button>
-              <button type="button" class="quick-page-chip" data-jump-page="562">Al-Mulk (562)</button>
-              <button type="button" class="quick-page-chip" data-jump-page="582">Juz Amma (582)</button>
-              <button type="button" class="quick-page-chip" data-jump-page="604">Last Page (604)</button>
+              <button type="button" class="quick-page-chip" data-jump-page="1" data-i18n="landmarkFatihah">Al-Fatihah (1)</button>
+              <button type="button" class="quick-page-chip" data-jump-page="2" data-i18n="landmarkBaqarah">Al-Baqarah (2)</button>
+              <button type="button" class="quick-page-chip" data-jump-page="42" data-i18n="landmarkKursi">Ayat al-Kursi (42)</button>
+              <button type="button" class="quick-page-chip" data-jump-page="293" data-i18n="landmarkKahf">Al-Kahf (293)</button>
+              <button type="button" class="quick-page-chip" data-jump-page="440" data-i18n="landmarkYasin">Ya-Sin (440)</button>
+              <button type="button" class="quick-page-chip" data-jump-page="562" data-i18n="landmarkMulk">Al-Mulk (562)</button>
+              <button type="button" class="quick-page-chip" data-jump-page="582" data-i18n="landmarkJuzAmma">Juz Amma (582)</button>
+              <button type="button" class="quick-page-chip" data-jump-page="604" data-i18n="landmarkLastPage">Last Page (604)</button>
             </div>
           </div>
         </div>
@@ -275,134 +288,251 @@
     </div>
   </div>
 
-  <!-- Settings & Customization Modal -->
+  <!-- Settings & Customization Modal (iOS-Style Drill-In Sub-Pages) -->
   <div id="settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
     <div class="modal-card modal-card-tall">
-      <div class="modal-header">
-        <h2 id="settings-modal-title">Settings</h2>
-        <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="settings-modal" aria-label="Close settings">
+      <div class="modal-header settings-modal-header">
+        <button id="btn-settings-back" class="settings-back-btn hidden" type="button" aria-label="Settings" data-i18n-aria-label="settingsBack">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          <span data-i18n="settingsBack">Settings</span>
+        </button>
+        <h2 id="settings-modal-title" data-i18n="settings">Settings</h2>
+        <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="settings-modal" aria-label="Close settings" data-i18n-aria-label="ariaCloseSettings">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <div class="modal-body settings-body">
-        <!-- 1. Reading Mode -->
-        <section class="settings-section">
-          <h3 class="settings-heading">Reading Mode</h3>
-          <div class="segmented" role="group" aria-label="Default reading mode">
-            <button type="button" class="seg-btn" data-setting-mode="scroll">Continuous Scroll</button>
-            <button type="button" class="seg-btn" data-setting-mode="page">Classic Page View</button>
-          </div>
-          <label class="toggle-row">
-            <span>Show quick-jump pills in Tafsir Stack</span>
-            <input type="checkbox" id="toggle-tafsir-pills" class="ios-switch" />
-          </label>
-        </section>
 
-        <!-- 2. Typography & Display -->
-        <section class="settings-section">
-          <h3 class="settings-heading">Typography &amp; Display</h3>
-          <div class="slider-field">
-            <div class="slider-header">
-              <span>Arabic Quran Text</span>
-              <span id="val-quran-size" class="slider-val">32 px</span>
+      <div class="modal-body settings-body" id="settings-modal-body">
+        <!-- Main Settings Menu -->
+        <div class="settings-page" data-settings-page="main">
+          <div class="settings-group">
+            <h3 class="settings-heading" data-i18n="settingsGroupPreferences">Preferences</h3>
+            <div class="settings-menu-card">
+              <button type="button" class="settings-menu-row" data-settings-nav="general">
+                <span class="settings-menu-icon icon-general" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                </span>
+                <span class="settings-menu-text">
+                  <span class="settings-menu-title" data-i18n="settingsCatGeneral">General</span>
+                  <span class="settings-menu-sub" id="settings-sub-general">English · Continuous Scroll</span>
+                </span>
+                <svg class="settings-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+
+              <button type="button" class="settings-menu-row" data-settings-nav="display">
+                <span class="settings-menu-icon icon-display" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                </span>
+                <span class="settings-menu-text">
+                  <span class="settings-menu-title" data-i18n="settingsCatDisplay">Display &amp; Themes</span>
+                  <span class="settings-menu-sub" id="settings-sub-display">Light · 32 px / 16 px</span>
+                </span>
+                <svg class="settings-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
             </div>
-            <input id="slider-quran-size" class="range-slider" type="range" min="22" max="50" step="1" value="32" />
-            <div class="type-preview-arabic" id="preview-arabic" dir="rtl" lang="ar">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
           </div>
 
-          <div class="slider-field">
-            <div class="slider-header">
-              <span>Translation &amp; Tafsir Text</span>
-              <span id="val-study-size" class="slider-val">16 px</span>
+          <div class="settings-group">
+            <h3 class="settings-heading" data-i18n="settingsGroupStudy">Study &amp; Hold Menu</h3>
+            <div class="settings-menu-card">
+              <button type="button" class="settings-menu-row" data-settings-nav="study-tabs">
+                <span class="settings-menu-icon icon-tabs" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="4" x2="9" y2="10"/><line x1="15" y1="4" x2="15" y2="10"/></svg>
+                </span>
+                <span class="settings-menu-text">
+                  <span class="settings-menu-title" data-i18n="settingsCatStudyTabs">Verse Study Tabs</span>
+                  <span class="settings-menu-sub" id="settings-sub-study-tabs">5 active</span>
+                </span>
+                <svg class="settings-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+
+              <button type="button" class="settings-menu-row" data-settings-nav="tafsir">
+                <span class="settings-menu-icon icon-tafsir" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                </span>
+                <span class="settings-menu-text">
+                  <span class="settings-menu-title" data-i18n="settingsCatTafsir">Tafsir Stack</span>
+                  <span class="settings-menu-sub" id="settings-sub-tafsir">4 enabled</span>
+                </span>
+                <svg class="settings-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
             </div>
-            <input id="slider-study-size" class="range-slider" type="range" min="14" max="24" step="1" value="16" />
-            <div class="type-preview-study" id="preview-study">In the name of Allah, the Entirely Merciful, the Especially Merciful.</div>
-          </div>
-        </section>
-
-        <!-- 3. Theme & Auto Scheduler -->
-        <section class="settings-section">
-          <h3 class="settings-heading">Appearance &amp; Schedule</h3>
-          <div class="theme-grid" role="radiogroup" aria-label="Theme mode">
-            <button type="button" class="theme-chip" data-theme-choice="light">
-              <span class="theme-swatch swatch-light"></span>
-              <span>Light</span>
-            </button>
-            <button type="button" class="theme-chip" data-theme-choice="sepia">
-              <span class="theme-swatch swatch-sepia"></span>
-              <span>Sepia</span>
-            </button>
-            <button type="button" class="theme-chip" data-theme-choice="dark">
-              <span class="theme-swatch swatch-dark"></span>
-              <span>Dark</span>
-            </button>
-            <button type="button" class="theme-chip" data-theme-choice="system">
-              <span class="theme-swatch swatch-system"></span>
-              <span>System</span>
-            </button>
-            <button type="button" class="theme-chip" data-theme-choice="auto">
-              <span class="theme-swatch swatch-auto"></span>
-              <span>Auto Time</span>
-            </button>
           </div>
 
-          <div id="theme-override-banner" class="override-banner hidden">
-            <span id="theme-override-text">Manual override active from double-tap.</span>
-            <button type="button" id="btn-clear-override" class="link-btn">Resume schedule</button>
+          <div class="settings-tour-row">
+            <button type="button" id="btn-replay-onboarding" class="secondary-btn settings-tour-btn" data-i18n="btnReplayOnboarding">App Tour &amp; Welcome Guide</button>
           </div>
+        </div>
 
-          <div id="auto-schedule-panel" class="auto-schedule-panel hidden">
-            <div class="segmented segmented-compact" role="group" aria-label="Auto schedule method">
-              <button type="button" class="seg-btn" data-auto-method="custom">Custom Time</button>
-              <button type="button" class="seg-btn" data-auto-method="solar">Sunrise / Sunset</button>
+        <!-- Sub-Page 1: General (Language & Reading Mode) -->
+        <div class="settings-page hidden" data-settings-page="general">
+          <section class="settings-section">
+            <h3 class="settings-heading" data-i18n="settingsLanguage">Language</h3>
+            <div class="segmented" role="group" aria-label="Interface language" data-i18n-aria-label="ariaLanguageMode">
+              <button type="button" class="seg-btn" data-lang-choice="en" lang="en">English</button>
+              <button type="button" class="seg-btn" data-lang-choice="ar" lang="ar">العربية</button>
             </div>
+          </section>
 
-            <div id="auto-custom-fields" class="schedule-fields">
-              <div class="time-field">
-                <label for="input-dark-start">Switch to Dark at</label>
-                <input id="input-dark-start" type="time" value="19:00" />
+          <section class="settings-section">
+            <h3 class="settings-heading" data-i18n="settingsReadingMode">Reading Mode</h3>
+            <div class="segmented" role="group" aria-label="Default reading mode" data-i18n-aria-label="ariaDefaultReadingMode">
+              <button type="button" class="seg-btn" data-setting-mode="scroll" data-i18n="modeScrollFull">Continuous Scroll</button>
+              <button type="button" class="seg-btn" data-setting-mode="page" data-i18n="modePageFull">Classic Page View</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Sub-Page 2: Display & Themes -->
+        <div class="settings-page hidden" data-settings-page="display">
+          <section class="settings-section">
+            <h3 class="settings-heading" data-i18n="settingsTypography">Typography &amp; Display</h3>
+            <div class="slider-field">
+              <div class="slider-header">
+                <span data-i18n="arabicQuranText">Arabic Quran Text</span>
+                <span id="val-quran-size" class="slider-val">32 px</span>
               </div>
-              <div class="time-field">
-                <label for="input-light-start">Switch to Light at</label>
-                <input id="input-light-start" type="time" value="06:30" />
-              </div>
+              <input id="slider-quran-size" class="range-slider" type="range" min="22" max="50" step="1" value="32" />
+              <div class="type-preview-arabic" id="preview-arabic" dir="rtl" lang="ar">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
             </div>
 
-            <div id="auto-solar-fields" class="schedule-fields hidden">
-              <div class="solar-coords-row">
-                <div class="coord-field">
-                  <label for="input-lat">Latitude</label>
-                  <input id="input-lat" type="number" step="0.01" min="-66" max="66" placeholder="e.g. 40.71" />
+            <div class="slider-field">
+              <div class="slider-header">
+                <span data-i18n="translationTafsirText">Translation &amp; Tafsir Text</span>
+                <span id="val-study-size" class="slider-val">16 px</span>
+              </div>
+              <input id="slider-study-size" class="range-slider" type="range" min="14" max="24" step="1" value="16" />
+              <div class="type-preview-study" id="preview-study" data-i18n="previewStudySample">In the name of Allah, the Entirely Merciful, the Especially Merciful.</div>
+            </div>
+          </section>
+
+          <section class="settings-section">
+            <h3 class="settings-heading" data-i18n="settingsAppearance">Appearance &amp; Schedule</h3>
+            <div class="theme-grid" role="radiogroup" aria-label="Theme mode" data-i18n-aria-label="ariaThemeMode">
+              <button type="button" class="theme-chip" data-theme-choice="light">
+                <span class="theme-swatch swatch-light"></span>
+                <span data-i18n="themeLight">Light</span>
+              </button>
+              <button type="button" class="theme-chip" data-theme-choice="sepia">
+                <span class="theme-swatch swatch-sepia"></span>
+                <span data-i18n="themeSepia">Sepia</span>
+              </button>
+              <button type="button" class="theme-chip" data-theme-choice="dark">
+                <span class="theme-swatch swatch-dark"></span>
+                <span data-i18n="themeDark">Dark</span>
+              </button>
+              <button type="button" class="theme-chip" data-theme-choice="system">
+                <span class="theme-swatch swatch-system"></span>
+                <span data-i18n="themeSystem">System</span>
+              </button>
+              <button type="button" class="theme-chip" data-theme-choice="auto">
+                <span class="theme-swatch swatch-auto"></span>
+                <span data-i18n="themeAuto">Auto Time</span>
+              </button>
+            </div>
+
+            <div id="theme-override-banner" class="override-banner hidden">
+              <span id="theme-override-text">Manual override active from double-tap.</span>
+              <button type="button" id="btn-clear-override" class="link-btn" data-i18n="resumeSchedule">Resume schedule</button>
+            </div>
+
+            <div id="auto-schedule-panel" class="auto-schedule-panel hidden">
+              <div class="segmented segmented-compact" role="group" aria-label="Auto schedule method" data-i18n-aria-label="ariaAutoMethod">
+                <button type="button" class="seg-btn" data-auto-method="custom" data-i18n="autoCustomTime">Custom Time</button>
+                <button type="button" class="seg-btn" data-auto-method="solar" data-i18n="autoSolar">Sunrise / Sunset</button>
+              </div>
+
+              <div id="auto-custom-fields" class="schedule-fields">
+                <div class="time-field">
+                  <label for="input-dark-start" data-i18n="switchToDarkAt">Switch to Dark at</label>
+                  <input id="input-dark-start" type="time" value="19:00" />
                 </div>
-                <div class="coord-field">
-                  <label for="input-lng">Longitude</label>
-                  <input id="input-lng" type="number" step="0.01" min="-180" max="180" placeholder="e.g. -74.01" />
+                <div class="time-field">
+                  <label for="input-light-start" data-i18n="switchToLightAt">Switch to Light at</label>
+                  <input id="input-light-start" type="time" value="06:30" />
                 </div>
               </div>
-              <div class="solar-actions">
-                <button id="btn-use-location" class="secondary-btn" type="button">Use Current Location</button>
-                <span id="solar-status" class="solar-status">Calculated locally</span>
+
+              <div id="auto-solar-fields" class="schedule-fields hidden">
+                <div class="solar-coords-row">
+                  <div class="coord-field">
+                    <label for="input-lat" data-i18n="latitude">Latitude</label>
+                    <input id="input-lat" type="number" step="0.01" min="-66" max="66" placeholder="e.g. 40.71" data-i18n-placeholder="latPlaceholder" />
+                  </div>
+                  <div class="coord-field">
+                    <label for="input-lng" data-i18n="longitude">Longitude</label>
+                    <input id="input-lng" type="number" step="0.01" min="-180" max="180" placeholder="e.g. -74.01" data-i18n-placeholder="lngPlaceholder" />
+                  </div>
+                </div>
+                <div class="solar-actions">
+                  <button id="btn-use-location" class="secondary-btn" type="button" data-i18n="useCurrentLocation">Use Current Location</button>
+                  <span id="solar-status" class="solar-status" data-i18n="solarLocal">Calculated locally</span>
+                </div>
               </div>
+
+              <div class="schedule-summary" id="schedule-summary"></div>
             </div>
+            <p class="settings-hint" data-i18n="appearanceTip">Tip: Double-tap anywhere while reading to toggle Light / Dark immediately until the next scheduled switch.</p>
+          </section>
+        </div>
 
-            <div class="schedule-summary" id="schedule-summary"></div>
+        <!-- Sub-Page 3: Detailed Verse Study Tabs Editor -->
+        <div class="settings-page hidden" data-settings-page="study-tabs">
+          <div class="study-preview-box">
+            <div class="study-preview-label" data-i18n="studyTabsPreviewLabel">Hold Menu Preview</div>
+            <div id="study-tabs-preview" class="study-tabs-preview"></div>
           </div>
-          <p class="settings-hint">Tip: Double-tap anywhere while reading to toggle Light / Dark immediately until the next scheduled switch.</p>
-        </section>
 
-        <!-- 4. Tab Order Manager -->
-        <section class="settings-section">
-          <h3 class="settings-heading">Verse Sheet Tab Order</h3>
-          <p class="settings-hint">Tab #1 opens automatically when you press and hold a verse. Reorder to customize your left/right swipe sequence.</p>
-          <div id="tab-order-list" class="reorder-list"></div>
-        </section>
+          <section class="settings-section">
+            <h3 class="settings-heading" data-i18n="activeStudyTabs">Active Tabs</h3>
+            <p class="settings-hint" data-i18n="settingsStudyTabsHint">Hold and drag any tab to reorder quickly. Tab #1 opens automatically when you hold a verse.</p>
+            <div id="tab-order-list" class="reorder-list"></div>
+          </section>
 
-        <!-- 5. Tafsir Stack Manager -->
-        <section class="settings-section">
-          <h3 class="settings-heading">Tafsir Stack Manager</h3>
-          <p class="settings-hint">Toggle which Arabic and English commentaries appear and arrange their vertical scroll order.</p>
-          <div id="tafsir-stack-list" class="reorder-list"></div>
-        </section>
+          <section id="hidden-tabs-section" class="settings-section hidden">
+            <h3 class="settings-heading" data-i18n="hiddenStudyTabs">Hidden Tabs</h3>
+            <p class="settings-hint" data-i18n="hiddenStudyTabsHint">Hidden tabs stay out of the verse hold menu until you add them back.</p>
+            <div id="hidden-tabs-list" class="reorder-list"></div>
+          </section>
+
+          <div class="settings-reset-row">
+            <button type="button" id="btn-reset-tabs" class="secondary-btn settings-tour-btn" data-i18n="btnResetTabs">Reset to Default Order</button>
+          </div>
+        </div>
+
+        <!-- Sub-Page 4: Tafsir Stack Manager -->
+        <div class="settings-page hidden" data-settings-page="tafsir">
+          <section class="settings-section">
+            <label class="toggle-row">
+              <span data-i18n="toggleTafsirPills">Show quick-jump pills in Tafsir Stack</span>
+              <input type="checkbox" id="toggle-tafsir-pills" class="ios-switch" />
+            </label>
+          </section>
+
+          <section class="settings-section">
+            <h3 class="settings-heading" data-i18n="settingsTafsirStack">Tafsir Stack Manager</h3>
+            <p class="settings-hint" data-i18n="tafsirDragHint">Hold and drag commentaries to arrange their vertical scroll order, or toggle them on and off.</p>
+            <div id="tafsir-stack-list" class="reorder-list"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Launch Onboarding & App Overview -->
+  <div id="onboarding-overlay" class="onboarding-overlay hidden" role="dialog" aria-modal="true" aria-label="Welcome and app overview" data-i18n-aria-label="ariaOnboarding">
+    <div class="onboarding-card">
+      <div class="ob-top-bar">
+        <span id="ob-step-counter" class="ob-step-counter">1 of 5</span>
+        <button id="btn-ob-skip" type="button" class="link-btn ob-skip-btn" data-i18n="obSkip">Skip</button>
+      </div>
+      <div id="ob-stage" class="ob-stage"></div>
+      <div id="ob-dots" class="ob-dots" role="tablist"></div>
+      <div class="ob-footer">
+        <button id="btn-ob-back" type="button" class="secondary-btn ob-back-btn invisible" data-i18n="obBack">Back</button>
+        <button id="btn-ob-next" type="button" class="primary-btn ob-next-btn" data-i18n="obGetStarted">Continue</button>
       </div>
     </div>
   </div>

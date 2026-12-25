@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'noor-quran-shell-v28';
+const SHELL_CACHE = 'noor-quran-shell-v32';
 const DATA_CACHE = 'noor-quran-data-v2';
 
 const SHELL_ASSETS = [
@@ -12,11 +12,14 @@ const SHELL_ASSETS = [
   './fonts/bismillah.woff2',
   './js/meta.js',
   './js/store.js',
+  './js/i18n.js',
   './js/theme.js',
   './js/api.js',
   './js/reader.js',
+  './js/drag.js',
   './js/sheet.js',
   './js/modals.js',
+  './js/onboarding.js',
   './js/app.js',
   './icons/icon.svg',
   './icons/icon-192.png',

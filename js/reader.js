@@ -1,7 +1,8 @@
-import { TOTAL_PAGES, formatHizb, getSurahMeta, renderAyahOrb } from './meta.js';
+import { TOTAL_PAGES, getSurahMeta, renderAyahOrb } from './meta.js';
 import { fetchPage, fetchV4Layout, fetchPageWords, stripLeadingBismillah, normalizeForKfgqpc, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
 import { getState, setLastPosition, setReadingMode } from './store.js';
 import { toggleLightDarkOverride } from './theme.js';
+import { formatHizbLocalized, formatSurahName, t } from './i18n.js';
 
 // Single-piece continuous Golden Quran-style Surah header SVG (zero splits, zero subpixel seams!)
 const SURAH_HEADER_END_ORNAMENT = `
@@ -68,6 +69,7 @@ export class QuranReader {
     this.currentSurah = getState().lastPosition.surah || 1;
     this.currentAyah = getState().lastPosition.ayah || 1;
     this.currentJuz = 1;
+    this.currentHizbQuarter = 0;
 
     // Gesture state
     this.longPressTimer = null;
@@ -266,8 +268,8 @@ export class QuranReader {
       }
       const nextTheme = toggleLightDarkOverride();
       const autoActive = getState().theme.mode === 'auto';
-      const label = nextTheme === 'dark' ? 'Dark mode' : 'Light mode';
-      this.onToast(autoActive ? `${label} (override until next switch)` : label);
+      const label = nextTheme === 'dark' ? t('toastDarkMode') : t('toastLightMode');
+      this.onToast(autoActive ? t('toastThemeOverride', { label }) : label);
     } else {
       this.lastTapTime = now;
       if (this.singleTapTimer) clearTimeout(this.singleTapTimer);
@@ -350,7 +352,7 @@ export class QuranReader {
     const meta = getSurahMeta(surahNum);
     const padId = String(surahNum).padStart(3, '0');
     return `
-      <div class="surah-banner" role="heading" aria-level="2" aria-label="Surah ${escapeHtml(meta.en)}">
+      <div class="surah-banner" role="heading" aria-level="2" aria-label="${escapeHtml(t('ariaSurahHeading', { name: formatSurahName(meta) }))}" data-surah-banner="${surahNum}">
         ${SURAH_HEADER_SVG}
         <div class="surah-banner-title-layer">
           <div class="surah-banner-calligraphy" dir="rtl" lang="ar"><span class="sn-glyph">surah</span><span class="sn-glyph">${padId}</span></div>
@@ -392,7 +394,7 @@ export class QuranReader {
           const content = w.isEnd
             ? renderAyahOrb(w.ayah)
             : escapeHtml(normalizeForKfgqpc(w.text, { nextWordStartsWithBa }));
-          return `<span class="${cls.join(' ')}" tabindex="${w.isEnd ? '0' : '-1'}" role="button" aria-label="Surah ${w.surah} verse ${w.ayah}" data-surah="${w.surah}" data-ayah="${w.ayah}" data-page="${pageNum}" data-juz="${w.juz}">${content}</span>`;
+          return `<span class="${cls.join(' ')}" tabindex="${w.isEnd ? '0' : '-1'}" role="button" aria-label="${escapeHtml(t('ariaAyahLabel', { surah: w.surah, ayah: w.ayah }))}" data-surah="${w.surah}" data-ayah="${w.ayah}" data-page="${pageNum}" data-juz="${w.juz}">${content}</span>`;
         }).join('');
         rowsHtml.push(`<div class="mushaf-line mushaf-line-ayah${isCentered ? ' is-centered' : ' is-justified'}" dir="rtl" lang="ar">${inner}</div>`);
       }
@@ -434,7 +436,7 @@ export class QuranReader {
       if (isBm) classes.push('is-bookmarked');
       if (isSel) classes.push('is-selected');
 
-      html += `<span class="${classes.join(' ')}" tabindex="0" role="button" aria-label="Surah ${escapeHtml(s.englishName)} verse ${a.numberInSurah}" data-surah="${s.number}" data-ayah="${a.numberInSurah}" data-page="${pageNum}" data-juz="${a.juz}">${escapeHtml(displayTxt)}${renderAyahOrb(a.numberInSurah)}</span> `;
+      html += `<span class="${classes.join(' ')}" tabindex="0" role="button" aria-label="${escapeHtml(t('ariaAyahLabel', { surah: formatSurahName(getSurahMeta(s.number)), ayah: a.numberInSurah }))}" data-surah="${s.number}" data-ayah="${a.numberInSurah}" data-page="${pageNum}" data-juz="${a.juz}">${escapeHtml(displayTxt)}${renderAyahOrb(a.numberInSurah)}</span> `;
     }
 
     if (openFlow) {
@@ -442,7 +444,7 @@ export class QuranReader {
     }
 
     if (!isPageMode) {
-      html += `<div class="page-break-divider" data-break-page="${pageNum}"><span class="page-break-pill" aria-label="Page ${pageNum}">${pageNum}</span></div>`;
+      html += `<div class="page-break-divider" data-break-page="${pageNum}"><span class="page-break-pill" aria-label="${escapeHtml(t('pageLabel', { page: pageNum }))}">${pageNum}</span></div>`;
     }
     return html;
   }
@@ -484,7 +486,7 @@ export class QuranReader {
         fetchPage(p - 1).catch(() => {});
       }
     } catch (err) {
-      this.contPages.innerHTML = `<div class="empty-state">Unable to load page ${p}. Connect to the internet to cache pages for offline reading.</div>`;
+      this.contPages.innerHTML = `<div class="empty-state">${escapeHtml(t('readerLoadPageError', { page: p }))}</div>`;
     }
   }
 
@@ -512,7 +514,7 @@ export class QuranReader {
         this.loadedPages.push(next);
       }
     } catch {
-      this.onToast(`Could not load page ${next} offline`);
+      this.onToast(t('toastOfflinePage', { page: next }));
     } finally {
       this.botLoader.classList.add('hidden');
       this.isAppending = false;
@@ -541,7 +543,7 @@ export class QuranReader {
         }
       }
     } catch {
-      this.onToast(`Could not load page ${prev} offline`);
+      this.onToast(t('toastOfflinePage', { page: prev }));
     } finally {
       this.topLoader.classList.add('hidden');
       this.isPrepending = false;
@@ -637,9 +639,10 @@ export class QuranReader {
       }
 
       const meta = getSurahMeta(headerMeta.surah);
+      this.currentHizbQuarter = headerMeta.hizbQuarter || 0;
       this.pageHeadJuz.textContent = headerMeta.hizbQuarter
-        ? `Juz ${headerMeta.juz} · ${formatHizb(headerMeta.hizbQuarter)}`
-        : `Juz ${headerMeta.juz}`;
+        ? `${t('juzLabel', { juz: headerMeta.juz })} · ${formatHizbLocalized(headerMeta.hizbQuarter)}`
+        : t('juzLabel', { juz: headerMeta.juz });
       this.pageHeadSurah.textContent = meta.ar;
       this.pageFootNum.textContent = String(p);
       this.pageBody.innerHTML = renderedHtml;
@@ -672,7 +675,7 @@ export class QuranReader {
         fetchPage(p - 1).catch(() => {});
       }
     } catch {
-      this.pageBody.innerHTML = `<div class="empty-state">Page ${p} isn't cached offline yet.</div>`;
+      this.pageBody.innerHTML = `<div class="empty-state">${escapeHtml(t('readerPageNotCached', { page: p }))}</div>`;
     }
   }
 
@@ -820,7 +823,27 @@ export class QuranReader {
     this.contPages.querySelectorAll('.page-break-divider').forEach((div) => {
       const p = Number(div.dataset.breakPage);
       const pill = div.querySelector('.page-break-pill');
-      if (pill) pill.textContent = String(p);
+      if (pill) {
+        pill.textContent = String(p);
+        pill.setAttribute('aria-label', t('pageLabel', { page: p }));
+      }
+    });
+  }
+
+  refreshLocalizedContent() {
+    this.pageHeadJuz.textContent = this.currentHizbQuarter
+      ? `${t('juzLabel', { juz: this.currentJuz })} · ${formatHizbLocalized(this.currentHizbQuarter)}`
+      : t('juzLabel', { juz: this.currentJuz });
+    this.refreshBreakLabels();
+    document.querySelectorAll('[data-surah-banner]').forEach((el) => {
+      const meta = getSurahMeta(Number(el.dataset.surahBanner));
+      el.setAttribute('aria-label', t('ariaSurahHeading', { name: formatSurahName(meta) }));
+    });
+    document.querySelectorAll('.ayah-span').forEach((el) => {
+      const s = Number(el.dataset.surah);
+      const a = Number(el.dataset.ayah);
+      const meta = getSurahMeta(s);
+      el.setAttribute('aria-label', t('ariaAyahLabel', { surah: formatSurahName(meta), ayah: a }));
     });
   }
 }

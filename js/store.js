@@ -3,6 +3,7 @@ import { REFERENCE_TABS, TAFSIR_CATALOG } from './meta.js';
 const STORAGE_KEY = 'noor-quran-state-v1';
 
 const DEFAULT_STATE = {
+  language: 'en', // 'en' | 'ar'
   readingMode: 'scroll', // 'scroll' | 'page'
   lastPosition: {
     surah: 1,
@@ -17,6 +18,7 @@ const DEFAULT_STATE = {
     updatedAt: null,
   },
   tabOrder: REFERENCE_TABS.map((t) => t.id),
+  hiddenTabs: [],
   tafsirOrder: TAFSIR_CATALOG.map((b) => ({ id: b.id, enabled: b.defaultEnabled })),
   selectedTranslationId: 'en.sahih',
   quranFontSize: 32,
@@ -34,6 +36,7 @@ const DEFAULT_STATE = {
     overrideUntil: null, // epoch ms | null
   },
   hintDismissed: false,
+  onboardingCompleted: false,
 };
 
 function mergeState(saved) {
@@ -49,6 +52,14 @@ function mergeState(saved) {
     if (!savedTabs.includes(id)) savedTabs.push(id);
   }
 
+  let savedHidden = Array.isArray(saved.hiddenTabs)
+    ? [...new Set(saved.hiddenTabs.filter((id) => validTabIds.includes(id)))]
+    : [];
+  // Safety: never allow every tab to be hidden
+  if (savedHidden.length >= validTabIds.length) {
+    savedHidden = savedHidden.filter((id) => id !== savedTabs[0]);
+  }
+
   const validBookIds = TAFSIR_CATALOG.map((b) => b.id);
   const savedBooks = Array.isArray(saved.tafsirOrder)
     ? saved.tafsirOrder.filter((item) => item && validBookIds.includes(item.id))
@@ -61,6 +72,7 @@ function mergeState(saved) {
   }
 
   return {
+    language: saved.language === 'ar' ? 'ar' : 'en',
     readingMode: saved.readingMode === 'page' ? 'page' : 'scroll',
     lastPosition: {
       surah: clampInt(saved.lastPosition?.surah, 1, 114, 1),
@@ -74,6 +86,7 @@ function mergeState(saved) {
       updatedAt: saved.bookmark?.updatedAt || null,
     },
     tabOrder: savedTabs,
+    hiddenTabs: savedHidden,
     tafsirOrder: savedBooks,
     selectedTranslationId: typeof saved.selectedTranslationId === 'string' ? saved.selectedTranslationId : 'en.sahih',
     quranFontSize: clampInt(saved.quranFontSize, 22, 50, 32),
@@ -85,6 +98,7 @@ function mergeState(saved) {
       ...(saved.theme && typeof saved.theme === 'object' ? saved.theme : {}),
     },
     hintDismissed: Boolean(saved.hintDismissed),
+    onboardingCompleted: Boolean(saved.onboardingCompleted),
   };
 }
 
@@ -135,6 +149,17 @@ function emit(changeKey) {
   }
 }
 
+export function getLanguage() {
+  return state.language === 'ar' ? 'ar' : 'en';
+}
+
+export function setLanguage(lang) {
+  const next = lang === 'ar' ? 'ar' : 'en';
+  if (state.language === next) return;
+  state.language = next;
+  emit('language');
+}
+
 export function setReadingMode(mode) {
   const next = mode === 'page' ? 'page' : 'scroll';
   if (state.readingMode === next) return;
@@ -165,6 +190,75 @@ export function setBookmark({ surah, ayah, page }) {
 export function setTabOrder(order) {
   state.tabOrder = [...order];
   emit('tabOrder');
+}
+
+/**
+ * Show or hide a Verse Study tab. Always keeps at least 1 tab visible.
+ * Returns true if updated, false if blocked (last visible tab).
+ */
+export function setTabVisibility(tabId, visible) {
+  const validIds = REFERENCE_TABS.map((t) => t.id);
+  if (!validIds.includes(tabId)) return false;
+
+  const hidden = new Set(state.hiddenTabs);
+  if (visible) {
+    if (!hidden.has(tabId)) return true;
+    hidden.delete(tabId);
+  } else {
+    const visibleCount = state.tabOrder.filter((id) => !hidden.has(id)).length;
+    if (!hidden.has(tabId) && visibleCount <= 1) {
+      return false;
+    }
+    hidden.add(tabId);
+  }
+
+  state.hiddenTabs = [...hidden];
+  emit('tabOrder');
+  return true;
+}
+
+/**
+ * Reorder only the currently visible tabs (preserving hidden tabs in order).
+ */
+export function setVisibleTabOrder(visibleIds) {
+  const hiddenSet = new Set(state.hiddenTabs);
+  const validSet = new Set(REFERENCE_TABS.map((t) => t.id));
+  const cleanVisible = visibleIds.filter((id) => validSet.has(id) && !hiddenSet.has(id));
+  const missingVisible = state.tabOrder.filter((id) => !hiddenSet.has(id) && !cleanVisible.includes(id));
+  const hiddenIds = state.tabOrder.filter((id) => hiddenSet.has(id));
+  state.tabOrder = [...cleanVisible, ...missingVisible, ...hiddenIds];
+  emit('tabOrder');
+}
+
+/**
+ * Reset study tabs to defaults for the current language (all tabs visible).
+ */
+export function resetTabsToDefault() {
+  const base = REFERENCE_TABS.map((t) => t.id);
+  if (state.language === 'ar') {
+    const rest = base.filter((id) => id !== 'tafsir' && id !== 'translation');
+    state.tabOrder = ['tafsir', ...rest, 'translation'];
+  } else {
+    state.tabOrder = base;
+  }
+  state.hiddenTabs = [];
+  emit('tabOrder');
+}
+
+/**
+ * When Arabic is selected as the main language, move Translations to the last
+ * tab and make Tafsir first in the Verse Sheet ordering while keeping hidden
+ * tabs hidden.
+ */
+export function moveTranslationLastForArabic() {
+  const rest = state.tabOrder.filter((id) => id !== 'tafsir' && id !== 'translation');
+  state.tabOrder = ['tafsir', ...rest, 'translation'];
+  emit('tabOrder');
+}
+
+export function setOnboardingCompleted(done = true) {
+  state.onboardingCompleted = Boolean(done);
+  persist();
 }
 
 export function setTafsirOrder(order) {
@@ -217,4 +311,16 @@ export function getEnabledTafsirBooks() {
 export function getOrderedTabs() {
   const byId = new Map(REFERENCE_TABS.map((t) => [t.id, t]));
   return state.tabOrder.map((id) => byId.get(id)).filter(Boolean);
+}
+
+export function getVisibleTabs() {
+  const hidden = new Set(state.hiddenTabs || []);
+  const ordered = getOrderedTabs();
+  const visible = ordered.filter((t) => !hidden.has(t.id));
+  return visible.length ? visible : ordered.slice(0, 1);
+}
+
+export function getHiddenTabs() {
+  const hidden = new Set(state.hiddenTabs || []);
+  return getOrderedTabs().filter((t) => hidden.has(t.id));
 }

@@ -14,16 +14,20 @@ import {
 } from './api.js';
 import {
   getEnabledTafsirBooks,
-  getOrderedTabs,
   getState,
+  getVisibleTabs,
   setBookmark,
   setSelectedTranslation,
+  setVisibleTabOrder,
 } from './store.js';
+import { formatSurahName, formatTab, isRtl, t } from './i18n.js';
+import { attachHorizontalDragReorder } from './drag.js';
 
 export class VerseSheet {
-  constructor({ onClose, onBookmarkChange, onToast }) {
+  constructor({ onClose, onBookmarkChange, onEditTabs, onToast }) {
     this.onClose = onClose;
     this.onBookmarkChange = onBookmarkChange;
+    this.onEditTabs = onEditTabs;
     this.onToast = onToast;
 
     this.backdrop = document.getElementById('sheet-backdrop');
@@ -40,10 +44,12 @@ export class VerseSheet {
     this.btnBookmark = document.getElementById('btn-sheet-bookmark');
     this.btnExpand = document.getElementById('btn-sheet-expand');
     this.btnClose = document.getElementById('btn-sheet-close');
+    this.btnEditTabs = document.getElementById('btn-sheet-edit-tabs');
     this.btnPrev = document.getElementById('btn-verse-prev');
     this.btnNext = document.getElementById('btn-verse-next');
     this.footerRef = document.getElementById('sheet-footer-ref');
     this.footerTab = document.getElementById('sheet-footer-tab');
+    this.detachTabStripDrag = null;
 
     this.isOpen = false;
     this.isFullscreen = false;
@@ -72,13 +78,16 @@ export class VerseSheet {
     this.backdrop.addEventListener('click', () => this.close());
     this.btnClose.addEventListener('click', () => this.close());
     this.btnExpand.addEventListener('click', () => this.toggleFullscreen());
+    this.btnEditTabs?.addEventListener('click', () => {
+      if (this.onEditTabs) this.onEditTabs();
+    });
 
     this.btnBookmark.addEventListener('click', () => {
       setBookmark({ surah: this.surah, ayah: this.ayah, page: this.page });
       this.syncBookmarkButton();
       this.onBookmarkChange({ surah: this.surah, ayah: this.ayah, page: this.page });
       const meta = getSurahMeta(this.surah);
-      this.onToast(`Bookmark moved to ${meta.en} ${this.surah}:${this.ayah}`);
+      this.onToast(t('toastBookmarkMoved', { surah: formatSurahName(meta), ref: `${this.surah}:${this.ayah}` }));
     });
 
     // Previous / Next Verse buttons — LOCKED to active tab!
@@ -141,14 +150,20 @@ export class VerseSheet {
       this.dragLocked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
     }
     if (this.dragLocked === 'h') {
-      const tabs = getOrderedTabs();
-      // Subtle edge resistance
+      const tabs = getVisibleTabs();
+      const rtl = isRtl();
+      const atStart = this.activeTabIndex === 0;
+      const atEnd = this.activeTabIndex === tabs.length - 1;
+      // Subtle edge resistance matching reading direction
       let effectiveDx = dx;
-      if ((this.activeTabIndex === 0 && dx > 0) || (this.activeTabIndex === tabs.length - 1 && dx < 0)) {
+      const pullingPastStart = rtl ? dx < 0 : dx > 0;
+      const pullingPastEnd = rtl ? dx > 0 : dx < 0;
+      if ((atStart && pullingPastStart) || (atEnd && pullingPastEnd)) {
         effectiveDx = dx * 0.25;
       }
       this.dragDeltaX = dx;
-      const basePct = -this.activeTabIndex * 100;
+      const sign = rtl ? 1 : -1;
+      const basePct = sign * this.activeTabIndex * 100;
       this.swipeTrack.style.transform = `translateX(calc(${basePct}% + ${effectiveDx}px))`;
     }
   }
@@ -157,12 +172,15 @@ export class VerseSheet {
     if (!this.dragActive) return;
     this.dragActive = false;
     this.swipeTrack.classList.remove('dragging');
-    const tabs = getOrderedTabs();
+    const tabs = getVisibleTabs();
+    const rtl = isRtl();
 
     if (this.dragLocked === 'h' && Math.abs(this.dragDeltaX) > 58) {
-      if (this.dragDeltaX < 0 && this.activeTabIndex < tabs.length - 1) {
+      const goNext = rtl ? this.dragDeltaX > 0 : this.dragDeltaX < 0;
+      const goPrev = rtl ? this.dragDeltaX < 0 : this.dragDeltaX > 0;
+      if (goNext && this.activeTabIndex < tabs.length - 1) {
         this.setActiveTab(this.activeTabIndex + 1);
-      } else if (this.dragDeltaX > 0 && this.activeTabIndex > 0) {
+      } else if (goPrev && this.activeTabIndex > 0) {
         this.setActiveTab(this.activeTabIndex - 1);
       } else {
         this.applyTrackTransform();
@@ -216,15 +234,15 @@ export class VerseSheet {
   toggleFullscreen() {
     this.isFullscreen = !this.isFullscreen;
     this.sheet.classList.toggle('fullscreen', this.isFullscreen);
-    this.btnExpand.title = this.isFullscreen ? 'Collapse to sheet' : 'Expand to full-screen Study Mode';
+    this.btnExpand.title = this.isFullscreen ? t('titleCollapseSheet') : t('titleExpandSheet');
   }
 
   buildTabStructure() {
-    const tabs = getOrderedTabs();
+    const tabs = getVisibleTabs().map(formatTab);
     this.tabsEl.innerHTML = tabs
       .map(
-        (t, idx) =>
-          `<button class="sheet-tab${idx === this.activeTabIndex ? ' active' : ''}" role="tab" type="button" data-tab-idx="${idx}" data-tab-id="${t.id}" aria-selected="${idx === this.activeTabIndex}">${escapeHtml(t.label)}</button>`
+        (tItem, idx) =>
+          `<button class="sheet-tab${idx === this.activeTabIndex ? ' active' : ''}" role="tab" type="button" data-tab-idx="${idx}" data-tab-id="${tItem.id}" aria-selected="${idx === this.activeTabIndex}">${escapeHtml(tItem.label)}</button>`
       )
       .join('');
 
@@ -234,10 +252,24 @@ export class VerseSheet {
       });
     });
 
+    if (this.detachTabStripDrag) this.detachTabStripDrag();
+    this.detachTabStripDrag = attachHorizontalDragReorder(this.tabsEl, {
+      onReorder: (newIds) => {
+        const activeId = getVisibleTabs()[this.activeTabIndex]?.id;
+        setVisibleTabOrder(newIds);
+        this.buildTabStructure();
+        const newIdx = Math.max(0, newIds.indexOf(activeId));
+        this.activeTabIndex = newIdx;
+        this.syncActiveTabUI();
+        this.loadVerseContent();
+        this.onToast(t('toastTabReordered'));
+      },
+    });
+
     this.swipeTrack.innerHTML = tabs
       .map(
-        (t) =>
-          `<section class="sheet-panel" data-panel-id="${t.id}" aria-label="${escapeHtml(t.label)}"><div class="sheet-panel-inner"></div></section>`
+        (tItem) =>
+          `<section class="sheet-panel" data-panel-id="${tItem.id}" aria-label="${escapeHtml(tItem.label)}"><div class="sheet-panel-inner"></div></section>`
       )
       .join('');
 
@@ -247,23 +279,29 @@ export class VerseSheet {
 
   refreshTabsIfOrderChanged() {
     if (!this.isOpen) return;
-    const tabs = getOrderedTabs();
+    const tabs = getVisibleTabs();
     const activeId = this.tabsEl.querySelector('.sheet-tab.active')?.dataset.tabId;
     this.buildTabStructure();
-    const newIdx = Math.max(0, tabs.findIndex((t) => t.id === activeId));
+    const newIdx = Math.max(0, tabs.findIndex((tItem) => tItem.id === activeId));
     this.activeTabIndex = newIdx;
     this.syncActiveTabUI();
     this.loadVerseContent();
   }
 
+  refreshLanguage() {
+    if (!this.isOpen) return;
+    this.btnExpand.title = this.isFullscreen ? t('titleCollapseSheet') : t('titleExpandSheet');
+    this.refreshTabsIfOrderChanged();
+  }
+
   setActiveTab(idx) {
-    const tabs = getOrderedTabs();
+    const tabs = getVisibleTabs();
     this.activeTabIndex = Math.max(0, Math.min(tabs.length - 1, idx));
     this.syncActiveTabUI();
   }
 
   syncActiveTabUI() {
-    const tabs = getOrderedTabs();
+    const tabs = getVisibleTabs().map(formatTab);
     const activeTab = tabs[this.activeTabIndex];
     this.tabsEl.querySelectorAll('.sheet-tab').forEach((btn, i) => {
       const isAct = i === this.activeTabIndex;
@@ -279,11 +317,12 @@ export class VerseSheet {
   }
 
   applyTrackTransform() {
-    this.swipeTrack.style.transform = `translateX(-${this.activeTabIndex * 100}%)`;
+    const sign = isRtl() ? 1 : -1;
+    this.swipeTrack.style.transform = `translateX(${sign * this.activeTabIndex * 100}%)`;
   }
 
   syncTafsirJumpBar() {
-    const tabs = getOrderedTabs();
+    const tabs = getVisibleTabs();
     const activeTab = tabs[this.activeTabIndex];
     const show = activeTab?.id === 'tafsir' && getState().showTafsirPills;
     const books = getEnabledTafsirBooks();
@@ -319,11 +358,11 @@ export class VerseSheet {
     this.btnBookmark.classList.toggle('is-current-bm', isCurrent);
     const label = this.btnBookmark.querySelector('.sheet-bm-text');
     if (label) {
-      label.textContent = isCurrent ? 'Bookmarked' : 'Bookmark';
+      label.textContent = isCurrent ? t('bookmarked') : t('bookmark');
     }
     this.btnBookmark.title = isCurrent
-      ? 'This is your current reading bookmark'
-      : 'Move Reading Bookmark Here';
+      ? t('titleSheetBookmarkCurrent')
+      : t('titleSheetBookmarkMove');
   }
 
   stepVerse(delta) {
@@ -358,19 +397,20 @@ export class VerseSheet {
     const meta = getSurahMeta(s);
 
     // Update header & footer immediately
-    this.refEl.textContent = `${meta.en} ${s}:${a}`;
+    this.refEl.textContent = `${formatSurahName(meta)} ${s}:${a}`;
     this.footerRef.textContent = `${s}:${a}`;
-    this.metaEl.textContent = `Page ${this.page}`;
+    this.metaEl.textContent = t('pageLabel', { page: this.page });
     this.btnPrev.disabled = s === 1 && a === 1;
     this.btnNext.disabled = s === 114 && a === meta.v;
     this.syncBookmarkButton();
-    this.footerTab.textContent = getOrderedTabs()[this.activeTabIndex]?.label || '';
+    const activeTab = formatTab(getVisibleTabs()[this.activeTabIndex]);
+    this.footerTab.textContent = activeTab?.label || '';
 
     // Show cached Arabic text right away if available
     const cached = getCachedVerse(s, a);
     if (cached) {
       this.page = cached.page;
-      this.metaEl.textContent = `Page ${cached.page} · Juz ${cached.juz}`;
+      this.metaEl.textContent = `${t('pageLabel', { page: cached.page })} · ${t('juzLabel', { juz: cached.juz })}`;
       const clean = normalizeForKfgqpc(stripLeadingBismillah(cached.text, s, a));
       this.arabicEl.innerHTML = `${escapeHtml(clean)} ${renderAyahOrb(a)}`;
     } else {
@@ -379,7 +419,7 @@ export class VerseSheet {
         .then((v) => {
           if (token !== this.renderToken) return;
           this.page = v.page;
-          this.metaEl.textContent = `Page ${v.page} · Juz ${v.juz}`;
+          this.metaEl.textContent = `${t('pageLabel', { page: v.page })} · ${t('juzLabel', { juz: v.juz })}`;
           const clean = normalizeForKfgqpc(stripLeadingBismillah(v.text, s, a));
           this.arabicEl.innerHTML = `${escapeHtml(clean)} ${renderAyahOrb(a)}`;
           this.syncBookmarkButton();
@@ -399,21 +439,21 @@ export class VerseSheet {
   }
 
   shortTranslationLabel(ed) {
-    if (ed.id === 'en.sahih') return 'Saheeh Int.';
-    if (ed.id === 'en.pickthall') return 'Pickthall';
-    if (ed.id === 'en.yusufali') return 'Yusuf Ali';
+    if (ed.id === 'en.sahih') return t('transSaheeh');
+    if (ed.id === 'en.pickthall') return t('transPickthall');
+    if (ed.id === 'en.yusufali') return t('transYusufAli');
     return ed.name;
   }
 
   async populateTranslation(s, a, token) {
     const inner = this.swipeTrack.querySelector('.sheet-panel[data-panel-id="translation"] .sheet-panel-inner');
     if (!inner) return;
-    inner.innerHTML = this.loadingMarkup('Loading translations…');
+    inner.innerHTML = this.loadingMarkup(t('loadingTranslations'));
     try {
       const items = await fetchTranslations(s, a);
       if (token !== this.renderToken) return;
       if (!items.length) {
-        inner.innerHTML = `<div class="empty-state">No translation available for ${s}:${a}.</div>`;
+        inner.innerHTML = `<div class="empty-state">${escapeHtml(t('noTranslation', { ref: `${s}:${a}` }))}</div>`;
         return;
       }
 
@@ -424,7 +464,7 @@ export class VerseSheet {
       const renderActive = () => {
         const active = items[activeIdx];
         inner.innerHTML = `
-          <div class="trans-pills-row" role="tablist" aria-label="Select translation">
+          <div class="trans-pills-row" role="tablist" aria-label="${escapeHtml(t('ariaSelectTranslation'))}">
             ${items
               .map(
                 (ed, i) =>
@@ -433,14 +473,14 @@ export class VerseSheet {
               .join('')}
           </div>
           <article class="study-card">
-            <div class="study-card-head">
+            <div class="study-card-head" dir="ltr">
               <div>
                 <div class="study-card-title">${escapeHtml(active.name)}</div>
                 <div class="study-card-sub">${escapeHtml(active.translator)}</div>
               </div>
               <span class="lang-badge">EN</span>
             </div>
-            <div class="study-prose">${formatStudyTextToHtml(active.text)}</div>
+            <div class="study-prose" dir="ltr" lang="en">${formatStudyTextToHtml(active.text)}</div>
           </article>
         `;
         inner.querySelectorAll('[data-trans-idx]').forEach((btn) => {
@@ -455,19 +495,19 @@ export class VerseSheet {
       renderActive();
     } catch {
       if (token !== this.renderToken) return;
-      inner.innerHTML = `<div class="empty-state">Unable to load translations right now. Please check your connection.</div>`;
+      inner.innerHTML = `<div class="empty-state">${escapeHtml(t('errorTranslations'))}</div>`;
     }
   }
 
   async populateWordByWord(s, a, token) {
     const inner = this.swipeTrack.querySelector('.sheet-panel[data-panel-id="wbw"] .sheet-panel-inner');
     if (!inner) return;
-    inner.innerHTML = this.loadingMarkup('Loading word-by-word dictionary…');
+    inner.innerHTML = this.loadingMarkup(t('loadingWbw'));
     try {
       const words = await fetchWordByWord(s, a);
       if (token !== this.renderToken) return;
       if (!words.length) {
-        inner.innerHTML = `<div class="empty-state">Word breakdown not available for ${s}:${a}.</div>`;
+        inner.innerHTML = `<div class="empty-state">${escapeHtml(t('noWbw', { ref: `${s}:${a}` }))}</div>`;
         return;
       }
       inner.innerHTML = `
@@ -487,14 +527,14 @@ export class VerseSheet {
       `;
     } catch {
       if (token !== this.renderToken) return;
-      inner.innerHTML = `<div class="empty-state">Word-by-word dictionary could not be reached. Please check your connection.</div>`;
+      inner.innerHTML = `<div class="empty-state">${escapeHtml(t('errorWbw'))}</div>`;
     }
   }
 
   async populateArabicDictionary(s, a, token) {
     const inner = this.swipeTrack.querySelector('.sheet-panel[data-panel-id="arabic_dict"] .sheet-panel-inner');
     if (!inner) return;
-    inner.innerHTML = this.loadingMarkup('Loading Arabic word meanings…');
+    inner.innerHTML = this.loadingMarkup(t('loadingArDict'));
     try {
       const entries = await fetchArabicDictionary(s, a);
       if (token !== this.renderToken) return;
@@ -504,11 +544,11 @@ export class VerseSheet {
             <div class="study-card-head">
               <div>
                 <div class="study-card-title" dir="rtl">السراج في بيان غريب القرآن</div>
-                <div class="study-card-sub">Al-Siraj · QuranEnc</div>
+                <div class="study-card-sub">${escapeHtml(t('arDictSubShort'))}</div>
               </div>
               <span class="lang-badge ar">AR</span>
             </div>
-            <div class="empty-state" style="padding:18px 8px;">All words in verse ${s}:${a} are clear in meaning with no separate vocabulary note in Al-Siraj.</div>
+            <div class="empty-state" style="padding:18px 8px;">${escapeHtml(t('arDictEmptyNote', { ref: `${s}:${a}` }))}</div>
           </div>
         `;
         return;
@@ -518,7 +558,7 @@ export class VerseSheet {
           <div class="study-card-head">
             <div>
               <div class="study-card-title" dir="rtl">معاني الكلمات — السراج في بيان غريب القرآن</div>
-              <div class="study-card-sub">Al-Siraj Word Meanings · QuranEnc</div>
+              <div class="study-card-sub">${escapeHtml(t('arDictSub'))}</div>
             </div>
             <span class="lang-badge ar">AR</span>
           </div>
@@ -538,14 +578,14 @@ export class VerseSheet {
       `;
     } catch {
       if (token !== this.renderToken) return;
-      inner.innerHTML = `<div class="empty-state">Unable to load Arabic Dictionary from QuranEnc right now.</div>`;
+      inner.innerHTML = `<div class="empty-state">${escapeHtml(t('errorArDict'))}</div>`;
     }
   }
 
   async populateAsbab(s, a, token) {
     const inner = this.swipeTrack.querySelector('.sheet-panel[data-panel-id="asbab"] .sheet-panel-inner');
     if (!inner) return;
-    inner.innerHTML = this.loadingMarkup('Checking Causes of Revelation…');
+    inner.innerHTML = this.loadingMarkup(t('loadingAsbab'));
     try {
       const text = await fetchAsbabAlNuzul(s, a);
       if (token !== this.renderToken) return;
@@ -554,12 +594,12 @@ export class VerseSheet {
           <div class="study-card">
             <div class="study-card-head">
               <div>
-                <div class="study-card-title">Asbab al-Nuzul</div>
-                <div class="study-card-sub">Imam Al-Wahidi</div>
+                <div class="study-card-title">${escapeHtml(t('asbabShortTitle'))}</div>
+                <div class="study-card-sub">${escapeHtml(t('asbabAuthorShort'))}</div>
               </div>
               <span class="lang-badge">EN</span>
             </div>
-            <div class="empty-state" style="padding:18px 8px;">No specific occasion of revelation is recorded for verse ${s}:${a} in Al-Wahidi's collection.</div>
+            <div class="empty-state" style="padding:18px 8px;">${escapeHtml(t('asbabEmpty', { ref: `${s}:${a}` }))}</div>
           </div>
         `;
         return;
@@ -568,17 +608,17 @@ export class VerseSheet {
         <article class="study-card">
           <div class="study-card-head">
             <div>
-              <div class="study-card-title">Asbab al-Nuzul (Occasion of Revelation)</div>
-              <div class="study-card-sub">Imam Ali ibn Ahmad al-Wahidi</div>
+              <div class="study-card-title">${escapeHtml(t('asbabTitle'))}</div>
+              <div class="study-card-sub">${escapeHtml(t('asbabAuthor'))}</div>
             </div>
             <span class="lang-badge">EN</span>
           </div>
-          <div class="study-prose">${formatStudyTextToHtml(text)}</div>
+          <div class="study-prose" dir="ltr" lang="en">${formatStudyTextToHtml(text)}</div>
         </article>
       `;
     } catch {
       if (token !== this.renderToken) return;
-      inner.innerHTML = `<div class="empty-state">Could not load Asbab al-Nuzul right now. Please check your connection.</div>`;
+      inner.innerHTML = `<div class="empty-state">${escapeHtml(t('errorAsbab'))}</div>`;
     }
   }
 
@@ -591,7 +631,7 @@ export class VerseSheet {
     if (!inner) return;
     const books = getEnabledTafsirBooks();
     if (!books.length) {
-      inner.innerHTML = `<div class="empty-state">No Tafsir books are enabled yet. Open Settings → Tafsir Stack Manager to pick your commentaries.</div>`;
+      inner.innerHTML = `<div class="empty-state">${escapeHtml(t('noTafsirEnabled'))}</div>`;
       return;
     }
 
@@ -600,14 +640,14 @@ export class VerseSheet {
       .map(
         (b) => `
         <article class="study-card" data-tafsir-card="${b.id}">
-          <div class="study-card-head">
+          <div class="study-card-head" dir="${b.dir}">
             <div>
-              <div class="study-card-title" dir="${b.dir}">${escapeHtml(b.name)}</div>
-              <div class="study-card-sub" dir="${b.dir}">${escapeHtml(b.author)}</div>
+              <div class="study-card-title">${escapeHtml(b.name)}</div>
+              <div class="study-card-sub">${escapeHtml(b.author)}</div>
             </div>
             <span class="lang-badge ${b.lang === 'ar' ? 'ar' : ''}">${b.lang.toUpperCase()}</span>
           </div>
-          <div class="tafsir-card-body">${this.loadingMarkup('Loading commentary…')}</div>
+          <div class="tafsir-card-body">${this.loadingMarkup(t('loadingCommentary'))}</div>
         </article>
       `
       )
@@ -622,13 +662,13 @@ export class VerseSheet {
           const text = await fetchTafsirVerse(book.id, s, a);
           if (token !== this.renderToken) return;
           if (!text) {
-            card.innerHTML = `<div class="empty-state" style="padding:12px 6px;">No separate commentary entry for ${s}:${a} in this edition (it may be grouped with a neighboring verse).</div>`;
+            card.innerHTML = `<div class="empty-state" style="padding:12px 6px;">${escapeHtml(t('noTafsirEntry', { ref: `${s}:${a}` }))}</div>`;
           } else {
             card.innerHTML = `<div class="study-prose ${book.lang === 'ar' ? 'arabic' : ''}" dir="${book.dir}" lang="${book.lang}">${formatStudyTextToHtml(text)}</div>`;
           }
         } catch {
           if (token !== this.renderToken) return;
-          card.innerHTML = `<div class="empty-state" style="padding:12px 6px;">Unable to load ${escapeHtml(book.shortName)} right now.</div>`;
+          card.innerHTML = `<div class="empty-state" style="padding:12px 6px;">${escapeHtml(t('errorTafsirBook', { name: book.shortName }))}</div>`;
         }
       })
     );

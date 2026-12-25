@@ -1,0 +1,394 @@
+/**
+ * Reusable pointer-based hold-and-drag reorder helpers for vertical lists
+ * (Settings -> Verse Study Tabs, Tafsir Stack) and horizontal strips (Verse Sheet tabs).
+ * Works cleanly on touch (iOS Safari) and mouse, in both LTR and RTL.
+ */
+
+export function attachVerticalDragReorder(container, {
+  itemSelector = '.reorder-item',
+  handleSelector = '.drag-handle',
+  holdMs = 200,
+  onReorder,
+}) {
+  if (!container) return () => {};
+
+  let active = false;
+  let holdTimer = null;
+  let draggingEl = null;
+  let dragPointerId = null;
+  let startX = 0;
+  let startY = 0;
+  let lastY = 0;
+  let dragOffsetY = 0;
+  let suppressClick = false;
+  let itemRects = [];
+  let startIndex = -1;
+  let currentIndex = -1;
+
+  const getItems = () => Array.from(container.querySelectorAll(itemSelector));
+
+  const clearHold = () => {
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+  };
+
+  const cleanupStyles = () => {
+    container.classList.remove('is-reordering');
+    for (const el of getItems()) {
+      el.classList.remove('is-dragging');
+      el.style.transform = '';
+      el.style.transition = '';
+      el.style.zIndex = '';
+    }
+  };
+
+  const startDrag = (el, clientY, pointerId) => {
+    const items = getItems();
+    startIndex = items.indexOf(el);
+    if (startIndex < 0 || items.length < 2) return;
+
+    active = true;
+    draggingEl = el;
+    dragPointerId = pointerId;
+    currentIndex = startIndex;
+    lastY = clientY;
+    itemRects = items.map((item) => item.getBoundingClientRect());
+    dragOffsetY = 0;
+
+    if (navigator.vibrate) {
+      try { navigator.vibrate(10); } catch {}
+    }
+
+    container.classList.add('is-reordering');
+    el.classList.add('is-dragging');
+    el.style.zIndex = '20';
+    el.style.transition = 'none';
+    items.forEach((item) => {
+      if (item !== el) {
+        item.style.transition = 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1)';
+      }
+    });
+    if (el.setPointerCapture && pointerId !== null) {
+      try { el.setPointerCapture(pointerId); } catch {}
+    }
+  };
+
+  const updateDrag = (clientY) => {
+    if (!active || !draggingEl) return;
+    lastY = clientY;
+    dragOffsetY = clientY - startY;
+    draggingEl.style.transform = `translateY(${dragOffsetY}px) scale(1.015)`;
+
+    const items = getItems();
+    const dragHeight = itemRects[startIndex].height;
+    const dragMid = itemRects[startIndex].top + dragHeight / 2 + dragOffsetY;
+
+    let nextIndex = startIndex;
+    for (let i = 0; i < itemRects.length; i++) {
+      if (i === startIndex) continue;
+      const mid = itemRects[i].top + itemRects[i].height / 2;
+      if (i > startIndex && dragMid > mid) nextIndex = Math.max(nextIndex, i);
+      if (i < startIndex && dragMid < mid) nextIndex = Math.min(nextIndex, i);
+    }
+
+    currentIndex = nextIndex;
+    const shift = dragHeight + 7; // row height + flex gap
+
+    for (let i = 0; i < items.length; i++) {
+      if (i === startIndex) continue;
+      let y = 0;
+      if (startIndex < currentIndex && i > startIndex && i <= currentIndex) {
+        y = -shift;
+      } else if (startIndex > currentIndex && i >= currentIndex && i < startIndex) {
+        y = shift;
+      }
+      items[i].style.transform = y ? `translateY(${y}px)` : '';
+    }
+  };
+
+  const endDrag = () => {
+    clearHold();
+    if (!active) return;
+
+    const from = startIndex;
+    const to = currentIndex;
+    const items = getItems();
+    const el = draggingEl;
+    const pid = dragPointerId;
+
+    active = false;
+    draggingEl = null;
+    dragPointerId = null;
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 120);
+
+    if (el && el.releasePointerCapture && pid !== null) {
+      try { el.releasePointerCapture(pid); } catch {}
+    }
+
+    cleanupStyles();
+
+    if (from !== to && to >= 0 && to < items.length) {
+      const order = items.map((item) => item.dataset.dragId);
+      const [moved] = order.splice(from, 1);
+      order.splice(to, 0, moved);
+      onReorder(order, from, to);
+    }
+  };
+
+  const onPointerDown = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest('button:not(' + handleSelector + '), input, label.switch-wrap')) return;
+    const item = e.target.closest(itemSelector);
+    if (!item || !container.contains(item)) return;
+
+    startX = e.clientX;
+    startY = e.clientY;
+    const pid = e.pointerId;
+    const onHandle = Boolean(e.target.closest(handleSelector));
+
+    clearHold();
+    if (onHandle) {
+      e.preventDefault();
+      startDrag(item, e.clientY, pid);
+    } else {
+      holdTimer = setTimeout(() => {
+        startDrag(item, startY, pid);
+      }, holdMs);
+    }
+  };
+
+  const onPointerMove = (e) => {
+    if (active) {
+      e.preventDefault();
+      updateDrag(e.clientY);
+      return;
+    }
+    if (holdTimer) {
+      if (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8) {
+        clearHold();
+      }
+    }
+  };
+
+  const onPointerUp = () => endDrag();
+  const onPointerCancel = () => endDrag();
+  const onClickCapture = (e) => {
+    if (suppressClick) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  };
+
+  container.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove, { passive: false });
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerCancel);
+  container.addEventListener('click', onClickCapture, true);
+
+  return () => {
+    clearHold();
+    cleanupStyles();
+    container.removeEventListener('pointerdown', onPointerDown);
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerCancel);
+    container.removeEventListener('click', onClickCapture, true);
+  };
+}
+
+/**
+ * Horizontal hold-and-drag reorder helper for the Verse Sheet tab strip.
+ * Works naturally in both LTR and RTL tab flows.
+ */
+export function attachHorizontalDragReorder(container, {
+  itemSelector = '.sheet-tab',
+  holdMs = 300,
+  onReorder,
+}) {
+  if (!container) return () => {};
+
+  let active = false;
+  let holdTimer = null;
+  let draggingEl = null;
+  let dragPointerId = null;
+  let startX = 0;
+  let startY = 0;
+  let itemRects = [];
+  let startIndex = -1;
+  let currentIndex = -1;
+  let suppressClick = false;
+  let rtlMode = false;
+
+  const getItems = () => Array.from(container.querySelectorAll(itemSelector));
+
+  const clearHold = () => {
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+  };
+
+  const cleanupStyles = () => {
+    container.classList.remove('is-reordering');
+    for (const el of getItems()) {
+      el.classList.remove('is-dragging');
+      el.style.transform = '';
+      el.style.transition = '';
+      el.style.zIndex = '';
+    }
+  };
+
+  const startDrag = (el, pointerId) => {
+    const items = getItems();
+    startIndex = items.indexOf(el);
+    if (startIndex < 0 || items.length < 2) return;
+
+    active = true;
+    draggingEl = el;
+    dragPointerId = pointerId;
+    currentIndex = startIndex;
+    rtlMode = getComputedStyle(container).direction === 'rtl';
+    itemRects = items.map((item) => item.getBoundingClientRect());
+
+    if (navigator.vibrate) {
+      try { navigator.vibrate(12); } catch {}
+    }
+
+    container.classList.add('is-reordering');
+    el.classList.add('is-dragging');
+    el.style.zIndex = '10';
+    el.style.transition = 'none';
+    items.forEach((item) => {
+      if (item !== el) {
+        item.style.transition = 'transform 150ms cubic-bezier(0.22, 1, 0.36, 1)';
+      }
+    });
+    if (el.setPointerCapture && pointerId !== null) {
+      try { el.setPointerCapture(pointerId); } catch {}
+    }
+  };
+
+  const updateDrag = (clientX) => {
+    if (!active || !draggingEl) return;
+    const dx = clientX - startX;
+    draggingEl.style.transform = `translateX(${dx}px) scale(1.06)`;
+
+    const items = getItems();
+    const dragRect = itemRects[startIndex];
+    const dragCenter = dragRect.left + dragRect.width / 2 + dx;
+
+    let nextIndex = startIndex;
+    for (let i = 0; i < itemRects.length; i++) {
+      if (i === startIndex) continue;
+      const center = itemRects[i].left + itemRects[i].width / 2;
+      if (!rtlMode) {
+        if (i > startIndex && dragCenter > center) nextIndex = Math.max(nextIndex, i);
+        if (i < startIndex && dragCenter < center) nextIndex = Math.min(nextIndex, i);
+      } else {
+        // In RTL, higher indices sit to the LEFT (smaller X)
+        if (i > startIndex && dragCenter < center) nextIndex = Math.max(nextIndex, i);
+        if (i < startIndex && dragCenter > center) nextIndex = Math.min(nextIndex, i);
+      }
+    }
+
+    currentIndex = nextIndex;
+    const shiftMag = dragRect.width + 4; // tab width + gap
+
+    for (let i = 0; i < items.length; i++) {
+      if (i === startIndex) continue;
+      let shiftX = 0;
+      if (startIndex < currentIndex && i > startIndex && i <= currentIndex) {
+        shiftX = rtlMode ? shiftMag : -shiftMag;
+      } else if (startIndex > currentIndex && i >= currentIndex && i < startIndex) {
+        shiftX = rtlMode ? -shiftMag : shiftMag;
+      }
+      items[i].style.transform = shiftX ? `translateX(${shiftX}px)` : '';
+    }
+  };
+
+  const endDrag = () => {
+    clearHold();
+    if (!active) return;
+
+    const from = startIndex;
+    const to = currentIndex;
+    const items = getItems();
+    const el = draggingEl;
+    const pid = dragPointerId;
+
+    active = false;
+    draggingEl = null;
+    dragPointerId = null;
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 160);
+
+    if (el && el.releasePointerCapture && pid !== null) {
+      try { el.releasePointerCapture(pid); } catch {}
+    }
+
+    cleanupStyles();
+
+    if (from !== to && to >= 0 && to < items.length) {
+      const order = items.map((item) => item.dataset.tabId);
+      const [moved] = order.splice(from, 1);
+      order.splice(to, 0, moved);
+      onReorder(order, from, to);
+    }
+  };
+
+  const onPointerDown = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    const item = e.target.closest(itemSelector);
+    if (!item || !container.contains(item)) return;
+
+    startX = e.clientX;
+    startY = e.clientY;
+    const pid = e.pointerId;
+
+    clearHold();
+    holdTimer = setTimeout(() => {
+      startDrag(item, pid);
+    }, holdMs);
+  };
+
+  const onPointerMove = (e) => {
+    if (active) {
+      e.preventDefault();
+      updateDrag(e.clientX);
+      return;
+    }
+    if (holdTimer) {
+      if (Math.abs(e.clientX - startX) > 7 || Math.abs(e.clientY - startY) > 7) {
+        clearHold();
+      }
+    }
+  };
+
+  const onPointerUp = () => endDrag();
+  const onPointerCancel = () => endDrag();
+  const onClickCapture = (e) => {
+    if (suppressClick) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  };
+
+  container.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove, { passive: false });
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerCancel);
+  container.addEventListener('click', onClickCapture, true);
+
+  return () => {
+    clearHold();
+    cleanupStyles();
+    container.removeEventListener('pointerdown', onPointerDown);
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerCancel);
+    container.removeEventListener('click', onClickCapture, true);
+  };
+}

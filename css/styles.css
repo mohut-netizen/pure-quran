@@ -18,6 +18,14 @@
   font-display: block;
 }
 
+@font-face {
+  font-family: 'BismillahCalligraphy';
+  src: url('../fonts/bismillah.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
 :root {
   --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
   --font-arabic: 'KFGQPC Uthmanic Hafs', 'Amiri Quran', 'Traditional Arabic', serif;
@@ -527,12 +535,12 @@ body.mode-page .icon-mode-page { display: none; }
 }
 
 .bismillah-line {
-  font-family: var(--font-arabic);
-  font-size: calc(var(--quran-font-size) * 0.92);
-  line-height: 1.9;
+  font-family: 'BismillahCalligraphy', var(--font-arabic);
+  font-size: calc(var(--quran-font-size) * 1.48);
+  line-height: 1.05;
   color: var(--text-arabic);
   text-align: center;
-  margin: 4px 0 14px;
+  margin: 0.1em 0 0.25em;
   direction: rtl;
   user-select: none;
 }
@@ -787,9 +795,11 @@ body.chrome-hidden .page-view {
 
 .mushaf-line-bismillah {
   justify-content: center;
-  font-size: calc(var(--mushaf-page-font-size) * 0.90);
-  line-height: 1.5;
-  min-height: 1.48em;
+  font-family: 'BismillahCalligraphy', var(--font-arabic);
+  font-size: calc(var(--mushaf-page-font-size) * 1.62);
+  line-height: 1.0;
+  min-height: 1.08em;
+  margin: -0.04em 0 0.04em;
   color: var(--text-arabic);
 }
 

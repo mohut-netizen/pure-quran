@@ -377,7 +377,7 @@ export class QuranReader {
       if (type === 's') {
         rowsHtml.push(`<div class="mushaf-line mushaf-line-surah">${this.buildSurahBannerHtml(value)}</div>`);
       } else if (type === 'b') {
-        rowsHtml.push(`<div class="mushaf-line mushaf-line-bismillah" dir="rtl" lang="ar">${normalizeForKfgqpc(CANONICAL_BISMILLAH)}</div>`);
+        rowsHtml.push(`<div class="mushaf-line mushaf-line-bismillah" dir="rtl" lang="ar" aria-label="Bismillah ir-Rahman ir-Rahim">\uFDFD</div>`);
       } else if (type === 'a') {
         const lineWords = words.slice(cursor, cursor + value);
         cursor += value;
@@ -416,7 +416,7 @@ export class QuranReader {
         }
         html += this.buildSurahBannerHtml(s.number);
         if (s.number !== 1 && s.number !== 9) {
-          html += `<div class="bismillah-line" dir="rtl" lang="ar">${normalizeForKfgqpc(CANONICAL_BISMILLAH)}</div>`;
+          html += `<div class="bismillah-line" dir="rtl" lang="ar" aria-label="Bismillah ir-Rahman ir-Rahim">\uFDFD</div>`;
         }
       }
 

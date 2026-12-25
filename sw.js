@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'noor-quran-shell-v24';
+const SHELL_CACHE = 'noor-quran-shell-v25';
 const DATA_CACHE = 'noor-quran-data-v2';
 
 const SHELL_ASSETS = [
@@ -9,6 +9,7 @@ const SHELL_ASSETS = [
   './data/qpc-v4-layout.json',
   './fonts/UthmanicHafs1Ver18.woff2',
   './fonts/sura_names.woff2',
+  './fonts/bismillah.woff2',
   './js/meta.js',
   './js/store.js',
   './js/theme.js',

@@ -1,6 +1,6 @@
-# Noor Quran — Personal Quran Reader & Tafsir PWA
+# Pure Quran — Read & Understand
 
-A personal, distraction-free iOS Progressive Web App combining continuous-scroll reading, an authentic **15-line KFGQPC V4 (1441H print) Madani Mushaf** Classic Page View, and a tap-and-hold study sheet with multi-language Tafsir, translations, word-by-word vocabulary, Arabic word meanings, and *Asbab al-Nuzul*.
+A personal, distraction-free iOS Progressive Web App designed for reading and understanding the Quran hassle-free — combining continuous-scroll reading, an authentic **15-line KFGQPC V4 (1441H print) Madani Mushaf** Classic Page View, and a tap-and-hold study sheet with multi-language Tafsir, translations, word-by-word vocabulary, Arabic word meanings, and *Asbab al-Nuzul*.
 
 ## Attributions & Licences
 

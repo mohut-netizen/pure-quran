@@ -1,7 +1,7 @@
 {
-  "name": "Noor Quran — Reader & Tafsir",
-  "short_name": "Noor Quran",
-  "description": "Personal, distraction-free Quran reader and multi-language Tafsir study PWA.",
+  "name": "Pure Quran — Read & Understand",
+  "short_name": "Pure Quran",
+  "description": "Read & Understand — a personal, distraction-free Quran reading and study PWA.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

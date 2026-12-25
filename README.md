@@ -5,7 +5,6 @@ A personal, distraction-free iOS Progressive Web App combining continuous-scroll
 ## Attributions & Licences
 
 - **KFGQPC V4 layout (1441H print)** (`kfgqpc-v4-layout-1441h-print`): From the [Quranic Universal Library (QUL) by Tarteel](https://qul.tarteel.ai/resources/mushaf-layout/kfgqpc-v4-layout-1441h-print) — Licence: **CC BY 4.0** (`https://creativecommons.org/licenses/by/4.0/`). Tracked in `qul.lock`.
-- **Header Surah Name SVGs**: Naveed Ahmad, Muath Ahmed Ibn-Hassan via [QUL by Tarteel](https://qul.tarteel.ai) — Licence: **CC BY 4.0**.
 - **Arabic Fonts**: `UthmanicHafs1Ver18.woff2` (King Fahd Glorious Quran Printing Complex) and `sura_names.woff2` (Quran Foundation).
 - **Quran Text & Translations**: [AlQuran.cloud](https://alquran.cloud/api) and [Quran.com API v4](https://api.quran.com).
 - **Tafsir & Asbab al-Nuzul**: [`spa5k/tafsir_api`](https://github.com/spa5k/tafsir_api) via jsDelivr.

@@ -468,104 +468,45 @@ body.mode-page .icon-mode-page { display: none; }
   white-space: nowrap;
 }
 
-/* Clean Minimalist Golden Quran-Style Surah Header (matching reference) */
+/* Single-Piece Minimalist Golden Quran-Style Surah Header (zero splits, zero seams) */
 .surah-banner {
   position: relative;
   direction: ltr;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: stretch;
+  display: block;
   margin: 24px auto 14px;
   width: 100%;
-  height: 62px;
-  border-radius: 8px;
-  background: var(--bg-surface);
-  /* Clean outer border on banner itself removes vertical seam where caps meet center */
-  border: 1.5px solid var(--gold);
-  overflow: hidden;
+  aspect-ratio: 640 / 62;
   user-select: none;
 }
 
-[data-theme="dark"] .surah-banner {
-  background: var(--bg-page);
-}
-
-.surah-cap {
-  width: 82px;
-  height: 100%;
-  display: flex;
-  align-items: stretch;
-  overflow: hidden;
-  position: relative;
-  z-index: 1;
-}
-
-.surah-cap.right .surah-cap-svg {
-  transform: scaleX(-1);
-}
-
-.surah-cap-svg {
+.surah-header-svg {
   width: 100%;
   height: 100%;
   display: block;
 }
 
-.surah-banner-center {
-  position: relative;
+.surah-banner-title-layer {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 8px;
-  min-width: 0;
-  background: transparent;
-}
-
-.surah-center-rules {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
   pointer-events: none;
-  z-index: 0;
 }
 
-.surah-qul-svg,
-.surah-banner-calligraphy {
-  position: relative;
-  z-index: 1;
-}
-
-.surah-qul-svg {
-  height: 40px;
-  width: auto;
-  max-width: 100%;
-  display: block;
-  object-fit: contain;
-  margin: 0 auto;
-  filter: brightness(0) invert(0.08);
-  transition: filter 0.28s ease;
-}
-
-[data-theme="sepia"] .surah-qul-svg {
-  filter: brightness(0) invert(0.11) sepia(0.35) hue-rotate(355deg);
-}
-
-[data-theme="dark"] .surah-qul-svg {
-  filter: brightness(0) invert(0.93) sepia(0.08);
-}
-
+/* Unified stylized Thuluth SurahNames calligraphy across ALL 114 surahs */
 .surah-banner-calligraphy {
   font-family: 'SurahNames', var(--font-arabic);
-  font-size: 36px;
+  font-size: clamp(24px, 5.6vw, 40px);
   line-height: 1;
   color: var(--text-arabic);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.12em;
+  gap: 0.14em;
   direction: rtl;
   font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
+  transform: translateY(-0.04em);
 }
 
 .surah-banner-calligraphy .sn-glyph {
@@ -574,42 +515,15 @@ body.mode-page .icon-mode-page { display: none; }
   display: inline-block;
 }
 
-@media (max-width: 460px) {
-  .surah-banner {
-    height: 54px;
-  }
-  .surah-cap {
-    width: 68px;
-  }
-  .surah-qul-svg {
-    height: 34px;
-  }
-  .surah-banner-calligraphy {
-    font-size: 30px;
-  }
-}
-
 .mushaf-page-body .surah-banner {
   flex-shrink: 0;
-  height: 2.02em;
-  margin: 0.16em auto 0.22em;
-  border-radius: 5px;
-}
-
-.mushaf-page-body .surah-cap {
-  width: 2.69em;
-}
-
-.mushaf-page-body .surah-banner-center {
-  padding: 0.15em 0.3em;
-}
-
-.mushaf-page-body .surah-qul-svg {
-  height: 1.32em;
+  width: 100%;
+  aspect-ratio: 640 / 62;
+  margin: 0.14em auto 0.2em;
 }
 
 .mushaf-page-body .surah-banner-calligraphy {
-  font-size: 1.18em;
+  font-size: calc(var(--mushaf-page-font-size) * 1.48);
 }
 
 .bismillah-line {

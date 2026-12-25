@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'noor-quran-shell-v23';
+const SHELL_CACHE = 'noor-quran-shell-v24';
 const DATA_CACHE = 'noor-quran-data-v2';
 
 const SHELL_ASSETS = [
@@ -48,7 +48,6 @@ function isExternalData(url) {
     url.hostname.includes('alquran.cloud') ||
     url.hostname.includes('quran.com') ||
     url.hostname.includes('quranenc.com') ||
-    url.hostname.includes('static-cdn.tarteel.ai') ||
     url.hostname.includes('jsdelivr.net') ||
     url.hostname.includes('fonts.googleapis.com') ||
     url.hostname.includes('fonts.gstatic.com')

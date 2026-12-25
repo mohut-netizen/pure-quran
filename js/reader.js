@@ -3,31 +3,36 @@ import { fetchPage, fetchV4Layout, fetchPageWords, stripLeadingBismillah, normal
 import { getState, setLastPosition, setReadingMode } from './store.js';
 import { toggleLightDarkOverride } from './theme.js';
 
-// Clean minimal Golden Quran-style Surah header end-cap (left side; right mirrors via scaleX(-1))
-// Ends flush at x=96 with exact centered horizontal strokes at y=5.5 / y=66.5 (7.64% of 72)
-const SURAH_CAP_SVG = `<svg viewBox="0 0 96 72" preserveAspectRatio="none" class="surah-cap-svg" aria-hidden="true">
-  <!-- Outer soft-tinted margin band matching reference design -->
-  <path d="M0 0 H96 V5.5 C88 5.5 85 11.5 79 14.5 C78 19.5 73 22 68 23.5 C64 29 59 33 54 36 C59 39 64 43 68 48.5 C73 50 78 52.5 79 57.5 C85 60.5 88 66.5 96 66.5 V72 H0 Z" fill="var(--gold-soft)"/>
-  <!-- Outer left pointed dome arch (hollow center matching reference) -->
-  <path d="M2 36 C11 22 25 18 36 22 C43 24.5 47 30 47 36 C47 42 43 47.5 36 50 C25 54 11 50 2 36 Z" fill="var(--bg-page)" stroke="var(--gold)" stroke-width="1.35" stroke-linejoin="round"/>
+// Single-piece continuous Golden Quran-style Surah header SVG (zero splits, zero subpixel seams!)
+const SURAH_HEADER_END_ORNAMENT = `
+  <!-- Outer pointed dome arch (hollow center matching reference) -->
+  <path d="M2 31 C10 18.5 22 15 32 18.5 C38 20.8 41.5 25.5 41.5 31 C41.5 36.5 38 41.2 32 43.5 C22 47 10 43.5 2 31 Z" fill="var(--bg-page)" stroke="var(--gold)" stroke-width="1.25" stroke-linejoin="round"/>
   <!-- Tiny trefoil finial inside outer arch tip -->
-  <path d="M10 36 C13 33.2 16 33 17.5 36 C16 39 13 38.8 10 36 Z" fill="none" stroke="var(--gold)" stroke-width="1"/>
-  <circle cx="14.5" cy="36" r="1.2" fill="var(--gold)"/>
+  <path d="M9 31 C11.8 28.5 14.5 28.4 16 31 C14.5 33.6 11.8 33.5 9 31 Z" fill="none" stroke="var(--gold)" stroke-width="0.95"/>
+  <circle cx="13.2" cy="31" r="1.1" fill="var(--gold)"/>
   <!-- Concentric bullseye medallion -->
-  <circle cx="48" cy="36" r="8.2" fill="var(--bg-page)" stroke="var(--gold)" stroke-width="1.25"/>
-  <circle cx="48" cy="36" r="4.6" fill="var(--gold-soft)" stroke="var(--gold)" stroke-width="0.95"/>
-  <circle cx="48" cy="36" r="1.8" fill="var(--gold)"/>
+  <circle cx="42.5" cy="31" r="7.4" fill="var(--bg-page)" stroke="var(--gold)" stroke-width="1.15"/>
+  <circle cx="42.5" cy="31" r="4.1" fill="var(--gold-soft)" stroke="var(--gold)" stroke-width="0.9"/>
+  <circle cx="42.5" cy="31" r="1.6" fill="var(--gold)"/>
   <!-- Delicate curled scroll tendrils beside medallion -->
-  <g fill="none" stroke="var(--gold)" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M56 32 C61 25 68 23 70 28 C71 31 68 33 65 31"/>
-    <path d="M56 40 C61 47 68 49 70 44 C71 41 68 39 65 41"/>
-    <path d="M62 23 C65 18 72 16 74 20 C75 22 73 24 70 23"/>
-    <path d="M62 49 C65 54 72 56 74 52 C75 50 73 48 70 49"/>
-    <path d="M40 16 C35 12 31 12 28 16"/>
-    <path d="M40 56 C35 60 31 60 28 56"/>
+  <g fill="none" stroke="var(--gold)" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M50 27.5 C54.5 21.5 60.5 19.5 62.5 24 C63.2 26.8 60.5 28.5 58 26.8"/>
+    <path d="M50 34.5 C54.5 40.5 60.5 42.5 62.5 38 C63.2 35.2 60.5 33.5 58 35.2"/>
+    <path d="M55 19.5 C57.8 15.2 64 13.5 65.8 17 C66.6 18.8 64.8 20.5 62.2 19.5"/>
+    <path d="M55 42.5 C57.8 46.8 64 48.5 65.8 45 C66.6 43.2 64.8 41.5 62.2 42.5"/>
+    <path d="M35.5 13.5 C31.2 10 27.5 10 25 13.5"/>
+    <path d="M35.5 48.5 C31.2 52 27.5 52 25 48.5"/>
   </g>
-  <!-- Crisp scalloped inner bracket meeting center rule squarely at (96, 5.5) and (96, 66.5) -->
-  <path d="M96 5.5 C88 5.5 85 11.5 79 14.5 C78 19.5 73 22 68 23.5 C64 29 59 33 54 36 C59 39 64 43 68 48.5 C73 50 78 52.5 79 57.5 C85 60.5 88 66.5 96 66.5" fill="none" stroke="var(--gold)" stroke-width="1.3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+`;
+
+const SURAH_HEADER_SVG = `<svg viewBox="0 0 640 62" class="surah-header-svg" aria-hidden="true">
+  <!-- Single continuous outer rounded border background & shaded margin band -->
+  <rect x="0.75" y="0.75" width="638.5" height="60.5" rx="7" fill="var(--gold-soft)" stroke="var(--gold)" stroke-width="1.4"/>
+  <!-- Single continuous inner clean cartouche cutout spanning left scalloped bracket to right scalloped bracket -->
+  <path d="M84 5.2 H556 C562.5 5.2 565.5 10.2 570.5 12.8 C571.5 17 576 19.2 580.2 20.5 C583.5 25 587.5 28.5 592 31 C587.5 33.5 583.5 37 580.2 41.5 C576 42.8 571.5 45 570.5 49.2 C565.5 51.8 562.5 56.8 556 56.8 H84 C77.5 56.8 74.5 51.8 69.5 49.2 C68.5 45 64 42.8 59.8 41.5 C56.5 37 52.5 33.5 48 31 C52.5 28.5 56.5 25 59.8 20.5 C64 19.2 68.5 17 69.5 12.8 C74.5 10.2 77.5 5.2 84 5.2 Z" fill="var(--bg-page)" stroke="var(--gold)" stroke-width="1.2" stroke-linejoin="round"/>
+  <!-- Left & mirrored right ornamental end motifs -->
+  <g>${SURAH_HEADER_END_ORNAMENT}</g>
+  <g transform="translate(640, 0) scale(-1, 1)">${SURAH_HEADER_END_ORNAMENT}</g>
 </svg>`;
 
 export class QuranReader {
@@ -344,23 +349,12 @@ export class QuranReader {
   buildSurahBannerHtml(surahNum) {
     const meta = getSurahMeta(surahNum);
     const padId = String(surahNum).padStart(3, '0');
-    const fallbackCalligraphy = `<div class="surah-banner-calligraphy" dir="rtl" lang="ar"${surahNum >= 2 ? ' style="display:none"' : ''}><span class="sn-glyph">surah</span><span class="sn-glyph">${padId}</span></div>`;
-    const titleHtml = surahNum >= 2
-      ? `<img class="surah-qul-svg" src="https://static-cdn.tarteel.ai/qul/fonts/svg/header-surah-svg/surah-${padId}.svg" alt="Surah ${escapeHtml(meta.en)}" decoding="async" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" />${fallbackCalligraphy}`
-      : fallbackCalligraphy;
     return `
       <div class="surah-banner" role="heading" aria-level="2" aria-label="Surah ${escapeHtml(meta.en)}">
-        <div class="surah-cap left" aria-hidden="true">${SURAH_CAP_SVG}</div>
-        <div class="surah-banner-center">
-          <svg class="surah-center-rules" viewBox="0 0 100 72" preserveAspectRatio="none" aria-hidden="true">
-            <rect x="0" y="0" width="100" height="5.5" fill="var(--gold-soft)"/>
-            <rect x="0" y="66.5" width="100" height="5.5" fill="var(--gold-soft)"/>
-            <line x1="0" y1="5.5" x2="100" y2="5.5" stroke="var(--gold)" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
-            <line x1="0" y1="66.5" x2="100" y2="66.5" stroke="var(--gold)" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
-          </svg>
-          ${titleHtml}
+        ${SURAH_HEADER_SVG}
+        <div class="surah-banner-title-layer">
+          <div class="surah-banner-calligraphy" dir="rtl" lang="ar"><span class="sn-glyph">surah</span><span class="sn-glyph">${padId}</span></div>
         </div>
-        <div class="surah-cap right" aria-hidden="true">${SURAH_CAP_SVG}</div>
       </div>
     `;
   }

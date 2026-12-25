@@ -1,0 +1,255 @@
+import { SEED_PAGES, getSurahMeta } from './meta.js';
+
+const ALQURAN_BASE = 'https://api.alquran.cloud/v1';
+const QURAN_COM_BASE = 'https://api.quran.com/api/v4';
+const TAFSIR_CDN_BASE = 'https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir';
+
+const pageCache = new Map();       // pageNum -> ayahs[]
+const pageInflight = new Map();    // pageNum -> Promise<ayahs[]>
+const verseCache = new Map();      // "s:a" -> ayah obj
+const transCache = new Map();      // "s:a" -> TranslationItem[]
+const wbwCache = new Map();        // "s:a" -> WordItem[]
+const tafsirSurahCache = new Map(); // "${slug}:${surah}" -> Map<ayahNum, string>
+const tafsirInflight = new Map();  // "${slug}:${surah}" -> Promise<Map>
+
+// Pre-seed pages 1, 2, and 604 for instant zero-latency first render and offline safety
+for (const [pageStr, ayahs] of Object.entries(SEED_PAGES)) {
+  const pageNum = Number(pageStr);
+  pageCache.set(pageNum, ayahs);
+  for (const a of ayahs) {
+    verseCache.set(`${a.surah.number}:${a.numberInSurah}`, a);
+  }
+}
+
+export async function fetchPage(pageNum) {
+  const p = Math.max(1, Math.min(604, Number(pageNum)));
+  if (pageCache.has(p)) {
+    return pageCache.get(p);
+  }
+  if (pageInflight.has(p)) {
+    return pageInflight.get(p);
+  }
+
+  const promise = (async () => {
+    const res = await fetch(`${ALQURAN_BASE}/page/${p}/quran-uthmani`);
+    if (!res.ok) throw new Error(`Page ${p} fetch failed (${res.status})`);
+    const json = await res.json();
+    const ayahs = (json?.data?.ayahs || []).map((a) => ({
+      number: a.number,
+      text: a.text,
+      numberInSurah: a.numberInSurah,
+      juz: a.juz,
+      page: a.page,
+      hizbQuarter: a.hizbQuarter,
+      sajda: Boolean(a.sajda),
+      surah: {
+        number: a.surah.number,
+        name: a.surah.name,
+        englishName: a.surah.englishName,
+        englishNameTranslation: a.surah.englishNameTranslation,
+        revelationType: a.surah.revelationType,
+        numberOfAyahs: a.surah.numberOfAyahs,
+      },
+    }));
+    pageCache.set(p, ayahs);
+    for (const a of ayahs) {
+      verseCache.set(`${a.surah.number}:${a.numberInSurah}`, a);
+    }
+    return ayahs;
+  })().finally(() => {
+    pageInflight.delete(p);
+  });
+
+  pageInflight.set(p, promise);
+  return promise;
+}
+
+export function getCachedVerse(surah, ayah) {
+  return verseCache.get(`${surah}:${ayah}`) || null;
+}
+
+export async function fetchVerse(surah, ayah) {
+  const key = `${surah}:${ayah}`;
+  if (verseCache.has(key)) return verseCache.get(key);
+
+  const res = await fetch(`${ALQURAN_BASE}/ayah/${surah}:${ayah}/quran-uthmani`);
+  if (!res.ok) throw new Error(`Verse ${key} fetch failed`);
+  const json = await res.json();
+  const a = json.data;
+  const meta = getSurahMeta(surah);
+  const normalized = {
+    number: a.number,
+    text: a.text,
+    numberInSurah: a.numberInSurah,
+    juz: a.juz,
+    page: a.page,
+    hizbQuarter: a.hizbQuarter,
+    sajda: Boolean(a.sajda),
+    surah: {
+      number: meta.n,
+      name: a.surah?.name || meta.ar,
+      englishName: a.surah?.englishName || meta.en,
+      englishNameTranslation: a.surah?.englishNameTranslation || meta.tr,
+      revelationType: a.surah?.revelationType || meta.type,
+      numberOfAyahs: meta.v,
+    },
+  };
+  verseCache.set(key, normalized);
+  return normalized;
+}
+
+/**
+ * Fetches curated English translations from api.alquran.cloud
+ */
+export async function fetchTranslations(surah, ayah) {
+  const key = `${surah}:${ayah}`;
+  if (transCache.has(key)) return transCache.get(key);
+
+  const editions = 'en.sahih,en.pickthall,en.yusufali';
+  const res = await fetch(`${ALQURAN_BASE}/ayah/${surah}:${ayah}/editions/${editions}`);
+  if (!res.ok) throw new Error(`Translations fetch failed (${res.status})`);
+  const json = await res.json();
+  const items = (json?.data || []).map((ed) => ({
+    id: ed.edition?.identifier || '',
+    name: ed.edition?.englishName || 'Translation',
+    translator: ed.edition?.name || '',
+    text: ed.text || '',
+  }));
+  transCache.set(key, items);
+  return items;
+}
+
+/**
+ * Fetches Word-by-Word Arabic dictionary (text + transliteration + English meaning) from Quran.com v4
+ */
+export async function fetchWordByWord(surah, ayah) {
+  const key = `${surah}:${ayah}`;
+  if (wbwCache.has(key)) return wbwCache.get(key);
+
+  const url = `${QURAN_COM_BASE}/verses/by_key/${surah}:${ayah}?words=true&word_fields=text_uthmani,transliteration,translation`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Word-by-word fetch failed (${res.status})`);
+  const json = await res.json();
+  const rawWords = json?.verse?.words || [];
+  const words = rawWords
+    .filter((w) => w.char_type_name === 'word')
+    .map((w) => ({
+      position: w.position,
+      arabic: w.text_uthmani || w.text || '',
+      transliteration: w.transliteration?.text || '',
+      translation: w.translation?.text || '',
+    }));
+  wbwCache.set(key, words);
+  return words;
+}
+
+/**
+ * Fetches a full Surah of a Tafsir (or Asbab al-Nuzul) from spa5k/tafsir_api via jsDelivr,
+ * caching the whole Surah Map so Next/Previous verse stepping is instant.
+ */
+export async function fetchTafsirSurahMap(slug, surah) {
+  const key = `${slug}:${surah}`;
+  if (tafsirSurahCache.has(key)) return tafsirSurahCache.get(key);
+  if (tafsirInflight.has(key)) return tafsirInflight.get(key);
+
+  const promise = (async () => {
+    const res = await fetch(`${TAFSIR_CDN_BASE}/${slug}/${surah}.json`);
+    if (res.status === 404) {
+      const empty = new Map();
+      tafsirSurahCache.set(key, empty);
+      return empty;
+    }
+    if (!res.ok) throw new Error(`Tafsir ${slug} fetch failed (${res.status})`);
+    const json = await res.json();
+    const map = new Map();
+    const rows = Array.isArray(json)
+      ? json
+      : Array.isArray(json?.ayahs)
+      ? json.ayahs
+      : [];
+    for (const row of rows) {
+      const ayahNum = Number(row.ayah);
+      const txt = typeof row.text === 'string' ? row.text.trim() : '';
+      if (ayahNum && txt) {
+        map.set(ayahNum, txt);
+      }
+    }
+    tafsirSurahCache.set(key, map);
+    return map;
+  })().finally(() => {
+    tafsirInflight.delete(key);
+  });
+
+  tafsirInflight.set(key, promise);
+  return promise;
+}
+
+export async function fetchTafsirVerse(slug, surah, ayah) {
+  const map = await fetchTafsirSurahMap(slug, surah);
+  return map.get(Number(ayah)) || null;
+}
+
+export async function fetchAsbabAlNuzul(surah, ayah) {
+  return fetchTafsirVerse('en-asbab-al-nuzul-by-al-wahidi', surah, ayah);
+}
+
+/**
+ * Strips potentially unsafe HTML while preserving readable paragraph breaks.
+ */
+export function formatStudyTextToHtml(rawText) {
+  if (!rawText) return '';
+  const withBreaks = rawText
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li)>/gi, '\n\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'");
+
+  const paragraphs = withBreaks
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  if (!paragraphs.length) return '';
+  return paragraphs
+    .map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+    .join('');
+}
+
+export function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * Helper to strip duplicated Bismillah prefix on Ayah 1 of surahs other than Al-Fatihah & At-Tawbah
+ * (since we display Bismillah ornamentally above the surah flow).
+ */
+export const CANONICAL_BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+
+function stripArabicDiacritics(s) {
+  return s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '').replace(/\u0671/g, '\u0627');
+}
+
+export function stripLeadingBismillah(text, surahNum, ayahNum) {
+  if (ayahNum !== 1 || surahNum === 1 || surahNum === 9) return text;
+  if (text.startsWith(CANONICAL_BISMILLAH)) {
+    const rest = text.slice(CANONICAL_BISMILLAH.length).trim();
+    if (rest) return rest;
+  }
+  const words = text.trim().split(/\s+/);
+  if (words.length >= 5) {
+    const prefix = stripArabicDiacritics(words.slice(0, 4).join(' '));
+    if (prefix === 'بسم الله الرحمن الرحيم') {
+      return words.slice(4).join(' ');
+    }
+  }
+  return text;
+}

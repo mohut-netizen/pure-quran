@@ -1,0 +1,150 @@
+// Auto-generated from verified api.alquran.cloud & spa5k/tafsir_api metadata
+export const TOTAL_PAGES = 604;
+
+export const SURAHS = [{"n": 1, "ar": "ٱلْفَاتِحَةِ", "en": "Al-Faatiha", "tr": "The Opening", "type": "Meccan", "v": 7, "p": 1, "ep": 1}, {"n": 2, "ar": "البَقَرَةِ", "en": "Al-Baqara", "tr": "The Cow", "type": "Medinan", "v": 286, "p": 2, "ep": 49}, {"n": 3, "ar": "آلِ عِمۡرَانَ", "en": "Aal-i-Imraan", "tr": "The Family of Imraan", "type": "Medinan", "v": 200, "p": 50, "ep": 76}, {"n": 4, "ar": "النِّسَاءِ", "en": "An-Nisaa", "tr": "The Women", "type": "Medinan", "v": 176, "p": 77, "ep": 106}, {"n": 5, "ar": "المَائـِدَةِ", "en": "Al-Maaida", "tr": "The Table", "type": "Medinan", "v": 120, "p": 106, "ep": 127}, {"n": 6, "ar": "الأَنۡعَامِ", "en": "Al-An'aam", "tr": "The Cattle", "type": "Meccan", "v": 165, "p": 128, "ep": 150}, {"n": 7, "ar": "الأَعۡرَافِ", "en": "Al-A'raaf", "tr": "The Heights", "type": "Meccan", "v": 206, "p": 151, "ep": 176}, {"n": 8, "ar": "الأَنفَالِ", "en": "Al-Anfaal", "tr": "The Spoils of War", "type": "Medinan", "v": 75, "p": 177, "ep": 186}, {"n": 9, "ar": "التَّوۡبَةِ", "en": "At-Tawba", "tr": "The Repentance", "type": "Medinan", "v": 129, "p": 187, "ep": 207}, {"n": 10, "ar": "يُونُسَ", "en": "Yunus", "tr": "Jonas", "type": "Meccan", "v": 109, "p": 208, "ep": 221}, {"n": 11, "ar": "هُودٍ", "en": "Hud", "tr": "Hud", "type": "Meccan", "v": 123, "p": 221, "ep": 235}, {"n": 12, "ar": "يُوسُفَ", "en": "Yusuf", "tr": "Joseph", "type": "Meccan", "v": 111, "p": 235, "ep": 248}, {"n": 13, "ar": "الرَّعۡدِ", "en": "Ar-Ra'd", "tr": "The Thunder", "type": "Medinan", "v": 43, "p": 249, "ep": 255}, {"n": 14, "ar": "إِبۡرَاهِيمَ", "en": "Ibrahim", "tr": "Abraham", "type": "Meccan", "v": 52, "p": 255, "ep": 261}, {"n": 15, "ar": "الحِجۡرِ", "en": "Al-Hijr", "tr": "The Rock", "type": "Meccan", "v": 99, "p": 262, "ep": 267}, {"n": 16, "ar": "النَّحۡلِ", "en": "An-Nahl", "tr": "The Bee", "type": "Meccan", "v": 128, "p": 267, "ep": 281}, {"n": 17, "ar": "الإِسۡرَاءِ", "en": "Al-Israa", "tr": "The Night Journey", "type": "Meccan", "v": 111, "p": 282, "ep": 293}, {"n": 18, "ar": "الكَهۡفِ", "en": "Al-Kahf", "tr": "The Cave", "type": "Meccan", "v": 110, "p": 293, "ep": 304}, {"n": 19, "ar": "مَرۡيَمَ", "en": "Maryam", "tr": "Mary", "type": "Meccan", "v": 98, "p": 305, "ep": 312}, {"n": 20, "ar": "طه", "en": "Taa-Haa", "tr": "Taa-Haa", "type": "Meccan", "v": 135, "p": 312, "ep": 321}, {"n": 21, "ar": "الأَنبِيَاءِ", "en": "Al-Anbiyaa", "tr": "The Prophets", "type": "Meccan", "v": 112, "p": 322, "ep": 331}, {"n": 22, "ar": "الحَجِّ", "en": "Al-Hajj", "tr": "The Pilgrimage", "type": "Medinan", "v": 78, "p": 332, "ep": 341}, {"n": 23, "ar": "المُؤۡمِنُونَ", "en": "Al-Muminoon", "tr": "The Believers", "type": "Meccan", "v": 118, "p": 342, "ep": 349}, {"n": 24, "ar": "النُّورِ", "en": "An-Noor", "tr": "The Light", "type": "Medinan", "v": 64, "p": 350, "ep": 359}, {"n": 25, "ar": "الفُرۡقَانِ", "en": "Al-Furqaan", "tr": "The Criterion", "type": "Meccan", "v": 77, "p": 359, "ep": 366}, {"n": 26, "ar": "الشُّعَرَاءِ", "en": "Ash-Shu'araa", "tr": "The Poets", "type": "Meccan", "v": 227, "p": 367, "ep": 376}, {"n": 27, "ar": "النَّمۡلِ", "en": "An-Naml", "tr": "The Ant", "type": "Meccan", "v": 93, "p": 377, "ep": 385}, {"n": 28, "ar": "القَصَصِ", "en": "Al-Qasas", "tr": "The Stories", "type": "Meccan", "v": 88, "p": 385, "ep": 396}, {"n": 29, "ar": "العَنكَبُوتِ", "en": "Al-Ankaboot", "tr": "The Spider", "type": "Meccan", "v": 69, "p": 396, "ep": 404}, {"n": 30, "ar": "الرُّومِ", "en": "Ar-Room", "tr": "The Romans", "type": "Meccan", "v": 60, "p": 404, "ep": 410}, {"n": 31, "ar": "لُقۡمَانَ", "en": "Luqman", "tr": "Luqman", "type": "Meccan", "v": 34, "p": 411, "ep": 414}, {"n": 32, "ar": "السَّجۡدَةِ", "en": "As-Sajda", "tr": "The Prostration", "type": "Meccan", "v": 30, "p": 415, "ep": 417}, {"n": 33, "ar": "الأَحۡزَابِ", "en": "Al-Ahzaab", "tr": "The Clans", "type": "Medinan", "v": 73, "p": 418, "ep": 427}, {"n": 34, "ar": "سَبَإٍ", "en": "Saba", "tr": "Sheba", "type": "Meccan", "v": 54, "p": 428, "ep": 434}, {"n": 35, "ar": "فَاطِرٍ", "en": "Faatir", "tr": "The Originator", "type": "Meccan", "v": 45, "p": 434, "ep": 440}, {"n": 36, "ar": "يسٓ", "en": "Yaseen", "tr": "Yaseen", "type": "Meccan", "v": 83, "p": 440, "ep": 445}, {"n": 37, "ar": "الصَّافَّاتِ", "en": "As-Saaffaat", "tr": "Those drawn up in Ranks", "type": "Meccan", "v": 182, "p": 446, "ep": 452}, {"n": 38, "ar": "صٓ", "en": "Saad", "tr": "The letter Saad", "type": "Meccan", "v": 88, "p": 453, "ep": 458}, {"n": 39, "ar": "الزُّمَرِ", "en": "Az-Zumar", "tr": "The Groups", "type": "Meccan", "v": 75, "p": 458, "ep": 467}, {"n": 40, "ar": "غَافِرٍ", "en": "Ghafir", "tr": "The Forgiver", "type": "Meccan", "v": 85, "p": 467, "ep": 476}, {"n": 41, "ar": "فُصِّلَتۡ", "en": "Fussilat", "tr": "Explained in detail", "type": "Meccan", "v": 54, "p": 477, "ep": 482}, {"n": 42, "ar": "الشُّورَىٰ", "en": "Ash-Shura", "tr": "Consultation", "type": "Meccan", "v": 53, "p": 483, "ep": 489}, {"n": 43, "ar": "الزُّخۡرُفِ", "en": "Az-Zukhruf", "tr": "Ornaments of gold", "type": "Meccan", "v": 89, "p": 489, "ep": 495}, {"n": 44, "ar": "الدُّخَانِ", "en": "Ad-Dukhaan", "tr": "The Smoke", "type": "Meccan", "v": 59, "p": 496, "ep": 498}, {"n": 45, "ar": "الجَاثِيَةِ", "en": "Al-Jaathiya", "tr": "Crouching", "type": "Meccan", "v": 37, "p": 499, "ep": 502}, {"n": 46, "ar": "الأَحۡقَافِ", "en": "Al-Ahqaf", "tr": "The Dunes", "type": "Meccan", "v": 35, "p": 502, "ep": 506}, {"n": 47, "ar": "مُحَمَّدٍ", "en": "Muhammad", "tr": "Muhammad", "type": "Medinan", "v": 38, "p": 507, "ep": 510}, {"n": 48, "ar": "الفَتۡحِ", "en": "Al-Fath", "tr": "The Victory", "type": "Medinan", "v": 29, "p": 511, "ep": 515}, {"n": 49, "ar": "الحُجُرَاتِ", "en": "Al-Hujuraat", "tr": "The Inner Apartments", "type": "Medinan", "v": 18, "p": 515, "ep": 517}, {"n": 50, "ar": "قٓ", "en": "Qaaf", "tr": "The letter Qaaf", "type": "Meccan", "v": 45, "p": 518, "ep": 520}, {"n": 51, "ar": "الذَّارِيَاتِ", "en": "Adh-Dhaariyat", "tr": "The Winnowing Winds", "type": "Meccan", "v": 60, "p": 520, "ep": 523}, {"n": 52, "ar": "الطُّورِ", "en": "At-Tur", "tr": "The Mount", "type": "Meccan", "v": 49, "p": 523, "ep": 525}, {"n": 53, "ar": "النَّجۡمِ", "en": "An-Najm", "tr": "The Star", "type": "Meccan", "v": 62, "p": 526, "ep": 528}, {"n": 54, "ar": "القَمَرِ", "en": "Al-Qamar", "tr": "The Moon", "type": "Meccan", "v": 55, "p": 528, "ep": 531}, {"n": 55, "ar": "الرَّحۡمَٰن", "en": "Ar-Rahmaan", "tr": "The Beneficent", "type": "Medinan", "v": 78, "p": 531, "ep": 534}, {"n": 56, "ar": "الوَاقِعَةِ", "en": "Al-Waaqia", "tr": "The Inevitable", "type": "Meccan", "v": 96, "p": 534, "ep": 537}, {"n": 57, "ar": "الحَدِيدِ", "en": "Al-Hadid", "tr": "The Iron", "type": "Medinan", "v": 29, "p": 537, "ep": 541}, {"n": 58, "ar": "المُجَادلَةِ", "en": "Al-Mujaadila", "tr": "The Pleading Woman", "type": "Medinan", "v": 22, "p": 542, "ep": 545}, {"n": 59, "ar": "الحَشۡرِ", "en": "Al-Hashr", "tr": "The Exile", "type": "Medinan", "v": 24, "p": 545, "ep": 548}, {"n": 60, "ar": "المُمۡتَحنَةِ", "en": "Al-Mumtahana", "tr": "She that is to be examined", "type": "Medinan", "v": 13, "p": 549, "ep": 551}, {"n": 61, "ar": "الصَّفِّ", "en": "As-Saff", "tr": "The Ranks", "type": "Medinan", "v": 14, "p": 551, "ep": 552}, {"n": 62, "ar": "الجُمُعَةِ", "en": "Al-Jumu'a", "tr": "Friday", "type": "Medinan", "v": 11, "p": 553, "ep": 554}, {"n": 63, "ar": "المُنَافِقُونَ", "en": "Al-Munaafiqoon", "tr": "The Hypocrites", "type": "Medinan", "v": 11, "p": 554, "ep": 555}, {"n": 64, "ar": "التَّغَابُنِ", "en": "At-Taghaabun", "tr": "Mutual Disillusion", "type": "Medinan", "v": 18, "p": 556, "ep": 557}, {"n": 65, "ar": "الطَّلَاقِ", "en": "At-Talaaq", "tr": "Divorce", "type": "Medinan", "v": 12, "p": 558, "ep": 559}, {"n": 66, "ar": "التَّحۡرِيمِ", "en": "At-Tahrim", "tr": "The Prohibition", "type": "Medinan", "v": 12, "p": 560, "ep": 561}, {"n": 67, "ar": "المُلۡكِ", "en": "Al-Mulk", "tr": "The Sovereignty", "type": "Meccan", "v": 30, "p": 562, "ep": 564}, {"n": 68, "ar": "القَلَمِ", "en": "Al-Qalam", "tr": "The Pen", "type": "Meccan", "v": 52, "p": 564, "ep": 566}, {"n": 69, "ar": "الحَاقَّةِ", "en": "Al-Haaqqa", "tr": "The Reality", "type": "Meccan", "v": 52, "p": 566, "ep": 568}, {"n": 70, "ar": "المَعَارِجِ", "en": "Al-Ma'aarij", "tr": "The Ascending Stairways", "type": "Meccan", "v": 44, "p": 568, "ep": 570}, {"n": 71, "ar": "نُوحٍ", "en": "Nooh", "tr": "Noah", "type": "Meccan", "v": 28, "p": 570, "ep": 571}, {"n": 72, "ar": "الجِنِّ", "en": "Al-Jinn", "tr": "The Jinn", "type": "Meccan", "v": 28, "p": 572, "ep": 573}, {"n": 73, "ar": "المُزَّمِّلِ", "en": "Al-Muzzammil", "tr": "The Enshrouded One", "type": "Meccan", "v": 20, "p": 574, "ep": 575}, {"n": 74, "ar": "المُدَّثِّرِ", "en": "Al-Muddaththir", "tr": "The Cloaked One", "type": "Meccan", "v": 56, "p": 575, "ep": 577}, {"n": 75, "ar": "القِيَامَةِ", "en": "Al-Qiyaama", "tr": "The Resurrection", "type": "Meccan", "v": 40, "p": 577, "ep": 578}, {"n": 76, "ar": "الإِنسَانِ", "en": "Al-Insaan", "tr": "Man", "type": "Medinan", "v": 31, "p": 578, "ep": 580}, {"n": 77, "ar": "المُرۡسَلَاتِ", "en": "Al-Mursalaat", "tr": "The Emissaries", "type": "Meccan", "v": 50, "p": 580, "ep": 581}, {"n": 78, "ar": "النَّبَإِ", "en": "An-Naba", "tr": "The Announcement", "type": "Meccan", "v": 40, "p": 582, "ep": 583}, {"n": 79, "ar": "النَّازِعَاتِ", "en": "An-Naazi'aat", "tr": "Those who drag forth", "type": "Meccan", "v": 46, "p": 583, "ep": 584}, {"n": 80, "ar": "عَبَسَ", "en": "Abasa", "tr": "He frowned", "type": "Meccan", "v": 42, "p": 585, "ep": 585}, {"n": 81, "ar": "التَّكۡوِيرِ", "en": "At-Takwir", "tr": "The Overthrowing", "type": "Meccan", "v": 29, "p": 586, "ep": 586}, {"n": 82, "ar": "الانفِطَارِ", "en": "Al-Infitaar", "tr": "The Cleaving", "type": "Meccan", "v": 19, "p": 587, "ep": 587}, {"n": 83, "ar": "المُطَفِّفِينَ", "en": "Al-Mutaffifin", "tr": "Defrauding", "type": "Meccan", "v": 36, "p": 587, "ep": 589}, {"n": 84, "ar": "الانشِقَاقِ", "en": "Al-Inshiqaaq", "tr": "The Splitting Open", "type": "Meccan", "v": 25, "p": 589, "ep": 589}, {"n": 85, "ar": "البُرُوجِ", "en": "Al-Burooj", "tr": "The Constellations", "type": "Meccan", "v": 22, "p": 590, "ep": 590}, {"n": 86, "ar": "الطَّارِقِ", "en": "At-Taariq", "tr": "The Morning Star", "type": "Meccan", "v": 17, "p": 591, "ep": 591}, {"n": 87, "ar": "الأَعۡلَىٰ", "en": "Al-A'laa", "tr": "The Most High", "type": "Meccan", "v": 19, "p": 591, "ep": 592}, {"n": 88, "ar": "الغَاشِيَةِ", "en": "Al-Ghaashiya", "tr": "The Overwhelming", "type": "Meccan", "v": 26, "p": 592, "ep": 592}, {"n": 89, "ar": "الفَجۡرِ", "en": "Al-Fajr", "tr": "The Dawn", "type": "Meccan", "v": 30, "p": 593, "ep": 594}, {"n": 90, "ar": "البَلَدِ", "en": "Al-Balad", "tr": "The City", "type": "Meccan", "v": 20, "p": 594, "ep": 594}, {"n": 91, "ar": "الشَّمۡسِ", "en": "Ash-Shams", "tr": "The Sun", "type": "Meccan", "v": 15, "p": 595, "ep": 595}, {"n": 92, "ar": "اللَّيۡلِ", "en": "Al-Lail", "tr": "The Night", "type": "Meccan", "v": 21, "p": 595, "ep": 596}, {"n": 93, "ar": "الضُّحَىٰ", "en": "Ad-Dhuhaa", "tr": "The Morning Hours", "type": "Meccan", "v": 11, "p": 596, "ep": 596}, {"n": 94, "ar": "الشَّرۡحِ", "en": "Ash-Sharh", "tr": "The Consolation", "type": "Meccan", "v": 8, "p": 596, "ep": 596}, {"n": 95, "ar": "التِّينِ", "en": "At-Tin", "tr": "The Fig", "type": "Meccan", "v": 8, "p": 597, "ep": 597}, {"n": 96, "ar": "العَلَقِ", "en": "Al-Alaq", "tr": "The Clot", "type": "Meccan", "v": 19, "p": 597, "ep": 597}, {"n": 97, "ar": "القَدۡرِ", "en": "Al-Qadr", "tr": "The Power, Fate", "type": "Meccan", "v": 5, "p": 598, "ep": 598}, {"n": 98, "ar": "البَيِّنَةِ", "en": "Al-Bayyina", "tr": "The Evidence", "type": "Medinan", "v": 8, "p": 598, "ep": 599}, {"n": 99, "ar": "الزَّلۡزَلَةِ", "en": "Az-Zalzala", "tr": "The Earthquake", "type": "Medinan", "v": 8, "p": 599, "ep": 599}, {"n": 100, "ar": "العَادِيَاتِ", "en": "Al-Aadiyaat", "tr": "The Chargers", "type": "Meccan", "v": 11, "p": 599, "ep": 600}, {"n": 101, "ar": "القَارِعَةِ", "en": "Al-Qaari'a", "tr": "The Calamity", "type": "Meccan", "v": 11, "p": 600, "ep": 600}, {"n": 102, "ar": "التَّكَاثُرِ", "en": "At-Takaathur", "tr": "Competition", "type": "Meccan", "v": 8, "p": 600, "ep": 600}, {"n": 103, "ar": "العَصۡرِ", "en": "Al-Asr", "tr": "The Declining Day, Epoch", "type": "Meccan", "v": 3, "p": 601, "ep": 601}, {"n": 104, "ar": "الهُمَزَةِ", "en": "Al-Humaza", "tr": "The Traducer", "type": "Meccan", "v": 9, "p": 601, "ep": 601}, {"n": 105, "ar": "الفِيلِ", "en": "Al-Fil", "tr": "The Elephant", "type": "Meccan", "v": 5, "p": 601, "ep": 601}, {"n": 106, "ar": "قُرَيۡشٍ", "en": "Quraish", "tr": "Quraysh", "type": "Meccan", "v": 4, "p": 602, "ep": 602}, {"n": 107, "ar": "المَاعُونِ", "en": "Al-Maa'un", "tr": "Almsgiving", "type": "Meccan", "v": 7, "p": 602, "ep": 602}, {"n": 108, "ar": "الكَوۡثَرِ", "en": "Al-Kawthar", "tr": "Abundance", "type": "Meccan", "v": 3, "p": 602, "ep": 602}, {"n": 109, "ar": "الكَافِرُونَ", "en": "Al-Kaafiroon", "tr": "The Disbelievers", "type": "Meccan", "v": 6, "p": 603, "ep": 603}, {"n": 110, "ar": "النَّصۡرِ", "en": "An-Nasr", "tr": "Divine Support", "type": "Medinan", "v": 3, "p": 603, "ep": 603}, {"n": 111, "ar": "المَسَدِ", "en": "Al-Masad", "tr": "The Palm Fibre", "type": "Meccan", "v": 5, "p": 603, "ep": 603}, {"n": 112, "ar": "الإِخۡلَاصِ", "en": "Al-Ikhlaas", "tr": "Sincerity", "type": "Meccan", "v": 4, "p": 604, "ep": 604}, {"n": 113, "ar": "الفَلَقِ", "en": "Al-Falaq", "tr": "The Dawn", "type": "Meccan", "v": 5, "p": 604, "ep": 604}, {"n": 114, "ar": "النَّاسِ", "en": "An-Naas", "tr": "Mankind", "type": "Meccan", "v": 6, "p": 604, "ep": 604}];
+
+export const JUZ_LIST = [{"j": 1, "s": 1, "a": 1, "p": 1, "en": "Al-Faatiha"}, {"j": 2, "s": 2, "a": 142, "p": 22, "en": "Al-Baqara"}, {"j": 3, "s": 2, "a": 253, "p": 42, "en": "Al-Baqara"}, {"j": 4, "s": 3, "a": 93, "p": 62, "en": "Aal-i-Imraan"}, {"j": 5, "s": 4, "a": 24, "p": 82, "en": "An-Nisaa"}, {"j": 6, "s": 4, "a": 148, "p": 102, "en": "An-Nisaa"}, {"j": 7, "s": 5, "a": 82, "p": 121, "en": "Al-Maaida"}, {"j": 8, "s": 6, "a": 111, "p": 142, "en": "Al-An'aam"}, {"j": 9, "s": 7, "a": 88, "p": 162, "en": "Al-A'raaf"}, {"j": 10, "s": 8, "a": 41, "p": 182, "en": "Al-Anfaal"}, {"j": 11, "s": 9, "a": 93, "p": 201, "en": "At-Tawba"}, {"j": 12, "s": 11, "a": 6, "p": 222, "en": "Hud"}, {"j": 13, "s": 12, "a": 53, "p": 242, "en": "Yusuf"}, {"j": 14, "s": 15, "a": 1, "p": 262, "en": "Al-Hijr"}, {"j": 15, "s": 17, "a": 1, "p": 282, "en": "Al-Israa"}, {"j": 16, "s": 18, "a": 75, "p": 302, "en": "Al-Kahf"}, {"j": 17, "s": 21, "a": 1, "p": 322, "en": "Al-Anbiyaa"}, {"j": 18, "s": 23, "a": 1, "p": 342, "en": "Al-Muminoon"}, {"j": 19, "s": 25, "a": 21, "p": 362, "en": "Al-Furqaan"}, {"j": 20, "s": 27, "a": 56, "p": 382, "en": "An-Naml"}, {"j": 21, "s": 29, "a": 46, "p": 402, "en": "Al-Ankaboot"}, {"j": 22, "s": 33, "a": 31, "p": 422, "en": "Al-Ahzaab"}, {"j": 23, "s": 36, "a": 28, "p": 442, "en": "Yaseen"}, {"j": 24, "s": 39, "a": 32, "p": 462, "en": "Az-Zumar"}, {"j": 25, "s": 41, "a": 47, "p": 482, "en": "Fussilat"}, {"j": 26, "s": 46, "a": 1, "p": 502, "en": "Al-Ahqaf"}, {"j": 27, "s": 51, "a": 31, "p": 522, "en": "Adh-Dhaariyat"}, {"j": 28, "s": 58, "a": 1, "p": 542, "en": "Al-Mujaadila"}, {"j": 29, "s": 67, "a": 1, "p": 562, "en": "Al-Mulk"}, {"j": 30, "s": 78, "a": 1, "p": 582, "en": "An-Naba"}];
+
+export const REFERENCE_TABS = [
+  {
+    "id": "translation",
+    "label": "Translation",
+    "shortLabel": "Trans.",
+    "description": "English translations (Saheeh International, Pickthall, Yusuf Ali)"
+  },
+  {
+    "id": "tafsir",
+    "label": "Tafsir Stack",
+    "shortLabel": "Tafsir",
+    "description": "Continuous multi-book Arabic & English commentaries"
+  },
+  {
+    "id": "wbw",
+    "label": "Word-by-Word",
+    "shortLabel": "Words",
+    "description": "Arabic vocabulary breakdown with transliteration & meaning"
+  },
+  {
+    "id": "asbab",
+    "label": "Cause of Revelation",
+    "shortLabel": "Asbab",
+    "description": "Al-Wahidi's Asbab al-Nuzul historical context"
+  }
+];
+
+export const TAFSIR_CATALOG = [
+  {
+    "id": "en-tafisr-ibn-kathir",
+    "name": "Tafsir Ibn Kathir (Abridged)",
+    "shortName": "Ibn Kathir",
+    "author": "Hafiz Ibn Kathir",
+    "lang": "en",
+    "dir": "ltr",
+    "defaultEnabled": true
+  },
+  {
+    "id": "en-tafsir-maarif-ul-quran",
+    "name": "Ma'arif al-Quran",
+    "shortName": "Ma'arif",
+    "author": "Mufti Muhammad Shafi",
+    "lang": "en",
+    "dir": "ltr",
+    "defaultEnabled": true
+  },
+  {
+    "id": "ar-tafsir-muyassar",
+    "name": "التفسير الميسر",
+    "shortName": "الميسر",
+    "author": "مجمع الملك فهد",
+    "lang": "ar",
+    "dir": "rtl",
+    "defaultEnabled": true
+  },
+  {
+    "id": "ar-tafseer-al-saddi",
+    "name": "تفسير السعدي",
+    "shortName": "السعدي",
+    "author": "عبد الرحمن السعدي",
+    "lang": "ar",
+    "dir": "rtl",
+    "defaultEnabled": true
+  },
+  {
+    "id": "en-al-jalalayn",
+    "name": "Tafsir al-Jalalayn",
+    "shortName": "Jalalayn",
+    "author": "Al-Mahalli & Al-Suyuti",
+    "lang": "en",
+    "dir": "ltr",
+    "defaultEnabled": false
+  },
+  {
+    "id": "en-tazkirul-quran",
+    "name": "Tazkirul Quran",
+    "shortName": "Tazkirul",
+    "author": "Wahiduddin Khan",
+    "lang": "en",
+    "dir": "ltr",
+    "defaultEnabled": false
+  },
+  {
+    "id": "ar-tafsir-ibn-kathir",
+    "name": "تفسير ابن كثير",
+    "shortName": "ابن كثير",
+    "author": "الحافظ ابن كثير",
+    "lang": "ar",
+    "dir": "rtl",
+    "defaultEnabled": false
+  },
+  {
+    "id": "ar-tafseer-al-qurtubi",
+    "name": "تفسير القرطبي",
+    "shortName": "القرطبي",
+    "author": "الإمام القرطبي",
+    "lang": "ar",
+    "dir": "rtl",
+    "defaultEnabled": false
+  },
+  {
+    "id": "ar-tafsir-al-tabari",
+    "name": "تفسير الطبري",
+    "shortName": "الطبري",
+    "author": "الإمام الطبري",
+    "lang": "ar",
+    "dir": "rtl",
+    "defaultEnabled": false
+  },
+  {
+    "id": "ar-tafsir-al-baghawi",
+    "name": "تفسير البغوي",
+    "shortName": "البغوي",
+    "author": "الإمام البغوي",
+    "lang": "ar",
+    "dir": "rtl",
+    "defaultEnabled": false
+  }
+];
+
+export const SEED_PAGES = {"1": [{"number": 1, "text": "﻿بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ", "numberInSurah": 1, "juz": 1, "page": 1, "hizbQuarter": 1, "sajda": false, "surah": {"number": 1, "name": "سُورَةُ ٱلْفَاتِحَةِ", "englishName": "Al-Faatiha", "englishNameTranslation": "The Opening", "revelationType": "Meccan", "numberOfAyahs": 7}}, {"number": 2, "text": "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ", "numberInSurah": 2, "juz": 1, "page": 1, "hizbQuarter": 1, "sajda": false, "surah": {"number": 1, "name": "سُورَةُ ٱلْفَاتِحَةِ", "englishName": "Al-Faatiha", "englishNameTranslation": "The Opening", "revelationType": "Meccan", "numberOfAyahs": 7}}, {"number": 3, "text": "ٱلرَّحْمَٰنِ ٱلرَّحِيمِ", "numberInSurah": 3, "juz": 1, "page": 1, "hizbQuarter": 1, "sajda": false, "surah": {"number": 1, "name": "سُورَةُ ٱلْفَاتِحَةِ", "englishName": "Al-Faatiha", "englishNameTranslation": "The Opening", "revelationType": "Meccan", "numberOfAyahs": 7}}, {"number": 4, "text": "مَٰلِكِ يَوْمِ ٱلدِّينِ", "numberInSurah": 4, "juz": 1, "page": 1, "hizbQuarter": 1, "sajda": false, "surah": {"number": 1, "name": "سُورَةُ ٱلْفَاتِحَةِ", "englishName": "Al-Faatiha", "englishNameTranslation": "The Opening", "revelationType": "Meccan", "numberOfAyahs": 7}}, {"number": 5, "text": "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ", "numberInSurah": 5, "juz": 1, "page": 1, "hizbQuarter": 1, "sajda": false, "surah": {"number": 1, "name": "سُورَةُ ٱلْفَاتِحَةِ", "englishName": "Al-Faatiha", "englishNameTranslation": "The Opening", "revelationType": "Meccan", "numberOfAyahs": 7}}, {"number": 6, "text": "ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ", "numberInSurah": 6, "juz": 1, "page": 1, "hizbQuarter": 1, "sajda": false, "surah": {"number": 1, "name": "سُورَةُ ٱلْفَاتِحَةِ", "englishName": "Al-Faatiha", "englishNameTranslation": "The Opening", "revelationType": "Meccan", "numberOfAyahs": 7}}, {"number": 7, "text": "صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ", "numberInSurah": 7, "juz": 1, "page": 1, "hizbQuarter": 1, "sajda": false, "surah": {"number": 1, "name": "سُورَةُ ٱلْفَاتِحَةِ", "englishName": "Al-Faatiha", "englishNameTranslation": "The Opening", "revelationType": "Meccan", "numberOfAyahs": 7}}], "2": [{"number": 8, "text": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ الٓمٓ", "numberInSurah": 1, "juz": 1, "page": 2, "hizbQuarter": 1, "sajda": false, "surah": {"number": 2, "name": "سُورَةُ البَقَرَةِ", "englishName": "Al-Baqara", "englishNameTranslation": "The Cow", "revelationType": "Medinan", "numberOfAyahs": 286}}, {"number": 9, "text": "ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًۭى لِّلْمُتَّقِينَ", "numberInSurah": 2, "juz": 1, "page": 2, "hizbQuarter": 1, "sajda": false, "surah": {"number": 2, "name": "سُورَةُ البَقَرَةِ", "englishName": "Al-Baqara", "englishNameTranslation": "The Cow", "revelationType": "Medinan", "numberOfAyahs": 286}}, {"number": 10, "text": "ٱلَّذِينَ يُؤْمِنُونَ بِٱلْغَيْبِ وَيُقِيمُونَ ٱلصَّلَوٰةَ وَمِمَّا رَزَقْنَٰهُمْ يُنفِقُونَ", "numberInSurah": 3, "juz": 1, "page": 2, "hizbQuarter": 1, "sajda": false, "surah": {"number": 2, "name": "سُورَةُ البَقَرَةِ", "englishName": "Al-Baqara", "englishNameTranslation": "The Cow", "revelationType": "Medinan", "numberOfAyahs": 286}}, {"number": 11, "text": "وَٱلَّذِينَ يُؤْمِنُونَ بِمَآ أُنزِلَ إِلَيْكَ وَمَآ أُنزِلَ مِن قَبْلِكَ وَبِٱلْءَاخِرَةِ هُمْ يُوقِنُونَ", "numberInSurah": 4, "juz": 1, "page": 2, "hizbQuarter": 1, "sajda": false, "surah": {"number": 2, "name": "سُورَةُ البَقَرَةِ", "englishName": "Al-Baqara", "englishNameTranslation": "The Cow", "revelationType": "Medinan", "numberOfAyahs": 286}}, {"number": 12, "text": "أُو۟لَٰٓئِكَ عَلَىٰ هُدًۭى مِّن رَّبِّهِمْ ۖ وَأُو۟لَٰٓئِكَ هُمُ ٱلْمُفْلِحُونَ", "numberInSurah": 5, "juz": 1, "page": 2, "hizbQuarter": 1, "sajda": false, "surah": {"number": 2, "name": "سُورَةُ البَقَرَةِ", "englishName": "Al-Baqara", "englishNameTranslation": "The Cow", "revelationType": "Medinan", "numberOfAyahs": 286}}], "604": [{"number": 6222, "text": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ هُوَ ٱللَّهُ أَحَدٌ", "numberInSurah": 1, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 112, "name": "سُورَةُ الإِخۡلَاصِ", "englishName": "Al-Ikhlaas", "englishNameTranslation": "Sincerity", "revelationType": "Meccan", "numberOfAyahs": 4}}, {"number": 6223, "text": "ٱللَّهُ ٱلصَّمَدُ", "numberInSurah": 2, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 112, "name": "سُورَةُ الإِخۡلَاصِ", "englishName": "Al-Ikhlaas", "englishNameTranslation": "Sincerity", "revelationType": "Meccan", "numberOfAyahs": 4}}, {"number": 6224, "text": "لَمْ يَلِدْ وَلَمْ يُولَدْ", "numberInSurah": 3, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 112, "name": "سُورَةُ الإِخۡلَاصِ", "englishName": "Al-Ikhlaas", "englishNameTranslation": "Sincerity", "revelationType": "Meccan", "numberOfAyahs": 4}}, {"number": 6225, "text": "وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ", "numberInSurah": 4, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 112, "name": "سُورَةُ الإِخۡلَاصِ", "englishName": "Al-Ikhlaas", "englishNameTranslation": "Sincerity", "revelationType": "Meccan", "numberOfAyahs": 4}}, {"number": 6226, "text": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ", "numberInSurah": 1, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 113, "name": "سُورَةُ الفَلَقِ", "englishName": "Al-Falaq", "englishNameTranslation": "The Dawn", "revelationType": "Meccan", "numberOfAyahs": 5}}, {"number": 6227, "text": "مِن شَرِّ مَا خَلَقَ", "numberInSurah": 2, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 113, "name": "سُورَةُ الفَلَقِ", "englishName": "Al-Falaq", "englishNameTranslation": "The Dawn", "revelationType": "Meccan", "numberOfAyahs": 5}}, {"number": 6228, "text": "وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ", "numberInSurah": 3, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 113, "name": "سُورَةُ الفَلَقِ", "englishName": "Al-Falaq", "englishNameTranslation": "The Dawn", "revelationType": "Meccan", "numberOfAyahs": 5}}, {"number": 6229, "text": "وَمِن شَرِّ ٱلنَّفَّٰثَٰتِ فِى ٱلْعُقَدِ", "numberInSurah": 4, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 113, "name": "سُورَةُ الفَلَقِ", "englishName": "Al-Falaq", "englishNameTranslation": "The Dawn", "revelationType": "Meccan", "numberOfAyahs": 5}}, {"number": 6230, "text": "وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ", "numberInSurah": 5, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 113, "name": "سُورَةُ الفَلَقِ", "englishName": "Al-Falaq", "englishNameTranslation": "The Dawn", "revelationType": "Meccan", "numberOfAyahs": 5}}, {"number": 6231, "text": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ", "numberInSurah": 1, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 114, "name": "سُورَةُ النَّاسِ", "englishName": "An-Naas", "englishNameTranslation": "Mankind", "revelationType": "Meccan", "numberOfAyahs": 6}}, {"number": 6232, "text": "مَلِكِ ٱلنَّاسِ", "numberInSurah": 2, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 114, "name": "سُورَةُ النَّاسِ", "englishName": "An-Naas", "englishNameTranslation": "Mankind", "revelationType": "Meccan", "numberOfAyahs": 6}}, {"number": 6233, "text": "إِلَٰهِ ٱلنَّاسِ", "numberInSurah": 3, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 114, "name": "سُورَةُ النَّاسِ", "englishName": "An-Naas", "englishNameTranslation": "Mankind", "revelationType": "Meccan", "numberOfAyahs": 6}}, {"number": 6234, "text": "مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ", "numberInSurah": 4, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 114, "name": "سُورَةُ النَّاسِ", "englishName": "An-Naas", "englishNameTranslation": "Mankind", "revelationType": "Meccan", "numberOfAyahs": 6}}, {"number": 6235, "text": "ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ", "numberInSurah": 5, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 114, "name": "سُورَةُ النَّاسِ", "englishName": "An-Naas", "englishNameTranslation": "Mankind", "revelationType": "Meccan", "numberOfAyahs": 6}}, {"number": 6236, "text": "مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ", "numberInSurah": 6, "juz": 30, "page": 604, "hizbQuarter": 240, "sajda": false, "surah": {"number": 114, "name": "سُورَةُ النَّاسِ", "englishName": "An-Naas", "englishNameTranslation": "Mankind", "revelationType": "Meccan", "numberOfAyahs": 6}}]};
+
+export function getSurahMeta(num) {
+  return SURAHS[num - 1] || SURAHS[0];
+}
+
+export function getSurahStartPage(num) {
+  return getSurahMeta(num).p;
+}
+
+export function toArabicIndic(n) {
+  const digits = '٠١٢٣٤٥٦٧٨٩';
+  return String(n).replace(/[0-9]/g, d => digits[+d]);
+}
+
+export function formatHizb(hizbQuarter) {
+  if (!hizbQuarter) return '';
+  const hizb = Math.ceil(hizbQuarter / 4);
+  const rem = (hizbQuarter - 1) % 4;
+  if (rem === 0) return `Hizb ${hizb}`;
+  const frac = rem === 1 ? '¼' : rem === 2 ? '½' : '¾';
+  return `${frac} Hizb ${hizb}`;
+}

@@ -1,0 +1,656 @@
+import { TOTAL_PAGES, formatHizb, getSurahMeta, toArabicIndic } from './meta.js';
+import { fetchPage, stripLeadingBismillah, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
+import { getState, setLastPosition, setReadingMode } from './store.js';
+import { toggleLightDarkOverride } from './theme.js';
+
+const BOOKMARK_RIBBON_SVG = `<span class="ayah-bm-ribbon" aria-label="Bookmarked"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3a2 2 0 0 0-2 2v16l8-4 8 4V5a2 2 0 0 0-2-2H6z"/></svg></span>`;
+
+export class QuranReader {
+  constructor({ onOpenVerse, onToast, onHudUpdate }) {
+    this.onOpenVerse = onOpenVerse;
+    this.onToast = onToast;
+    this.onHudUpdate = onHudUpdate;
+
+    this.root = document.getElementById('reader-root');
+    this.contView = document.getElementById('continuous-view');
+    this.contPages = document.getElementById('continuous-pages');
+    this.topSentinel = document.getElementById('scroll-top-sentinel');
+    this.botSentinel = document.getElementById('scroll-bottom-sentinel');
+    this.topLoader = document.getElementById('scroll-top-loader');
+    this.botLoader = document.getElementById('scroll-bottom-loader');
+
+    this.pageView = document.getElementById('page-view');
+    this.pageStage = document.getElementById('page-stage');
+    this.mushafCard = document.getElementById('mushaf-card');
+    this.pageHeadJuz = document.getElementById('page-head-juz');
+    this.pageHeadSurah = document.getElementById('page-head-surah');
+    this.pageBody = document.getElementById('mushaf-page-body');
+    this.pageFootNum = document.getElementById('page-foot-number');
+    this.btnPrevPage = document.getElementById('btn-prev-page');
+    this.btnNextPage = document.getElementById('btn-next-page');
+
+    this.loadedPages = []; // sorted ascending list of page numbers currently in continuous DOM
+    this.isPrepending = false;
+    this.isAppending = false;
+    this.scrollTick = false;
+
+    this.currentPage = getState().lastPosition.page || 1;
+    this.currentSurah = getState().lastPosition.surah || 1;
+    this.currentAyah = getState().lastPosition.ayah || 1;
+    this.currentJuz = 1;
+
+    // Gesture state
+    this.longPressTimer = null;
+    this.longPressTarget = null;
+    this.longPressTriggered = false;
+    this.pointerStartX = 0;
+    this.pointerStartY = 0;
+    this.lastTapTime = 0;
+    this.singleTapTimer = null;
+
+    // Page-view swipe state
+    this.swipeActive = false;
+    this.swipeStartX = 0;
+    this.swipeStartY = 0;
+    this.swipeDeltaX = 0;
+    this.swipeLocked = null; // 'h' | 'v' | null
+
+    this.selectedVerseKey = null;
+    this.bindEvents();
+    this.initObservers();
+  }
+
+  async init() {
+    const mode = getState().readingMode;
+    this.applyModeClasses(mode);
+    const pos = getState().lastPosition;
+    await this.jumpTo({ page: pos.page, surah: pos.surah, ayah: pos.ayah, highlight: false });
+  }
+
+  applyModeClasses(mode) {
+    document.body.classList.toggle('mode-scroll', mode === 'scroll');
+    document.body.classList.toggle('mode-page', mode === 'page');
+    this.contView.classList.toggle('hidden', mode !== 'scroll');
+    this.pageView.classList.toggle('hidden', mode !== 'page');
+
+    document.querySelectorAll('[data-mode-pick]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.modePick === mode);
+    });
+  }
+
+  initObservers() {
+    this.sentinelObserver = new IntersectionObserver(
+      (entries) => {
+        if (getState().readingMode !== 'scroll') return;
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          if (entry.target === this.botSentinel) {
+            this.appendNextPage();
+          } else if (entry.target === this.topSentinel) {
+            this.prependPrevPage();
+          }
+        }
+      },
+      { rootMargin: '600px 0px 600px 0px' }
+    );
+    this.sentinelObserver.observe(this.topSentinel);
+    this.sentinelObserver.observe(this.botSentinel);
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (getState().readingMode !== 'scroll' || this.scrollTick) return;
+        this.scrollTick = true;
+        requestAnimationFrame(() => {
+          this.updateVisiblePositionFromScroll();
+          this.scrollTick = false;
+        });
+      },
+      { passive: true }
+    );
+  }
+
+  bindEvents() {
+    // Long-press, single-tap chrome toggle, double-tap Light/Dark
+    this.root.addEventListener('pointerdown', (e) => this.handlePointerDown(e));
+    this.root.addEventListener('pointermove', (e) => this.handlePointerMove(e));
+    this.root.addEventListener('pointerup', (e) => this.handlePointerUp(e));
+    this.root.addEventListener('pointercancel', () => this.cancelLongPress());
+
+    // Prevent native iOS context menu during long-press; on desktop right-click opens Verse Sheet
+    this.root.addEventListener('contextmenu', (e) => {
+      const ayahEl = e.target.closest('.ayah-span');
+      if (!ayahEl) return;
+      e.preventDefault();
+      if (e.pointerType !== 'touch') {
+        const s = Number(ayahEl.dataset.surah);
+        const a = Number(ayahEl.dataset.ayah);
+        const p = Number(ayahEl.dataset.page);
+        this.setSelectedVerse(s, a);
+        this.onOpenVerse({ surah: s, ayah: a, page: p });
+      }
+    });
+
+    // Keyboard accessibility: Enter/Space on focused ayah opens Verse Sheet
+    this.root.addEventListener('keydown', (e) => {
+      const ayahEl = e.target.closest('.ayah-span');
+      if (!ayahEl) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const s = Number(ayahEl.dataset.surah);
+        const a = Number(ayahEl.dataset.ayah);
+        const p = Number(ayahEl.dataset.page);
+        this.setSelectedVerse(s, a);
+        this.onOpenVerse({ surah: s, ayah: a, page: p });
+      }
+    });
+
+    // Classic Page View arrow buttons (RTL: right arrow = prev page, left arrow = next page)
+    this.btnPrevPage.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.turnPage(-1);
+    });
+    this.btnNextPage.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.turnPage(1);
+    });
+
+    // Classic Page View touch swipe gestures
+    this.pageView.addEventListener('touchstart', (e) => this.handlePageTouchStart(e), { passive: true });
+    this.pageView.addEventListener('touchmove', (e) => this.handlePageTouchMove(e), { passive: true });
+    this.pageView.addEventListener('touchend', () => this.handlePageTouchEnd());
+  }
+
+  handlePointerDown(e) {
+    if (e.target.closest('button, input, a')) return;
+    if (e.button !== undefined && e.button !== 0) return;
+
+    this.pointerStartX = e.clientX;
+    this.pointerStartY = e.clientY;
+    this.longPressTriggered = false;
+
+    const ayahEl = e.target.closest('.ayah-span');
+    this.cancelLongPress();
+
+    if (ayahEl) {
+      this.longPressTarget = ayahEl;
+      ayahEl.classList.add('pressing');
+      this.longPressTimer = setTimeout(() => {
+        this.longPressTriggered = true;
+        ayahEl.classList.remove('pressing');
+        if (navigator.vibrate) {
+          try { navigator.vibrate(12); } catch {}
+        }
+        const s = Number(ayahEl.dataset.surah);
+        const a = Number(ayahEl.dataset.ayah);
+        const p = Number(ayahEl.dataset.page);
+        this.setSelectedVerse(s, a);
+        this.onOpenVerse({ surah: s, ayah: a, page: p });
+      }, 400);
+    }
+  }
+
+  handlePointerMove(e) {
+    if (!this.longPressTimer) return;
+    const dx = Math.abs(e.clientX - this.pointerStartX);
+    const dy = Math.abs(e.clientY - this.pointerStartY);
+    if (dx > 10 || dy > 10) {
+      this.cancelLongPress();
+    }
+  }
+
+  handlePointerUp(e) {
+    if (e.target.closest('button, input, a')) {
+      this.cancelLongPress();
+      return;
+    }
+
+    const wasLongPress = this.longPressTriggered;
+    const moved =
+      Math.abs(e.clientX - this.pointerStartX) > 10 ||
+      Math.abs(e.clientY - this.pointerStartY) > 10;
+
+    this.cancelLongPress();
+    if (wasLongPress || moved) return;
+
+    // Single tap vs Double tap (no conflicts)
+    const now = Date.now();
+    if (now - this.lastTapTime < 260) {
+      this.lastTapTime = 0;
+      if (this.singleTapTimer) {
+        clearTimeout(this.singleTapTimer);
+        this.singleTapTimer = null;
+      }
+      const nextTheme = toggleLightDarkOverride();
+      const autoActive = getState().theme.mode === 'auto';
+      const label = nextTheme === 'dark' ? 'Dark mode' : 'Light mode';
+      this.onToast(autoActive ? `${label} (override until next switch)` : label);
+    } else {
+      this.lastTapTime = now;
+      if (this.singleTapTimer) clearTimeout(this.singleTapTimer);
+      this.singleTapTimer = setTimeout(() => {
+        document.body.classList.toggle('chrome-hidden');
+        this.singleTapTimer = null;
+      }, 240);
+    }
+  }
+
+  cancelLongPress() {
+    if (this.longPressTimer) {
+      clearTimeout(this.longPressTimer);
+      this.longPressTimer = null;
+    }
+    if (this.longPressTarget) {
+      this.longPressTarget.classList.remove('pressing');
+      this.longPressTarget = null;
+    }
+  }
+
+  handlePageTouchStart(e) {
+    if (getState().readingMode !== 'page' || e.touches.length !== 1) return;
+    this.swipeActive = true;
+    this.swipeLocked = null;
+    this.swipeStartX = e.touches[0].clientX;
+    this.swipeStartY = e.touches[0].clientY;
+    this.swipeDeltaX = 0;
+    this.mushafCard.style.transition = 'none';
+  }
+
+  handlePageTouchMove(e) {
+    if (!this.swipeActive || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - this.swipeStartX;
+    const dy = e.touches[0].clientY - this.swipeStartY;
+
+    if (!this.swipeLocked && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+      this.swipeLocked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+    }
+    if (this.swipeLocked === 'h') {
+      this.cancelLongPress();
+      this.swipeDeltaX = dx;
+      const damp = dx * 0.42;
+      this.mushafCard.style.transform = `translateX(${damp}px)`;
+    }
+  }
+
+  handlePageTouchEnd() {
+    if (!this.swipeActive) return;
+    this.swipeActive = false;
+    this.mushafCard.style.transition = '';
+    this.mushafCard.style.transform = '';
+
+    if (this.swipeLocked === 'h' && Math.abs(this.swipeDeltaX) > 62) {
+      // RTL Mushaf page turn: swipe RIGHT -> next page; swipe LEFT -> previous page
+      const delta = this.swipeDeltaX > 0 ? 1 : -1;
+      this.turnPage(delta);
+    }
+    this.swipeDeltaX = 0;
+    this.swipeLocked = null;
+  }
+
+  async turnPage(delta) {
+    const next = Math.max(1, Math.min(TOTAL_PAGES, this.currentPage + delta));
+    if (next === this.currentPage) return;
+
+    // Gentle directional transition
+    this.mushafCard.style.opacity = '0.35';
+    this.mushafCard.style.transform = `translateX(${delta > 0 ? '26px' : '-26px'})`;
+
+    await this.renderSinglePage(next);
+    this.mushafCard.style.opacity = '1';
+    this.mushafCard.style.transform = 'translateX(0)';
+  }
+
+  buildPageInnerHtml(ayahs, pageNum, { isPageMode = false } = {}) {
+    const bm = getState().bookmark;
+    const showBreakMeta = getState().showBreakMeta;
+    let html = '';
+
+    if (!isPageMode) {
+      const first = ayahs[0];
+      const breakLabel = showBreakMeta && first
+        ? `Page ${pageNum} · Juz ${first.juz} · ${formatHizb(first.hizbQuarter)}`
+        : `Page ${pageNum}`;
+      html += `<div class="page-break-divider" data-break-page="${pageNum}" data-break-juz="${first?.juz || ''}" data-break-hizb="${first?.hizbQuarter || ''}"><span class="page-break-pill">${escapeHtml(breakLabel)}</span></div>`;
+    }
+
+    let openFlow = false;
+    for (let i = 0; i < ayahs.length; i++) {
+      const a = ayahs[i];
+      const s = a.surah;
+      const isSurahStart = a.numberInSurah === 1;
+
+      if (isSurahStart) {
+        if (openFlow) {
+          html += `</div>`;
+          openFlow = false;
+        }
+        const meta = getSurahMeta(s.number);
+        html += `
+          <div class="surah-banner">
+            <h2 class="surah-banner-ar" dir="rtl" lang="ar">${escapeHtml(s.name)}</h2>
+            <div class="surah-banner-meta">${escapeHtml(meta.en)} · ${escapeHtml(meta.tr)} · ${meta.type} · ${meta.v} Verses</div>
+          </div>
+        `;
+        if (s.number !== 1 && s.number !== 9) {
+          html += `<div class="bismillah-line" dir="rtl" lang="ar">${CANONICAL_BISMILLAH}</div>`;
+        }
+      }
+
+      if (!openFlow) {
+        html += `<div class="scroll-page-flow" dir="rtl" lang="ar">`;
+        openFlow = true;
+      }
+
+      const displayTxt = stripLeadingBismillah(a.text, s.number, a.numberInSurah);
+      const isBm = bm.surah === s.number && bm.ayah === a.numberInSurah;
+      const isSel = this.selectedVerseKey === `${s.number}:${a.numberInSurah}`;
+      const classes = ['ayah-span'];
+      if (isBm) classes.push('is-bookmarked');
+      if (isSel) classes.push('is-selected');
+
+      html += `<span class="${classes.join(' ')}" tabindex="0" role="button" aria-label="Surah ${escapeHtml(s.englishName)} verse ${a.numberInSurah}" data-surah="${s.number}" data-ayah="${a.numberInSurah}" data-page="${pageNum}" data-juz="${a.juz}">${escapeHtml(displayTxt)}<span class="ayah-marker" aria-hidden="true">﴿${toArabicIndic(a.numberInSurah)}﴾</span>${isBm ? BOOKMARK_RIBBON_SVG : ''}</span> `;
+    }
+
+    if (openFlow) {
+      html += `</div>`;
+    }
+    return html;
+  }
+
+  async renderContinuousFromPage(targetPage, { scrollToVerse = null, highlight = false } = {}) {
+    const p = Math.max(1, Math.min(TOTAL_PAGES, Number(targetPage)));
+    this.contPages.innerHTML = '';
+    this.loadedPages = [];
+
+    try {
+      const ayahs = await fetchPage(p);
+      const block = this.createScrollBlock(p, ayahs);
+      this.contPages.appendChild(block);
+      this.loadedPages.push(p);
+
+      this.currentPage = p;
+      const targetAyah =
+        (scrollToVerse && ayahs.find((a) => a.surah.number === scrollToVerse.surah && a.numberInSurah === scrollToVerse.ayah)) ||
+        ayahs[0];
+      if (targetAyah) {
+        this.currentSurah = targetAyah.surah.number;
+        this.currentAyah = targetAyah.numberInSurah;
+        this.currentJuz = targetAyah.juz;
+        this.emitHud();
+      }
+
+      // Scroll cleanly to target verse or top of page block (keep Surah banner visible on ayah 1)
+      requestAnimationFrame(() => {
+        if (scrollToVerse && !(scrollToVerse.surah === 1 && scrollToVerse.ayah === 1)) {
+          this.scrollToVerseElement(scrollToVerse.surah, scrollToVerse.ayah, { highlight, instant: true });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+      });
+
+      // Preload next & previous page smoothly so scrolling never hits a dead end
+      if (p < TOTAL_PAGES) this.appendNextPage();
+      if (p > 1) {
+        fetchPage(p - 1).catch(() => {});
+      }
+    } catch (err) {
+      this.contPages.innerHTML = `<div class="empty-state">Unable to load page ${p}. Connect to the internet to cache pages for offline reading.</div>`;
+    }
+  }
+
+  createScrollBlock(pageNum, ayahs) {
+    const block = document.createElement('div');
+    block.className = 'scroll-page-block';
+    block.dataset.page = String(pageNum);
+    block.innerHTML = this.buildPageInnerHtml(ayahs, pageNum, { isPageMode: false });
+    return block;
+  }
+
+  async appendNextPage() {
+    if (this.isAppending || !this.loadedPages.length) return;
+    const last = this.loadedPages[this.loadedPages.length - 1];
+    if (last >= TOTAL_PAGES) return;
+
+    this.isAppending = true;
+    this.botLoader.classList.remove('hidden');
+    const next = last + 1;
+    try {
+      const ayahs = await fetchPage(next);
+      if (!this.loadedPages.includes(next)) {
+        const block = this.createScrollBlock(next, ayahs);
+        this.contPages.appendChild(block);
+        this.loadedPages.push(next);
+      }
+    } catch {
+      this.onToast(`Could not load page ${next} offline`);
+    } finally {
+      this.botLoader.classList.add('hidden');
+      this.isAppending = false;
+    }
+  }
+
+  async prependPrevPage() {
+    if (this.isPrepending || !this.loadedPages.length) return;
+    const first = this.loadedPages[0];
+    if (first <= 1) return;
+
+    this.isPrepending = true;
+    this.topLoader.classList.remove('hidden');
+    const prev = first - 1;
+    try {
+      const ayahs = await fetchPage(prev);
+      if (!this.loadedPages.includes(prev)) {
+        const prevHeight = document.documentElement.scrollHeight;
+        const block = this.createScrollBlock(prev, ayahs);
+        this.contPages.prepend(block);
+        this.loadedPages.unshift(prev);
+        // Compensate scroll offset so user stays glued to the exact verse they were reading
+        const delta = document.documentElement.scrollHeight - prevHeight;
+        if (delta > 0) {
+          window.scrollBy({ top: delta, behavior: 'instant' });
+        }
+      }
+    } catch {
+      this.onToast(`Could not load page ${prev} offline`);
+    } finally {
+      this.topLoader.classList.add('hidden');
+      this.isPrepending = false;
+    }
+  }
+
+  async renderSinglePage(targetPage, { highlightVerse = null } = {}) {
+    const p = Math.max(1, Math.min(TOTAL_PAGES, Number(targetPage)));
+    try {
+      const ayahs = await fetchPage(p);
+      const first = ayahs[0];
+      const meta = getSurahMeta(first.surah.number);
+
+      this.pageHeadJuz.textContent = `Juz ${first.juz} · ${formatHizb(first.hizbQuarter)}`;
+      this.pageHeadSurah.textContent = meta.ar;
+      this.pageFootNum.textContent = String(p);
+      this.pageBody.innerHTML = this.buildPageInnerHtml(ayahs, p, { isPageMode: true });
+      this.pageBody.scrollTop = 0;
+
+      this.currentPage = p;
+      const target = (highlightVerse && ayahs.find((a) => a.surah.number === highlightVerse.surah && a.numberInSurah === highlightVerse.ayah)) || first;
+      this.currentSurah = target.surah.number;
+      this.currentAyah = target.numberInSurah;
+      this.currentJuz = target.juz;
+      setLastPosition({ surah: this.currentSurah, ayah: this.currentAyah, page: this.currentPage });
+      this.emitHud();
+
+      this.btnPrevPage.disabled = p <= 1;
+      this.btnNextPage.disabled = p >= TOTAL_PAGES;
+
+      if (highlightVerse) {
+        this.flashVerse(highlightVerse.surah, highlightVerse.ayah);
+      }
+
+      // Quietly prefetch neighbors for instantaneous page swiping
+      if (p < TOTAL_PAGES) fetchPage(p + 1).catch(() => {});
+      if (p > 1) fetchPage(p - 1).catch(() => {});
+    } catch {
+      this.pageBody.innerHTML = `<div class="empty-state">Page ${p} isn't cached offline yet.</div>`;
+    }
+  }
+
+  updateVisiblePositionFromScroll() {
+    const anchorY = 120;
+    const blocks = this.contPages.querySelectorAll('.scroll-page-block');
+    let activeBlock = null;
+    for (const block of blocks) {
+      const rect = block.getBoundingClientRect();
+      if (rect.top <= anchorY && rect.bottom >= anchorY) {
+        activeBlock = block;
+        break;
+      }
+      if (rect.top > anchorY && !activeBlock) {
+        activeBlock = block;
+        break;
+      }
+    }
+    if (!activeBlock) return;
+    const pageNum = Number(activeBlock.dataset.page);
+    const verses = activeBlock.querySelectorAll('.ayah-span');
+    let found = null;
+    for (const v of verses) {
+      const r = v.getBoundingClientRect();
+      if (r.bottom >= anchorY - 12) {
+        found = v;
+        break;
+      }
+    }
+    if (!found && verses[0]) found = verses[0];
+    if (found) {
+      const s = Number(found.dataset.surah);
+      const a = Number(found.dataset.ayah);
+      const j = Number(found.dataset.juz);
+      if (pageNum !== this.currentPage || s !== this.currentSurah || a !== this.currentAyah) {
+        this.currentPage = pageNum;
+        this.currentSurah = s;
+        this.currentAyah = a;
+        this.currentJuz = j || this.currentJuz;
+        setLastPosition({ surah: s, ayah: a, page: pageNum });
+        this.emitHud();
+      }
+    }
+  }
+
+  emitHud() {
+    this.onHudUpdate({
+      surah: this.currentSurah,
+      ayah: this.currentAyah,
+      page: this.currentPage,
+      juz: this.currentJuz,
+    });
+  }
+
+  async switchMode(nextMode) {
+    if (nextMode === getState().readingMode) return;
+    const saved = {
+      page: this.currentPage,
+      surah: this.currentSurah,
+      ayah: this.currentAyah,
+    };
+    setReadingMode(nextMode);
+    this.applyModeClasses(nextMode);
+    await this.jumpTo({ page: saved.page, surah: saved.surah, ayah: saved.ayah, highlight: true });
+  }
+
+  async jumpTo({ page, surah = null, ayah = null, highlight = true }) {
+    const mode = getState().readingMode;
+    const verseRef = surah && ayah ? { surah, ayah } : null;
+
+    if (mode === 'scroll') {
+      const existingEl = verseRef
+        ? this.contPages.querySelector(`.ayah-span[data-surah="${verseRef.surah}"][data-ayah="${verseRef.ayah}"]`)
+        : this.contPages.querySelector(`.scroll-page-block[data-page="${page}"]`);
+
+      if (existingEl && this.loadedPages.includes(page)) {
+        if (verseRef) {
+          this.scrollToVerseElement(verseRef.surah, verseRef.ayah, { highlight, instant: false });
+        } else {
+          existingEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        this.currentPage = page;
+        if (verseRef) {
+          this.currentSurah = verseRef.surah;
+          this.currentAyah = verseRef.ayah;
+        }
+        setLastPosition({ surah: this.currentSurah, ayah: this.currentAyah, page: this.currentPage });
+        this.emitHud();
+      } else {
+        await this.renderContinuousFromPage(page, { scrollToVerse: verseRef, highlight });
+      }
+    } else {
+      await this.renderSinglePage(page, { highlightVerse: verseRef });
+    }
+  }
+
+  scrollToVerseElement(surah, ayah, { highlight = false, instant = false } = {}) {
+    const el = this.contPages.querySelector(`.ayah-span[data-surah="${surah}"][data-ayah="${ayah}"]`);
+    if (!el) return;
+    if (ayah === 1 && surah === 1) {
+      window.scrollTo({ top: 0, behavior: instant ? 'instant' : 'smooth' });
+    } else {
+      const rect = el.getBoundingClientRect();
+      const targetY = window.scrollY + rect.top - 120;
+      window.scrollTo({ top: Math.max(0, targetY), behavior: instant ? 'instant' : 'smooth' });
+    }
+    if (highlight) this.flashVerse(surah, ayah);
+  }
+
+  flashVerse(surah, ayah) {
+    const selector = `.ayah-span[data-surah="${surah}"][data-ayah="${ayah}"]`;
+    document.querySelectorAll(selector).forEach((el) => {
+      el.classList.remove('flash-highlight');
+      void el.offsetWidth;
+      el.classList.add('flash-highlight');
+      setTimeout(() => el.classList.remove('flash-highlight'), 1500);
+    });
+  }
+
+  setSelectedVerse(surah, ayah) {
+    document.querySelectorAll('.ayah-span.is-selected').forEach((el) => el.classList.remove('is-selected'));
+    if (!surah || !ayah) {
+      this.selectedVerseKey = null;
+      return;
+    }
+    this.selectedVerseKey = `${surah}:${ayah}`;
+    document
+      .querySelectorAll(`.ayah-span[data-surah="${surah}"][data-ayah="${ayah}"]`)
+      .forEach((el) => el.classList.add('is-selected'));
+  }
+
+  refreshBookmarkHighlights() {
+    const bm = getState().bookmark;
+    document.querySelectorAll('.ayah-span.is-bookmarked').forEach((el) => {
+      el.classList.remove('is-bookmarked');
+      el.querySelectorAll('.ayah-bm-ribbon').forEach((r) => r.remove());
+    });
+    document
+      .querySelectorAll(`.ayah-span[data-surah="${bm.surah}"][data-ayah="${bm.ayah}"]`)
+      .forEach((el) => {
+        el.classList.add('is-bookmarked');
+        if (!el.querySelector('.ayah-bm-ribbon')) {
+          el.insertAdjacentHTML('beforeend', BOOKMARK_RIBBON_SVG);
+        }
+      });
+  }
+
+  refreshBreakLabels() {
+    const showMeta = getState().showBreakMeta;
+    this.contPages.querySelectorAll('.page-break-divider').forEach((div) => {
+      const p = Number(div.dataset.breakPage);
+      const pill = div.querySelector('.page-break-pill');
+      if (!pill) return;
+      if (!showMeta) {
+        pill.textContent = `Page ${p}`;
+      } else {
+        const juz = div.dataset.breakJuz || '';
+        const hizb = formatHizb(Number(div.dataset.breakHizb || 0));
+        pill.textContent = juz ? `Page ${p} · Juz ${juz}${hizb ? ' · ' + hizb : ''}` : `Page ${p}`;
+      }
+    });
+  }
+}

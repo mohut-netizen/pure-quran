@@ -146,6 +146,12 @@ export function toArabicIndic(n) {
   return String(n).replace(/[0-9]/g, d => digits[+d]);
 }
 
+export function renderAyahOrb(n) {
+  const arabic = toArabicIndic(n);
+  const multi = String(n).length >= 3 ? ' is-multi-digit' : '';
+  return `<span class="ayah-orb${multi}" aria-hidden="true"><svg viewBox="0 0 32 32" class="ayah-orb-svg" fill="none"><circle cx="16" cy="16" r="11.5" fill="var(--gold-soft)" stroke="currentColor" stroke-width="1.35"/><circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="0.9" stroke-dasharray="2.2 2.2" opacity="0.85"/><path d="M16 1.2 L17.6 3.6 L16 4.4 L14.4 3.6 Z M16 30.8 L17.6 28.4 L16 27.6 L14.4 28.4 Z M1.2 16 L3.6 14.4 L4.4 16 L3.6 17.6 Z M30.8 16 L28.4 14.4 L27.6 16 L28.4 17.6 Z" fill="currentColor"/></svg><span class="ayah-orb-num">${arabic}</span></span>`;
+}
+
 export function formatHizb(hizbQuarter) {
   if (!hizbQuarter) return '';
   const hizb = Math.ceil(hizbQuarter / 4);

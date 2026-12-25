@@ -1,4 +1,4 @@
-import { getSurahMeta, toArabicIndic } from './meta.js';
+import { getSurahMeta, renderAyahOrb } from './meta.js';
 import {
   escapeHtml,
   fetchArabicDictionary,
@@ -370,7 +370,7 @@ export class VerseSheet {
       this.page = cached.page;
       this.metaEl.textContent = `Page ${cached.page} · Juz ${cached.juz}`;
       const clean = stripLeadingBismillah(cached.text, s, a);
-      this.arabicEl.innerHTML = `${escapeHtml(clean)} <span class="ayah-marker">﴿${toArabicIndic(a)}﴾</span>`;
+      this.arabicEl.innerHTML = `${escapeHtml(clean)} ${renderAyahOrb(a)}`;
     } else {
       this.arabicEl.textContent = '…';
       fetchVerse(s, a)
@@ -379,7 +379,7 @@ export class VerseSheet {
           this.page = v.page;
           this.metaEl.textContent = `Page ${v.page} · Juz ${v.juz}`;
           const clean = stripLeadingBismillah(v.text, s, a);
-          this.arabicEl.innerHTML = `${escapeHtml(clean)} <span class="ayah-marker">﴿${toArabicIndic(a)}﴾</span>`;
+          this.arabicEl.innerHTML = `${escapeHtml(clean)} ${renderAyahOrb(a)}`;
           this.syncBookmarkButton();
         })
         .catch(() => {});

@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'noor-quran-shell-v4';
+const SHELL_CACHE = 'noor-quran-shell-v6';
 const DATA_CACHE = 'noor-quran-data-v2';
 
 const SHELL_ASSETS = [
@@ -6,6 +6,7 @@ const SHELL_ASSETS = [
   './index.html',
   './manifest.webmanifest',
   './css/styles.css',
+  './fonts/UthmanicHafs1Ver18.woff2',
   './js/meta.js',
   './js/store.js',
   './js/theme.js',
@@ -22,7 +23,9 @@ const SHELL_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_ASSETS)).then(() => self.skipWaiting())
+    caches.open(SHELL_CACHE).then((cache) =>
+      Promise.all(SHELL_ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' }))))
+    ).then(() => self.skipWaiting())
   );
 });
 
@@ -85,17 +88,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin app shell: cache-first with network fallback
+  // Same-origin app shell: network-first so updates apply immediately, falling back to cache offline
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
+    fetch(req)
+      .then((res) => {
         if (res && res.ok && url.origin === self.location.origin) {
           const copy = res.clone();
           caches.open(SHELL_CACHE).then((cache) => cache.put(req, copy));
         }
         return res;
-      }).catch(() => caches.match('./index.html'));
-    })
+      })
+      .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
   );
 });

@@ -1,4 +1,4 @@
-import { TOTAL_PAGES, formatHizb, getSurahMeta, toArabicIndic } from './meta.js';
+import { TOTAL_PAGES, formatHizb, getSurahMeta, renderAyahOrb } from './meta.js';
 import { fetchPage, stripLeadingBismillah, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
 import { getState, setLastPosition, setReadingMode } from './store.js';
 import { toggleLightDarkOverride } from './theme.js';
@@ -348,7 +348,7 @@ export class QuranReader {
       if (isBm) classes.push('is-bookmarked');
       if (isSel) classes.push('is-selected');
 
-      html += `<span class="${classes.join(' ')}" tabindex="0" role="button" aria-label="Surah ${escapeHtml(s.englishName)} verse ${a.numberInSurah}" data-surah="${s.number}" data-ayah="${a.numberInSurah}" data-page="${pageNum}" data-juz="${a.juz}">${escapeHtml(displayTxt)}<span class="ayah-marker" aria-hidden="true">﴿${toArabicIndic(a.numberInSurah)}﴾</span>${isBm ? BOOKMARK_RIBBON_SVG : ''}</span> `;
+      html += `<span class="${classes.join(' ')}" tabindex="0" role="button" aria-label="Surah ${escapeHtml(s.englishName)} verse ${a.numberInSurah}" data-surah="${s.number}" data-ayah="${a.numberInSurah}" data-page="${pageNum}" data-juz="${a.juz}">${escapeHtml(displayTxt)}${renderAyahOrb(a.numberInSurah)}${isBm ? BOOKMARK_RIBBON_SVG : ''}</span> `;
     }
 
     if (openFlow) {

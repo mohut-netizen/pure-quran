@@ -525,6 +525,29 @@ body.mode-page .icon-mode-page { display: none; }
   background-position: top 0 left 0, top 6.2% left 0, bottom 0 left 0, bottom 6.2% left 0;
 }
 
+.surah-qul-svg {
+  height: calc(var(--quran-font-size) * 1.42);
+  width: auto;
+  max-width: 100%;
+  display: block;
+  object-fit: contain;
+  margin: 0 auto;
+  filter: brightness(0) invert(0.08);
+  transition: filter 0.28s ease;
+}
+
+[data-theme="sepia"] .surah-qul-svg {
+  filter: brightness(0) invert(0.11) sepia(0.35) hue-rotate(355deg);
+}
+
+[data-theme="dark"] .surah-qul-svg {
+  filter: brightness(0) invert(0.93) sepia(0.08);
+}
+
+.mushaf-page-body .surah-qul-svg {
+  height: calc(var(--mushaf-page-font-size) * 1.38);
+}
+
 .surah-banner-calligraphy {
   font-family: 'SurahNames', var(--font-arabic);
   font-size: calc(var(--quran-font-size) * 1.12);

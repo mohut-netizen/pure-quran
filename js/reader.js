@@ -376,11 +376,15 @@ export class QuranReader {
         }
         const meta = getSurahMeta(s.number);
         const padId = String(s.number).padStart(3, '0');
+        const fallbackCalligraphy = `<div class="surah-banner-calligraphy" dir="rtl" lang="ar"${s.number >= 2 ? ' style="display:none"' : ''}><span class="sn-glyph">surah</span><span class="sn-glyph">${padId}</span></div>`;
+        const titleHtml = s.number >= 2
+          ? `<img class="surah-qul-svg" src="https://static-cdn.tarteel.ai/qul/fonts/svg/header-surah-svg/surah-${padId}.svg" alt="Surah ${escapeHtml(meta.en)}" loading="lazy" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" />${fallbackCalligraphy}`
+          : fallbackCalligraphy;
         html += `
           <div class="surah-banner" role="heading" aria-level="2" aria-label="Surah ${escapeHtml(meta.en)}">
             <div class="surah-wing left" aria-hidden="true">${SURAH_WING_SVG}</div>
             <div class="surah-banner-center">
-              <div class="surah-banner-calligraphy" dir="rtl" lang="ar"><span class="sn-glyph">surah</span><span class="sn-glyph">${padId}</span></div>
+              ${titleHtml}
               <div class="surah-banner-meta">${escapeHtml(meta.en)} · ${meta.type} · ${meta.v} Verses</div>
             </div>
             <div class="surah-wing right" aria-hidden="true">${SURAH_WING_SVG}</div>

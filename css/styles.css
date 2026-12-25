@@ -487,6 +487,7 @@ body.mode-page .icon-mode-page { display: none; }
 /* Clean Minimalist Golden Quran-Style Surah Header (matching reference) */
 .surah-banner {
   position: relative;
+  direction: ltr;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: stretch;

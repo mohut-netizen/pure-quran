@@ -4,9 +4,10 @@ import { getState, setLastPosition, setReadingMode } from './store.js';
 import { toggleLightDarkOverride } from './theme.js';
 
 // Clean minimal Golden Quran-style Surah header end-cap (left side; right mirrors via scaleX(-1))
-const SURAH_CAP_SVG = `<svg viewBox="0 0 112 72" preserveAspectRatio="none" class="surah-cap-svg" aria-hidden="true">
+// Ends flush at x=96 with exact centered horizontal strokes at y=5.5 / y=66.5 (7.64% of 72)
+const SURAH_CAP_SVG = `<svg viewBox="0 0 96 72" preserveAspectRatio="none" class="surah-cap-svg" aria-hidden="true">
   <!-- Outer soft-tinted margin band matching reference design -->
-  <path d="M0 0 H112 V5.5 H96 C88 5.5 85 11.5 79 14.5 C78 19.5 73 22 68 23.5 C64 29 59 33 54 36 C59 39 64 43 68 48.5 C73 50 78 52.5 79 57.5 C85 60.5 88 66.5 96 66.5 H112 V72 H0 Z" fill="var(--gold-soft)"/>
+  <path d="M0 0 H96 V5.5 C88 5.5 85 11.5 79 14.5 C78 19.5 73 22 68 23.5 C64 29 59 33 54 36 C59 39 64 43 68 48.5 C73 50 78 52.5 79 57.5 C85 60.5 88 66.5 96 66.5 V72 H0 Z" fill="var(--gold-soft)"/>
   <!-- Outer left pointed dome arch (hollow center matching reference) -->
   <path d="M2 36 C11 22 25 18 36 22 C43 24.5 47 30 47 36 C47 42 43 47.5 36 50 C25 54 11 50 2 36 Z" fill="var(--bg-page)" stroke="var(--gold)" stroke-width="1.35" stroke-linejoin="round"/>
   <!-- Tiny trefoil finial inside outer arch tip -->
@@ -25,8 +26,8 @@ const SURAH_CAP_SVG = `<svg viewBox="0 0 112 72" preserveAspectRatio="none" clas
     <path d="M40 16 C35 12 31 12 28 16"/>
     <path d="M40 56 C35 60 31 60 28 56"/>
   </g>
-  <!-- Crisp scalloped inner bracket opening smoothly into clean center frame -->
-  <path d="M112 5.5 H96 C88 5.5 85 11.5 79 14.5 C78 19.5 73 22 68 23.5 C64 29 59 33 54 36 C59 39 64 43 68 48.5 C73 50 78 52.5 79 57.5 C85 60.5 88 66.5 96 66.5 H112" fill="none" stroke="var(--gold)" stroke-width="1.35" stroke-linejoin="round"/>
+  <!-- Crisp scalloped inner bracket meeting center rule squarely at (96, 5.5) and (96, 66.5) -->
+  <path d="M96 5.5 C88 5.5 85 11.5 79 14.5 C78 19.5 73 22 68 23.5 C64 29 59 33 54 36 C59 39 64 43 68 48.5 C73 50 78 52.5 79 57.5 C85 60.5 88 66.5 96 66.5" fill="none" stroke="var(--gold)" stroke-width="1.3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 </svg>`;
 
 export class QuranReader {
@@ -351,6 +352,12 @@ export class QuranReader {
       <div class="surah-banner" role="heading" aria-level="2" aria-label="Surah ${escapeHtml(meta.en)}">
         <div class="surah-cap left" aria-hidden="true">${SURAH_CAP_SVG}</div>
         <div class="surah-banner-center">
+          <svg class="surah-center-rules" viewBox="0 0 100 72" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="0" y="0" width="100" height="5.5" fill="var(--gold-soft)"/>
+            <rect x="0" y="66.5" width="100" height="5.5" fill="var(--gold-soft)"/>
+            <line x1="0" y1="5.5" x2="100" y2="5.5" stroke="var(--gold)" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
+            <line x1="0" y1="66.5" x2="100" y2="66.5" stroke="var(--gold)" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
+          </svg>
           ${titleHtml}
         </div>
         <div class="surah-cap right" aria-hidden="true">${SURAH_CAP_SVG}</div>

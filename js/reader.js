@@ -1,5 +1,5 @@
 import { TOTAL_PAGES, formatHizb, getSurahMeta, renderAyahOrb } from './meta.js';
-import { fetchPage, stripLeadingBismillah, normalizeForKfgqpc, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
+import { fetchPage, fetchV4Layout, fetchPageWords, stripLeadingBismillah, normalizeForKfgqpc, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
 import { getState, setLastPosition, setReadingMode } from './store.js';
 import { toggleLightDarkOverride } from './theme.js';
 
@@ -359,6 +359,65 @@ export class QuranReader {
     this.mushafCard.style.transform = 'translateX(0)';
   }
 
+  buildSurahBannerHtml(surahNum) {
+    const meta = getSurahMeta(surahNum);
+    const padId = String(surahNum).padStart(3, '0');
+    const fallbackCalligraphy = `<div class="surah-banner-calligraphy" dir="rtl" lang="ar"${surahNum >= 2 ? ' style="display:none"' : ''}><span class="sn-glyph">surah</span><span class="sn-glyph">${padId}</span></div>`;
+    const titleHtml = surahNum >= 2
+      ? `<img class="surah-qul-svg" src="https://static-cdn.tarteel.ai/qul/fonts/svg/header-surah-svg/surah-${padId}.svg" alt="Surah ${escapeHtml(meta.en)}" loading="lazy" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" />${fallbackCalligraphy}`
+      : fallbackCalligraphy;
+    return `
+      <div class="surah-banner" role="heading" aria-level="2" aria-label="Surah ${escapeHtml(meta.en)}">
+        <div class="surah-wing left" aria-hidden="true">${SURAH_WING_SVG}</div>
+        <div class="surah-banner-center">
+          ${titleHtml}
+          <div class="surah-banner-meta">${escapeHtml(meta.en)} · ${meta.type} · ${meta.v} Verses</div>
+        </div>
+        <div class="surah-wing right" aria-hidden="true">${SURAH_WING_SVG}</div>
+      </div>
+    `;
+  }
+
+  /**
+   * Renders exact 15-line KFGQPC V4 (1441H print) layout from QUL qpc-v4-layout.json + Quran.com v4 words.
+   * Returns null if word counts mismatch or network fails, triggering clean fallback.
+   */
+  buildV4MushafPageHtml(pageNum, pageLines, words) {
+    const expectedCount = pageLines.reduce((sum, l) => sum + (l[0] === 'a' ? l[2] : 0), 0);
+    if (!expectedCount || words.length !== expectedCount) {
+      return null;
+    }
+
+    const bm = getState().bookmark;
+    let cursor = 0;
+    const rowsHtml = [];
+
+    for (const [type, isCentered, value] of pageLines) {
+      if (type === 's') {
+        rowsHtml.push(`<div class="mushaf-line mushaf-line-surah">${this.buildSurahBannerHtml(value)}</div>`);
+      } else if (type === 'b') {
+        rowsHtml.push(`<div class="mushaf-line mushaf-line-bismillah" dir="rtl" lang="ar">${normalizeForKfgqpc(CANONICAL_BISMILLAH)}</div>`);
+      } else if (type === 'a') {
+        const lineWords = words.slice(cursor, cursor + value);
+        cursor += value;
+        const inner = lineWords.map((w) => {
+          const isBm = bm.surah === w.surah && bm.ayah === w.ayah;
+          const isSel = this.selectedVerseKey === `${w.surah}:${w.ayah}`;
+          const cls = ['ayah-span', 'mushaf-word'];
+          if (isBm) cls.push('is-bookmarked');
+          if (isSel) cls.push('is-selected');
+          const content = w.isEnd
+            ? renderAyahOrb(w.ayah)
+            : escapeHtml(normalizeForKfgqpc(w.text));
+          return `<span class="${cls.join(' ')}" tabindex="${w.isEnd ? '0' : '-1'}" role="button" aria-label="Surah ${w.surah} verse ${w.ayah}" data-surah="${w.surah}" data-ayah="${w.ayah}" data-page="${pageNum}" data-juz="${w.juz}">${content}</span>`;
+        }).join('');
+        rowsHtml.push(`<div class="mushaf-line mushaf-line-ayah${isCentered ? ' is-centered' : ' is-justified'}" dir="rtl" lang="ar">${inner}</div>`);
+      }
+    }
+
+    return `<div class="mushaf-lines" data-line-count="${pageLines.length}">${rowsHtml.join('')}</div>`;
+  }
+
   buildPageInnerHtml(ayahs, pageNum, { isPageMode = false } = {}) {
     const bm = getState().bookmark;
     let html = '';
@@ -374,22 +433,7 @@ export class QuranReader {
           html += `</div>`;
           openFlow = false;
         }
-        const meta = getSurahMeta(s.number);
-        const padId = String(s.number).padStart(3, '0');
-        const fallbackCalligraphy = `<div class="surah-banner-calligraphy" dir="rtl" lang="ar"${s.number >= 2 ? ' style="display:none"' : ''}><span class="sn-glyph">surah</span><span class="sn-glyph">${padId}</span></div>`;
-        const titleHtml = s.number >= 2
-          ? `<img class="surah-qul-svg" src="https://static-cdn.tarteel.ai/qul/fonts/svg/header-surah-svg/surah-${padId}.svg" alt="Surah ${escapeHtml(meta.en)}" loading="lazy" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" />${fallbackCalligraphy}`
-          : fallbackCalligraphy;
-        html += `
-          <div class="surah-banner" role="heading" aria-level="2" aria-label="Surah ${escapeHtml(meta.en)}">
-            <div class="surah-wing left" aria-hidden="true">${SURAH_WING_SVG}</div>
-            <div class="surah-banner-center">
-              ${titleHtml}
-              <div class="surah-banner-meta">${escapeHtml(meta.en)} · ${meta.type} · ${meta.v} Verses</div>
-            </div>
-            <div class="surah-wing right" aria-hidden="true">${SURAH_WING_SVG}</div>
-          </div>
-        `;
+        html += this.buildSurahBannerHtml(s.number);
         if (s.number !== 1 && s.number !== 9) {
           html += `<div class="bismillah-line" dir="rtl" lang="ar">${normalizeForKfgqpc(CANONICAL_BISMILLAH)}</div>`;
         }
@@ -574,24 +618,57 @@ export class QuranReader {
   async renderSinglePage(targetPage, { highlightVerse = null } = {}) {
     const p = Math.max(1, Math.min(TOTAL_PAGES, Number(targetPage)));
     try {
-      const ayahs = await fetchPage(p);
-      const first = ayahs[0];
-      const meta = getSurahMeta(first.surah.number);
+      // Load QUL 1441H 15-line layout + exact Quran.com v4 word list in parallel with page metadata
+      let renderedHtml = null;
+      let headerMeta = null;
 
-      this.pageHeadJuz.textContent = `Juz ${first.juz} · ${formatHizb(first.hizbQuarter)}`;
+      try {
+        const [layout, wordData] = await Promise.all([fetchV4Layout(), fetchPageWords(p)]);
+        const pageLines = layout?.[String(p)];
+        if (pageLines && wordData?.words?.length) {
+          renderedHtml = this.buildV4MushafPageHtml(p, pageLines, wordData.words);
+          const firstWord = wordData.words[0];
+          if (firstWord) {
+            headerMeta = {
+              surah: firstWord.surah,
+              ayah: firstWord.ayah,
+              juz: firstWord.juz,
+              hizbQuarter: firstWord.hizbQuarter,
+            };
+          }
+        }
+      } catch {
+        // Fallback below to alquran.cloud flow renderer
+      }
+
+      if (!renderedHtml || !headerMeta) {
+        const ayahs = await fetchPage(p);
+        const first = ayahs[0];
+        renderedHtml = this.buildPageInnerHtml(ayahs, p, { isPageMode: true });
+        headerMeta = {
+          surah: first.surah.number,
+          ayah: first.numberInSurah,
+          juz: first.juz,
+          hizbQuarter: first.hizbQuarter,
+        };
+      }
+
+      const meta = getSurahMeta(headerMeta.surah);
+      this.pageHeadJuz.textContent = headerMeta.hizbQuarter
+        ? `Juz ${headerMeta.juz} · ${formatHizb(headerMeta.hizbQuarter)}`
+        : `Juz ${headerMeta.juz}`;
       this.pageHeadSurah.textContent = meta.ar;
       this.pageFootNum.textContent = String(p);
-      this.pageBody.innerHTML = this.buildPageInnerHtml(ayahs, p, { isPageMode: true });
+      this.pageBody.innerHTML = renderedHtml;
       this.pageBody.scrollTop = 0;
 
-      // Fit entire page cleanly on 1 exact screen
+      // Fit entire 15-line page cleanly on 1 exact screen
       requestAnimationFrame(() => this.fitMushafPage());
 
       this.currentPage = p;
-      const target = (highlightVerse && ayahs.find((a) => a.surah.number === highlightVerse.surah && a.numberInSurah === highlightVerse.ayah)) || first;
-      this.currentSurah = target.surah.number;
-      this.currentAyah = target.numberInSurah;
-      this.currentJuz = target.juz;
+      this.currentSurah = highlightVerse?.surah || headerMeta.surah;
+      this.currentAyah = highlightVerse?.ayah || headerMeta.ayah;
+      this.currentJuz = headerMeta.juz;
       setLastPosition({ surah: this.currentSurah, ayah: this.currentAyah, page: this.currentPage });
       this.emitHud();
 
@@ -602,9 +679,15 @@ export class QuranReader {
         this.flashVerse(highlightVerse.surah, highlightVerse.ayah);
       }
 
-      // Quietly prefetch neighbors for instantaneous page swiping
-      if (p < TOTAL_PAGES) fetchPage(p + 1).catch(() => {});
-      if (p > 1) fetchPage(p - 1).catch(() => {});
+      // Quietly prefetch neighbors for instantaneous 15-line page swiping
+      if (p < TOTAL_PAGES) {
+        fetchPageWords(p + 1).catch(() => {});
+        fetchPage(p + 1).catch(() => {});
+      }
+      if (p > 1) {
+        fetchPageWords(p - 1).catch(() => {});
+        fetchPage(p - 1).catch(() => {});
+      }
     } catch {
       this.pageBody.innerHTML = `<div class="empty-state">Page ${p} isn't cached offline yet.</div>`;
     }

@@ -7,6 +7,9 @@ const QURANENC_BASE = 'https://quranenc.com/api/v1';
 
 const pageCache = new Map();       // pageNum -> ayahs[]
 const pageInflight = new Map();    // pageNum -> Promise<ayahs[]>
+const pageWordsCache = new Map();  // pageNum -> { words, firstVerse }
+const pageWordsInflight = new Map();
+let v4LayoutPromise = null;        // cached QUL 1441H 15-line layout JSON
 const verseCache = new Map();      // "s:a" -> ayah obj
 const transCache = new Map();      // "s:a" -> TranslationItem[]
 const wbwCache = new Map();        // "s:a" -> WordItem[]
@@ -64,6 +67,70 @@ export async function fetchPage(pageNum) {
   });
 
   pageInflight.set(p, promise);
+  return promise;
+}
+
+/**
+ * Loads the static QUL KFGQPC V4 (1441H print) 15-line layout map exported from
+ * qul/kfgqpc-v4-layout-1441h-print/qpc-v4-tajweed-15-lines.db.
+ */
+export async function fetchV4Layout() {
+  if (!v4LayoutPromise) {
+    v4LayoutPromise = fetch('./data/qpc-v4-layout.json').then((res) => {
+      if (!res.ok) throw new Error(`V4 layout load failed (${res.status})`);
+      return res.json();
+    }).catch((err) => {
+      v4LayoutPromise = null;
+      throw err;
+    });
+  }
+  return v4LayoutPromise;
+}
+
+/**
+ * Fetches exact ordered word tokens for a Mushaf page from Quran.com API v4
+ * so every line of qpc-v4-layout.json maps 1-to-1 to the exact words of the 1441H print.
+ */
+export async function fetchPageWords(pageNum) {
+  const p = Math.max(1, Math.min(604, Number(pageNum)));
+  if (pageWordsCache.has(p)) return pageWordsCache.get(p);
+  if (pageWordsInflight.has(p)) return pageWordsInflight.get(p);
+
+  const promise = (async () => {
+    const url = `${QURAN_COM_BASE}/verses/by_page/${p}?words=true&per_page=50&word_fields=text_uthmani`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Page ${p} words fetch failed (${res.status})`);
+    const json = await res.json();
+    const verses = Array.isArray(json?.verses) ? json.verses : [];
+    const words = [];
+
+    for (const v of verses) {
+      const [sStr, aStr] = String(v.verse_key || '').split(':');
+      const surah = Number(sStr);
+      const ayah = Number(aStr);
+      const juz = Number(v.juz_number || 1);
+      const hizbQuarter = Number(v.rub_el_hizb_number || v.hizb_number || 0);
+      for (const w of v.words || []) {
+        words.push({
+          id: w.id,
+          isEnd: w.char_type_name === 'end',
+          text: w.text_uthmani || w.text || '',
+          surah,
+          ayah,
+          juz,
+          hizbQuarter,
+        });
+      }
+    }
+
+    const result = { words, firstVerse: verses[0] || null };
+    pageWordsCache.set(p, result);
+    return result;
+  })().finally(() => {
+    pageWordsInflight.delete(p);
+  });
+
+  pageWordsInflight.set(p, promise);
   return promise;
 }
 

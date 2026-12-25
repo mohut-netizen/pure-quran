@@ -816,6 +816,64 @@ body.chrome-hidden .page-view {
   padding: 2px 6px 4px;
 }
 
+.mushaf-lines {
+  width: 100%;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.04em;
+}
+
+.mushaf-line {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  direction: rtl;
+  align-items: center;
+  line-height: 1.72;
+  min-height: 1.62em;
+  white-space: nowrap;
+}
+
+.mushaf-line-ayah.is-justified {
+  justify-content: space-between;
+}
+
+.mushaf-line-ayah.is-centered {
+  justify-content: center;
+  gap: 0.28em;
+}
+
+.mushaf-line-surah {
+  display: block;
+  min-height: 0;
+  line-height: 1;
+}
+
+.mushaf-line-bismillah {
+  justify-content: center;
+  font-size: calc(var(--mushaf-page-font-size) * 0.90);
+  line-height: 1.5;
+  min-height: 1.48em;
+  color: var(--text-arabic);
+}
+
+.mushaf-word {
+  display: inline-block;
+  flex: 0 0 auto;
+}
+
+.mushaf-word .ayah-orb {
+  margin: 0;
+  vertical-align: -0.18em;
+}
+
+.mushaf-page-body .mushaf-line-ayah .ayah-orb {
+  width: 1.02em;
+  height: 1.02em;
+}
+
 .mushaf-page-body .scroll-page-flow {
   flex-shrink: 0;
   font-size: var(--mushaf-page-font-size);

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "qul_base_url": "https://qul.tarteel.ai",
+  "resources": {
+    "kfgqpc-v4-layout-1441h-print": {
+      "type": "mushaf-layout",
+      "format": "sqlite",
+      "file_type": "sqlite",
+      "file_id": 27,
+      "md5": "da3bc6a4c5a207aa2a6d1ba59027cd52",
+      "byte_size": 99376,
+      "updated_at": "2025-05-26T19:34:39Z",
+      "local_path": "qul/kfgqpc-v4-layout-1441h-print/qpc-v4-tajweed-15-lines.db",
+      "extracted": true,
+      "licence": "CC BY 4.0"
+    }
+  }
+}

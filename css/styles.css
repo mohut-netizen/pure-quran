@@ -302,6 +302,18 @@ body.chrome-hidden .chrome-bottom {
 body.mode-scroll .icon-mode-scroll { display: none; }
 body.mode-page .icon-mode-page { display: none; }
 
+/* Lock viewport scrolling/rubber-banding completely in Classic Page View */
+body.mode-page {
+  overflow: hidden;
+  overscroll-behavior: none;
+  height: 100dvh;
+}
+
+body.mode-page .reader-root {
+  overflow: hidden;
+  height: 100dvh;
+}
+
 .icon-pill {
   height: 36px;
   padding: 0 11px;
@@ -695,7 +707,10 @@ body.mode-page .icon-mode-page { display: none; }
    Classic Page View (Mushaf Mode — Exact 1-Screen Auto-Fit)
    ============================================================ */
 .page-view {
+  position: fixed;
+  inset: 0;
   height: 100dvh;
+  width: 100%;
   padding-top: calc(var(--chrome-h) + var(--safe-top) + 8px);
   padding-bottom: calc(92px + var(--safe-bottom));
   padding-left: max(8px, var(--safe-left));
@@ -703,8 +718,9 @@ body.mode-page .icon-mode-page { display: none; }
   display: flex;
   align-items: stretch;
   justify-content: center;
-  position: relative;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
   transition: padding 0.25s ease;
 }
 
@@ -720,7 +736,7 @@ body.chrome-hidden .page-view {
   display: flex;
   justify-content: center;
   align-items: stretch;
-  will-change: transform;
+  touch-action: none;
 }
 
 .mushaf-card {
@@ -736,7 +752,8 @@ body.chrome-hidden .page-view {
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  transition: transform 0.24s var(--ease-out), opacity 0.2s ease, background-color 0.28s ease;
+  touch-action: none;
+  transition: opacity 0.16s ease, background-color 0.28s ease;
 }
 
 [data-theme="dark"] .mushaf-card {
@@ -962,6 +979,7 @@ body.chrome-hidden .page-view {
   .mushaf-page-body {
     overflow-y: auto;
     justify-content: flex-start;
+    touch-action: pan-y;
   }
   .continuous-view {
     max-width: 90vw;

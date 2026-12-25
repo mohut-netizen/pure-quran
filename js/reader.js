@@ -85,7 +85,9 @@ export class QuranReader {
     this.swipeStartX = 0;
     this.swipeStartY = 0;
     this.swipeDeltaX = 0;
+    this.swipeDeltaY = 0;
     this.swipeLocked = null; // 'h' | 'v' | null
+    this.isTurningPage = false;
 
     this.selectedVerseKey = null;
     this.bindEvents();
@@ -102,8 +104,13 @@ export class QuranReader {
   applyModeClasses(mode) {
     document.body.classList.toggle('mode-scroll', mode === 'scroll');
     document.body.classList.toggle('mode-page', mode === 'page');
+    document.documentElement.style.overflow = mode === 'page' ? 'hidden' : '';
+    document.documentElement.style.overscrollBehavior = mode === 'page' ? 'none' : '';
     this.contView.classList.toggle('hidden', mode !== 'scroll');
     this.pageView.classList.toggle('hidden', mode !== 'page');
+    if (mode === 'page') {
+      window.scrollTo(0, 0);
+    }
 
     document.querySelectorAll('[data-mode-pick]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.modePick === mode);
@@ -187,10 +194,15 @@ export class QuranReader {
       this.turnPage(1);
     });
 
-    // Classic Page View touch swipe gestures
-    this.pageView.addEventListener('touchstart', (e) => this.handlePageTouchStart(e), { passive: true });
-    this.pageView.addEventListener('touchmove', (e) => this.handlePageTouchMove(e), { passive: true });
-    this.pageView.addEventListener('touchend', () => this.handlePageTouchEnd());
+    // Classic Page View swipe gestures (clean page turn, no manual card dragging).
+    // Uses Pointer Events so both mobile touch and desktop mouse/trackpad switch pages cleanly.
+    this.pageView.addEventListener('pointerdown', (e) => this.handlePagePointerDown(e));
+    this.pageView.addEventListener('pointermove', (e) => this.handlePagePointerMove(e));
+    this.pageView.addEventListener('pointerup', (e) => this.handlePagePointerUp(e));
+    this.pageView.addEventListener('pointercancel', () => this.resetPageSwipe());
+    this.pageView.addEventListener('touchmove', (e) => {
+      if (this.swipeLocked === 'h' && e.cancelable) e.preventDefault();
+    }, { passive: false });
 
     // Re-fit single-screen Classic Page View when viewport resizes or rotates
     this.fitTimer = null;
@@ -328,58 +340,71 @@ export class QuranReader {
     }
   }
 
-  handlePageTouchStart(e) {
-    if (getState().readingMode !== 'page' || e.touches.length !== 1) return;
+  handlePagePointerDown(e) {
+    if (getState().readingMode !== 'page' || !e.isPrimary) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest('button')) return;
     this.swipeActive = true;
+    this.swipePointerId = e.pointerId;
     this.swipeLocked = null;
-    this.swipeStartX = e.touches[0].clientX;
-    this.swipeStartY = e.touches[0].clientY;
+    this.swipeStartX = e.clientX;
+    this.swipeStartY = e.clientY;
     this.swipeDeltaX = 0;
-    this.mushafCard.style.transition = 'none';
+    this.swipeDeltaY = 0;
   }
 
-  handlePageTouchMove(e) {
-    if (!this.swipeActive || e.touches.length !== 1) return;
-    const dx = e.touches[0].clientX - this.swipeStartX;
-    const dy = e.touches[0].clientY - this.swipeStartY;
+  handlePagePointerMove(e) {
+    if (!this.swipeActive || e.pointerId !== this.swipePointerId) return;
+    const dx = e.clientX - this.swipeStartX;
+    const dy = e.clientY - this.swipeStartY;
+    this.swipeDeltaX = dx;
+    this.swipeDeltaY = dy;
 
-    if (!this.swipeLocked && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
-      this.swipeLocked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+    if (!this.swipeLocked && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+      this.swipeLocked = Math.abs(dx) > Math.abs(dy) * 1.1 ? 'h' : 'v';
     }
     if (this.swipeLocked === 'h') {
       this.cancelLongPress();
-      this.swipeDeltaX = dx;
-      const damp = dx * 0.42;
-      this.mushafCard.style.transform = `translateX(${damp}px)`;
     }
   }
 
-  handlePageTouchEnd() {
-    if (!this.swipeActive) return;
+  resetPageSwipe() {
     this.swipeActive = false;
-    this.mushafCard.style.transition = '';
-    this.mushafCard.style.transform = '';
-
-    if (this.swipeLocked === 'h' && Math.abs(this.swipeDeltaX) > 62) {
-      // RTL Mushaf page turn: swipe RIGHT -> next page; swipe LEFT -> previous page
-      const delta = this.swipeDeltaX > 0 ? 1 : -1;
-      this.turnPage(delta);
-    }
+    this.swipePointerId = null;
     this.swipeDeltaX = 0;
+    this.swipeDeltaY = 0;
     this.swipeLocked = null;
   }
 
+  handlePagePointerUp(e) {
+    if (!this.swipeActive || (e && e.pointerId !== this.swipePointerId)) return;
+    const dx = this.swipeDeltaX;
+    const dy = this.swipeDeltaY;
+    const locked = this.swipeLocked;
+    this.resetPageSwipe();
+
+    if (locked === 'h' && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      // RTL Mushaf page turn: swipe RIGHT -> next page; swipe LEFT -> previous page
+      const delta = dx > 0 ? 1 : -1;
+      this.turnPage(delta);
+    }
+  }
+
   async turnPage(delta) {
+    if (this.isTurningPage) return;
     const next = Math.max(1, Math.min(TOTAL_PAGES, this.currentPage + delta));
     if (next === this.currentPage) return;
 
-    // Gentle directional transition
-    this.mushafCard.style.opacity = '0.35';
-    this.mushafCard.style.transform = `translateX(${delta > 0 ? '26px' : '-26px'})`;
-
-    await this.renderSinglePage(next);
-    this.mushafCard.style.opacity = '1';
-    this.mushafCard.style.transform = 'translateX(0)';
+    this.isTurningPage = true;
+    try {
+      this.mushafCard.style.opacity = '0';
+      await new Promise((r) => setTimeout(r, 120));
+      await this.renderSinglePage(next);
+      this.mushafCard.style.opacity = '1';
+    } finally {
+      this.isTurningPage = false;
+      this.mushafCard.style.opacity = '1';
+    }
   }
 
   buildSurahBannerHtml(surahNum) {

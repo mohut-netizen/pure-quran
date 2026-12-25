@@ -3,7 +3,7 @@ import { getState, updateThemePrefs } from './store.js';
 const THEME_META_COLORS = {
   light: '#FBF8F1',
   sepia: '#F2E7D0',
-  dark: '#101413',
+  dark: '#1E2022',
 };
 
 let mediaQuery = null;

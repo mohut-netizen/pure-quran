@@ -69,27 +69,27 @@
   --backdrop: rgba(32, 23, 15, 0.42);
 }
 
-/* Dark Theme — Calm Midnight Obsidian */
+/* Dark Theme — Soft Tarteel-Style Charcoal Gray */
 [data-theme="dark"] {
-  --bg-page: #101413;
-  --bg-surface: #181E1C;
-  --bg-subtle: #202825;
-  --bg-chrome: rgba(16, 20, 19, 0.88);
-  --text-primary: #ECE7DA;
-  --text-arabic: #F4EFE3;
-  --text-secondary: #9CA59F;
-  --text-muted: #768079;
-  --accent: #4FA98B;
-  --accent-soft: rgba(79, 169, 139, 0.16);
-  --gold: #D3AF61;
-  --gold-soft: rgba(211, 175, 97, 0.16);
-  --gold-border: rgba(211, 175, 97, 0.42);
-  --border: #28322E;
-  --border-strong: #37443F;
-  --shadow-sheet: 0 -10px 44px rgba(0, 0, 0, 0.52);
-  --shadow-card: 0 12px 34px rgba(0, 0, 0, 0.36);
-  --press-highlight: rgba(79, 169, 139, 0.20);
-  --backdrop: rgba(0, 0, 0, 0.62);
+  --bg-page: #1E2022;
+  --bg-surface: #27292C;
+  --bg-subtle: #303337;
+  --bg-chrome: rgba(30, 32, 34, 0.90);
+  --text-primary: #E7E5DE;
+  --text-arabic: #EFECE4;
+  --text-secondary: #A4A8AE;
+  --text-muted: #7F848B;
+  --accent: #52B090;
+  --accent-soft: rgba(82, 176, 144, 0.16);
+  --gold: #D2AF64;
+  --gold-soft: rgba(210, 175, 100, 0.15);
+  --gold-border: rgba(210, 175, 100, 0.36);
+  --border: #36393E;
+  --border-strong: #464A50;
+  --shadow-sheet: 0 -10px 40px rgba(0, 0, 0, 0.40);
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.28);
+  --press-highlight: rgba(82, 176, 144, 0.22);
+  --backdrop: rgba(12, 13, 15, 0.56);
 }
 
 *, *::before, *::after {
@@ -1221,6 +1221,39 @@ body.chrome-hidden .page-view {
   margin-top: 4px;
 }
 
+/* Golden Quran Style Arabic Dictionary (QuranEnc Al-Siraj) */
+.ar-dict-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  direction: rtl;
+}
+
+.ar-dict-row {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: right;
+}
+
+.ar-dict-word {
+  font-family: var(--font-arabic);
+  font-size: calc(var(--quran-font-size) * 0.78);
+  line-height: 1.65;
+  color: var(--gold);
+}
+
+.ar-dict-meaning {
+  font-family: var(--font-arabic-prose);
+  font-size: calc(var(--study-font-size) * 1.24);
+  line-height: 1.85;
+  color: var(--text-primary);
+}
+
 .empty-state, .loading-state {
   text-align: center;
   padding: 32px 18px;
@@ -1808,9 +1841,9 @@ body.chrome-hidden .page-view {
 
 .swatch-light { background: #FBF8F1; }
 .swatch-sepia { background: #E9D8B8; }
-.swatch-dark { background: #141A18; }
-.swatch-system { background: linear-gradient(135deg, #FBF8F1 50%, #141A18 50%); }
-.swatch-auto { background: conic-gradient(from 0deg, #F4C465, #FBF8F1, #1F5E4B, #141A18, #F4C465); }
+.swatch-dark { background: #27292C; }
+.swatch-system { background: linear-gradient(135deg, #FBF8F1 50%, #27292C 50%); }
+.swatch-auto { background: conic-gradient(from 0deg, #F4C465, #FBF8F1, #1F5E4B, #27292C, #F4C465); }
 
 .override-banner {
   display: flex;

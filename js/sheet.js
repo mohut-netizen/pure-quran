@@ -1,6 +1,7 @@
 import { getSurahMeta, toArabicIndic } from './meta.js';
 import {
   escapeHtml,
+  fetchArabicDictionary,
   fetchAsbabAlNuzul,
   fetchTafsirVerse,
   fetchTranslations,
@@ -387,9 +388,10 @@ export class VerseSheet {
     // Reset panel scroll positions smoothly for the newly selected verse
     this.swipeTrack.querySelectorAll('.sheet-panel').forEach((p) => (p.scrollTop = 0));
 
-    // Hydrate all 4 modules in parallel so horizontal swiping feels instantaneous
+    // Hydrate all 5 modules in parallel so horizontal swiping feels instantaneous
     this.populateTranslation(s, a, token);
     this.populateWordByWord(s, a, token);
+    this.populateArabicDictionary(s, a, token);
     this.populateAsbab(s, a, token);
     this.populateTafsirStack(s, a, token);
   }
@@ -456,6 +458,57 @@ export class VerseSheet {
     } catch {
       if (token !== this.renderToken) return;
       inner.innerHTML = `<div class="empty-state">Word-by-word dictionary could not be reached. Please check your connection.</div>`;
+    }
+  }
+
+  async populateArabicDictionary(s, a, token) {
+    const inner = this.swipeTrack.querySelector('.sheet-panel[data-panel-id="arabic_dict"] .sheet-panel-inner');
+    if (!inner) return;
+    inner.innerHTML = this.loadingMarkup('Loading Arabic word meanings…');
+    try {
+      const entries = await fetchArabicDictionary(s, a);
+      if (token !== this.renderToken) return;
+      if (!entries.length) {
+        inner.innerHTML = `
+          <div class="study-card">
+            <div class="study-card-head">
+              <div>
+                <div class="study-card-title" dir="rtl">السراج في بيان غريب القرآن</div>
+                <div class="study-card-sub">Al-Siraj · QuranEnc</div>
+              </div>
+              <span class="lang-badge ar">AR</span>
+            </div>
+            <div class="empty-state" style="padding:18px 8px;">All words in verse ${s}:${a} are clear in meaning with no separate vocabulary note in Al-Siraj.</div>
+          </div>
+        `;
+        return;
+      }
+      inner.innerHTML = `
+        <article class="study-card">
+          <div class="study-card-head">
+            <div>
+              <div class="study-card-title" dir="rtl">معاني الكلمات — السراج في بيان غريب القرآن</div>
+              <div class="study-card-sub">Al-Siraj Word Meanings · QuranEnc</div>
+            </div>
+            <span class="lang-badge ar">AR</span>
+          </div>
+          <div class="ar-dict-list">
+            ${entries
+              .map(
+                (entry) => `
+                <div class="ar-dict-row">
+                  ${entry.word ? `<div class="ar-dict-word" lang="ar">${escapeHtml(entry.word)}</div>` : ''}
+                  <div class="ar-dict-meaning" lang="ar">${escapeHtml(entry.meaning)}</div>
+                </div>
+              `
+              )
+              .join('')}
+          </div>
+        </article>
+      `;
+    } catch {
+      if (token !== this.renderToken) return;
+      inner.innerHTML = `<div class="empty-state">Unable to load Arabic Dictionary from QuranEnc right now.</div>`;
     }
   }
 

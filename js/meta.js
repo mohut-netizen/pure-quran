@@ -25,6 +25,12 @@ export const REFERENCE_TABS = [
     "description": "Arabic vocabulary breakdown with transliteration & meaning"
   },
   {
+    "id": "arabic_dict",
+    "label": "Arabic Dictionary",
+    "shortLabel": "Dict (AR)",
+    "description": "Golden Quran style word-by-word Arabic meanings (Al-Siraj · QuranEnc)"
+  },
+  {
     "id": "asbab",
     "label": "Cause of Revelation",
     "shortLabel": "Asbab",

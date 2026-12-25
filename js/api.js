@@ -3,12 +3,15 @@ import { SEED_PAGES, getSurahMeta } from './meta.js';
 const ALQURAN_BASE = 'https://api.alquran.cloud/v1';
 const QURAN_COM_BASE = 'https://api.quran.com/api/v4';
 const TAFSIR_CDN_BASE = 'https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir';
+const QURANENC_BASE = 'https://quranenc.com/api/v1';
 
 const pageCache = new Map();       // pageNum -> ayahs[]
 const pageInflight = new Map();    // pageNum -> Promise<ayahs[]>
 const verseCache = new Map();      // "s:a" -> ayah obj
 const transCache = new Map();      // "s:a" -> TranslationItem[]
 const wbwCache = new Map();        // "s:a" -> WordItem[]
+const arDictSurahCache = new Map(); // surah -> Map<ayahNum, Array<{word, meaning}>>
+const arDictInflight = new Map();   // surah -> Promise<Map>
 const tafsirSurahCache = new Map(); // "${slug}:${surah}" -> Map<ayahNum, string>
 const tafsirInflight = new Map();  // "${slug}:${surah}" -> Promise<Map>
 
@@ -191,6 +194,62 @@ export async function fetchTafsirVerse(slug, surah, ayah) {
 
 export async function fetchAsbabAlNuzul(surah, ayah) {
   return fetchTafsirVerse('en-asbab-al-nuzul-by-al-wahidi', surah, ayah);
+}
+
+function parseArabicDictLines(raw) {
+  if (!raw || typeof raw !== 'string') return [];
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const entries = [];
+  for (const line of lines) {
+    const idx = line.indexOf(':');
+    if (idx > 0) {
+      const word = line.slice(0, idx).trim();
+      const meaning = line.slice(idx + 1).trim();
+      if (word && meaning) {
+        entries.push({ word, meaning });
+        continue;
+      }
+    }
+    entries.push({ word: '', meaning: line });
+  }
+  return entries;
+}
+
+/**
+ * Fetches Golden Quran-style Arabic word meanings (Al-Siraj via QuranEnc) per Surah.
+ */
+export async function fetchArabicDictionary(surah, ayah) {
+  const s = Number(surah);
+  if (!arDictSurahCache.has(s)) {
+    if (!arDictInflight.has(s)) {
+      const promise = (async () => {
+        const res = await fetch(`${QURANENC_BASE}/translation/sura/arabic_seraj/${s}`);
+        if (!res.ok) throw new Error(`QuranEnc arabic_seraj fetch failed (${res.status})`);
+        const json = await res.json();
+        const map = new Map();
+        const rows = Array.isArray(json?.result) ? json.result : [];
+        for (const row of rows) {
+          const ayahNum = Number(row.aya);
+          const entries = parseArabicDictLines(row.translation);
+          if (ayahNum && entries.length) {
+            map.set(ayahNum, entries);
+          }
+        }
+        arDictSurahCache.set(s, map);
+        return map;
+      })().finally(() => {
+        arDictInflight.delete(s);
+      });
+      arDictInflight.set(s, promise);
+    }
+    await arDictInflight.get(s);
+  }
+  const map = arDictSurahCache.get(s);
+  return map?.get(Number(ayah)) || [];
 }
 
 /**

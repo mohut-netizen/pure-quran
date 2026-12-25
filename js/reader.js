@@ -3,6 +3,32 @@ import { fetchPage, fetchV4Layout, fetchPageWords, stripLeadingBismillah, normal
 import { getState, setLastPosition, setReadingMode } from './store.js';
 import { toggleLightDarkOverride } from './theme.js';
 
+// Clean minimal Golden Quran-style Surah header end-cap (left side; right mirrors via scaleX(-1))
+const SURAH_CAP_SVG = `<svg viewBox="0 0 112 72" preserveAspectRatio="none" class="surah-cap-svg" aria-hidden="true">
+  <!-- Outer soft-tinted margin band matching reference design -->
+  <path d="M0 0 H112 V5.5 H96 C88 5.5 85 11.5 79 14.5 C78 19.5 73 22 68 23.5 C64 29 59 33 54 36 C59 39 64 43 68 48.5 C73 50 78 52.5 79 57.5 C85 60.5 88 66.5 96 66.5 H112 V72 H0 Z" fill="var(--gold-soft)"/>
+  <!-- Outer left pointed dome arch (hollow center matching reference) -->
+  <path d="M2 36 C11 22 25 18 36 22 C43 24.5 47 30 47 36 C47 42 43 47.5 36 50 C25 54 11 50 2 36 Z" fill="var(--bg-page)" stroke="var(--gold)" stroke-width="1.35" stroke-linejoin="round"/>
+  <!-- Tiny trefoil finial inside outer arch tip -->
+  <path d="M10 36 C13 33.2 16 33 17.5 36 C16 39 13 38.8 10 36 Z" fill="none" stroke="var(--gold)" stroke-width="1"/>
+  <circle cx="14.5" cy="36" r="1.2" fill="var(--gold)"/>
+  <!-- Concentric bullseye medallion -->
+  <circle cx="48" cy="36" r="8.2" fill="var(--bg-page)" stroke="var(--gold)" stroke-width="1.25"/>
+  <circle cx="48" cy="36" r="4.6" fill="var(--gold-soft)" stroke="var(--gold)" stroke-width="0.95"/>
+  <circle cx="48" cy="36" r="1.8" fill="var(--gold)"/>
+  <!-- Delicate curled scroll tendrils beside medallion -->
+  <g fill="none" stroke="var(--gold)" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M56 32 C61 25 68 23 70 28 C71 31 68 33 65 31"/>
+    <path d="M56 40 C61 47 68 49 70 44 C71 41 68 39 65 41"/>
+    <path d="M62 23 C65 18 72 16 74 20 C75 22 73 24 70 23"/>
+    <path d="M62 49 C65 54 72 56 74 52 C75 50 73 48 70 49"/>
+    <path d="M40 16 C35 12 31 12 28 16"/>
+    <path d="M40 56 C35 60 31 60 28 56"/>
+  </g>
+  <!-- Crisp scalloped inner bracket opening smoothly into clean center frame -->
+  <path d="M112 5.5 H96 C88 5.5 85 11.5 79 14.5 C78 19.5 73 22 68 23.5 C64 29 59 33 54 36 C59 39 64 43 68 48.5 C73 50 78 52.5 79 57.5 C85 60.5 88 66.5 96 66.5 H112" fill="none" stroke="var(--gold)" stroke-width="1.35" stroke-linejoin="round"/>
+</svg>`;
+
 export class QuranReader {
   constructor({ onOpenVerse, onToast, onHudUpdate }) {
     this.onOpenVerse = onOpenVerse;
@@ -317,13 +343,17 @@ export class QuranReader {
   buildSurahBannerHtml(surahNum) {
     const meta = getSurahMeta(surahNum);
     const padId = String(surahNum).padStart(3, '0');
+    const fallbackCalligraphy = `<div class="surah-banner-calligraphy" dir="rtl" lang="ar"${surahNum >= 2 ? ' style="display:none"' : ''}><span class="sn-glyph">surah</span><span class="sn-glyph">${padId}</span></div>`;
+    const titleHtml = surahNum >= 2
+      ? `<img class="surah-qul-svg" src="https://static-cdn.tarteel.ai/qul/fonts/svg/header-surah-svg/surah-${padId}.svg" alt="Surah ${escapeHtml(meta.en)}" decoding="async" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" />${fallbackCalligraphy}`
+      : fallbackCalligraphy;
     return `
       <div class="surah-banner" role="heading" aria-level="2" aria-label="Surah ${escapeHtml(meta.en)}">
-        <span class="qul-header-frame" aria-hidden="true">header</span>
-        <span class="qul-header-title" dir="rtl" lang="ar">
-          <span class="sn-v4">surah-icon</span>
-          <span class="sn-v4">surah${padId}</span>
-        </span>
+        <div class="surah-cap left" aria-hidden="true">${SURAH_CAP_SVG}</div>
+        <div class="surah-banner-center">
+          ${titleHtml}
+        </div>
+        <div class="surah-cap right" aria-hidden="true">${SURAH_CAP_SVG}</div>
       </div>
     `;
   }

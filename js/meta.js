@@ -149,7 +149,8 @@ export function toArabicIndic(n) {
 export function renderAyahOrb(n) {
   const arabic = toArabicIndic(n);
   const multi = String(n).length >= 3 ? ' is-multi-digit' : '';
-  return `<span class="ayah-orb${multi}" aria-hidden="true"><svg viewBox="0 0 32 32" class="ayah-orb-svg" fill="none"><circle class="orb-fill" cx="16" cy="16" r="11.5" fill="var(--gold-soft)" stroke="currentColor" stroke-width="1.35"/><circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="0.9" stroke-dasharray="2.2 2.2" opacity="0.85"/><path d="M16 1.2 L17.6 3.6 L16 4.4 L14.4 3.6 Z M16 30.8 L17.6 28.4 L16 27.6 L14.4 28.4 Z M1.2 16 L3.6 14.4 L4.4 16 L3.6 17.6 Z M30.8 16 L28.4 14.4 L27.6 16 L28.4 17.6 Z" fill="currentColor"/></svg><span class="ayah-orb-num">${arabic}</span></span>`;
+  // Scalloped Madinah Mushaf rosette with pointed top & bottom finials
+  return `<span class="ayah-orb${multi}" aria-hidden="true"><svg viewBox="0 0 32 38" class="ayah-orb-svg" fill="none"><path class="orb-fill" d="M16 1.5 C17.6 3.8 19.6 5.2 21.8 5.6 C24 6 25.4 7.8 25.4 10.2 C25.4 12.2 26.8 13.8 28.4 15.2 C29.8 16.5 30.2 17.8 30.2 19 C30.2 20.2 29.8 21.5 28.4 22.8 C26.8 24.2 25.4 25.8 25.4 27.8 C25.4 30.2 24 32 21.8 32.4 C19.6 32.8 17.6 34.2 16 36.5 C14.4 34.2 12.4 32.8 10.2 32.4 C8 32 6.6 30.2 6.6 27.8 C6.6 25.8 5.2 24.2 3.6 22.8 C2.2 21.5 1.8 20.2 1.8 19 C1.8 17.8 2.2 16.5 3.6 15.2 C5.2 13.8 6.6 12.2 6.6 10.2 C6.6 7.8 8 6 10.2 5.6 C12.4 5.2 14.4 3.8 16 1.5 Z" fill="var(--gold-soft)" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><ellipse cx="16" cy="19" rx="10.4" ry="11.2" stroke="currentColor" stroke-width="0.95"/><ellipse cx="16" cy="19" rx="12.1" ry="13.0" stroke="currentColor" stroke-width="0.6" stroke-dasharray="1.8 1.9" opacity="0.8"/><circle cx="16" cy="4.8" r="1.2" fill="currentColor"/><circle cx="16" cy="33.2" r="1.2" fill="currentColor"/></svg><span class="ayah-orb-num">${arabic}</span></span>`;
 }
 
 export function formatHizb(hizbQuarter) {

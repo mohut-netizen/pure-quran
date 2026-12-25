@@ -11,6 +11,22 @@
 }
 
 @font-face {
+  font-family: 'QuranCommon';
+  src: url('../fonts/quran-common.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'SurahNameV4';
+  src: url('../fonts/surah-name-v4.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
   font-family: 'SurahNames';
   src: url('../fonts/sura_names.woff2') format('woff2');
   font-weight: normal;
@@ -468,129 +484,73 @@ body.mode-page .icon-mode-page { display: none; }
   white-space: nowrap;
 }
 
-/* Traditional Madani Mushaf Surah Header Banner (Arabesque Wings + Seamless Ogee Frame) */
+/* Tarteel QUL Official Madinah Mushaf Surah Header (quran-common "header" + surah-name-v4) */
 .surah-banner {
-  margin: 26px 0 18px;
-  min-height: 70px;
-  border-radius: 4px;
-  border: 1.5px solid var(--gold-border);
-  background: var(--bg-surface);
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: stretch;
-  overflow: hidden;
-  user-select: none;
   position: relative;
-}
-
-[data-theme="dark"] .surah-banner {
-  background: var(--bg-page);
-}
-
-.surah-wing {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   justify-content: center;
-  width: 148px;
-  overflow: hidden;
-}
-
-.surah-wing.right .surah-wing-svg {
-  transform: scaleX(-1);
-}
-
-.surah-wing-svg {
+  margin: 24px auto 12px;
   width: 100%;
-  height: 100%;
-  display: block;
+  overflow: visible;
+  user-select: none;
+  line-height: 1;
 }
 
-.surah-banner-center {
-  position: relative;
-  padding: 10px 6px 9px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  /* Seamless double horizontal rule connecting left & right arabesque wings (aligned with y=0.8/5.5 in 84-unit viewBox) */
-  background-image:
-    linear-gradient(var(--gold), var(--gold)),
-    linear-gradient(var(--gold), var(--gold)),
-    linear-gradient(var(--gold), var(--gold)),
-    linear-gradient(var(--gold), var(--gold));
-  background-repeat: no-repeat;
-  background-size: 100% 1.15px, 100% 0.65px, 100% 1.15px, 100% 0.65px;
-  background-position: top 0 left 0, top 6.2% left 0, bottom 0 left 0, bottom 6.2% left 0;
-}
-
-.surah-qul-svg {
-  height: calc(var(--quran-font-size) * 1.42);
-  width: auto;
-  max-width: 100%;
-  display: block;
-  object-fit: contain;
-  margin: 0 auto;
-  filter: brightness(0) invert(0.08);
-  transition: filter 0.28s ease;
-}
-
-[data-theme="sepia"] .surah-qul-svg {
-  filter: brightness(0) invert(0.11) sepia(0.35) hue-rotate(355deg);
-}
-
-[data-theme="dark"] .surah-qul-svg {
-  filter: brightness(0) invert(0.93) sepia(0.08);
-}
-
-.mushaf-page-body .surah-qul-svg {
-  height: calc(var(--mushaf-page-font-size) * 1.38);
-}
-
-.surah-banner-calligraphy {
-  font-family: 'SurahNames', var(--font-arabic);
-  font-size: calc(var(--quran-font-size) * 1.12);
-  line-height: 1.18;
+.qul-header-frame {
+  font-family: 'QuranCommon';
+  font-size: clamp(46px, 12.2vw, 76px);
+  line-height: 1;
   color: var(--text-arabic);
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.12em;
-  direction: rtl;
+  display: block;
+  text-align: center;
+  white-space: nowrap;
   font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
+  /* Trim vertical font em-box padding around the banner glyph */
+  margin: -0.34em 0;
+  opacity: 0.92;
 }
 
-.surah-banner-calligraphy .sn-glyph {
+[data-theme="dark"] .qul-header-frame {
+  color: var(--text-arabic);
+  opacity: 0.88;
+}
+
+.qul-header-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  direction: rtl;
+  gap: 0.12em;
+  pointer-events: none;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--text-arabic);
+}
+
+.sn-v4 {
+  font-family: 'SurahNameV4', 'SurahNames', var(--font-arabic);
+  font-size: clamp(24px, 6.2vw, 40px);
+  line-height: 1;
+  font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
   direction: ltr;
   unicode-bidi: isolate;
-  display: inline-block;
 }
 
-.surah-banner-meta {
-  font-family: var(--font-ui);
-  font-size: 10.5px;
-  line-height: 1.25;
-  font-weight: 500;
-  color: var(--text-muted);
-  margin-top: 2px;
-  letter-spacing: 0.02em;
+.mushaf-page-body .surah-banner {
+  flex-shrink: 0;
+  margin: 0.12em auto 0.12em;
 }
 
-@media (max-width: 520px) {
-  .surah-banner {
-    min-height: 58px;
-  }
-  .surah-wing {
-    width: 96px;
-  }
+.mushaf-page-body .qul-header-frame {
+  font-size: calc(var(--mushaf-page-font-size) * 2.56);
+  margin: -0.34em 0;
 }
 
-@media (max-width: 390px) {
-  .surah-wing {
-    width: 72px;
-  }
+.mushaf-page-body .sn-v4 {
+  font-size: calc(var(--mushaf-page-font-size) * 1.38);
 }
 
 .bismillah-line {
@@ -653,16 +613,16 @@ body.mode-page .icon-mode-page { display: none; }
   100% { background: transparent; }
 }
 
-/* Madani Mushaf Ayah Orb Marker */
+/* Authentic Madinah Mushaf Scalloped Rosette Ayah Orb */
 .ayah-orb {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  width: 1.06em;
-  height: 1.06em;
-  margin: 0 0.18em;
-  vertical-align: -0.14em;
+  width: 0.94em;
+  height: 1.14em;
+  margin: 0 0.16em;
+  vertical-align: -0.18em;
   color: var(--gold);
   user-select: none;
 }
@@ -679,10 +639,11 @@ body.mode-page .icon-mode-page { display: none; }
   position: relative;
   z-index: 1;
   font-family: var(--font-arabic-prose);
-  font-size: 0.42em;
+  font-size: 0.44em;
   font-weight: 700;
   line-height: 1;
   color: var(--text-primary);
+  padding-top: 0.06em;
   letter-spacing: -0.02em;
 }
 
@@ -866,12 +827,12 @@ body.chrome-hidden .page-view {
 
 .mushaf-word .ayah-orb {
   margin: 0;
-  vertical-align: -0.18em;
+  vertical-align: -0.22em;
 }
 
 .mushaf-page-body .mushaf-line-ayah .ayah-orb {
-  width: 1.02em;
-  height: 1.02em;
+  width: 0.92em;
+  height: 1.10em;
 }
 
 .mushaf-page-body .scroll-page-flow {

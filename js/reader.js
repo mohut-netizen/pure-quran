@@ -3,51 +3,6 @@ import { fetchPage, fetchV4Layout, fetchPageWords, stripLeadingBismillah, normal
 import { getState, setLastPosition, setReadingMode } from './store.js';
 import { toggleLightDarkOverride } from './theme.js';
 
-// Traditional Madani Mushaf arabesque wing (left side; right side mirrors via scaleX(-1))
-const SURAH_WING_SVG = `<svg viewBox="0 0 180 84" preserveAspectRatio="none" class="surah-wing-svg" aria-hidden="true">
-  <!-- Shaded ornamental field clipped cleanly behind the ogee bracket -->
-  <path d="M0 0 H148 C134 0 128 16 116 26 C126 32 134 38 144 42 C134 46 126 52 116 58 C128 68 134 84 148 84 H0 Z" fill="var(--gold-soft)"/>
-  <!-- Flowing ogee inner border curving cleanly into the center frame -->
-  <path d="M180 0.8 H148 C132 0.8 126 17 114 27 C124 33 132 39 144 42 C132 45 124 51 114 57 C126 67 132 83.2 148 83.2 H180" fill="none" stroke="var(--gold)" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M180 5.5 H150 C138 5.5 132 19 122 28 C130 33 137 38 148 42 C137 46 130 51 122 56 C132 65 138 78.5 150 78.5 H180" fill="none" stroke="var(--gold)" stroke-width="0.75" opacity="0.65"/>
-  <!-- Symmetrical arabesque vine scrolls -->
-  <g fill="none" stroke="var(--gold)" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M4 10 C22 10 34 22 46 30 C32 30 22 22 14 26 C8 29 8 38 16 42"/>
-    <path d="M4 74 C22 74 34 62 46 54 C32 54 22 62 14 58 C8 55 8 46 16 42"/>
-    <path d="M18 6 C36 6 44 16 54 22 C60 12 72 8 82 12 C90 16 94 26 98 30 C106 20 116 14 128 10"/>
-    <path d="M18 78 C36 78 44 68 54 62 C60 72 72 76 82 72 C90 68 94 58 98 54 C106 64 116 70 128 74"/>
-    <path d="M36 42 C36 22 52 12 70 12 C88 12 104 22 104 42 C104 62 88 72 70 72 C52 72 36 62 36 42 Z" opacity="0.55" stroke-width="0.85"/>
-    <path d="M104 42 C110 34 118 32 126 36 C120 40 120 44 126 48 C118 52 110 50 104 42 Z" fill="var(--bg-page)" stroke-width="1"/>
-  </g>
-  <!-- Subtle emerald-accented side buds -->
-  <path d="M22 42 C25 36 31 36 34 42 C31 48 25 48 22 42 Z" fill="var(--accent-soft)" stroke="var(--gold)" stroke-width="0.9"/>
-  <path d="M111 42 C114 38 119 38 122 42 C119 46 114 46 111 42 Z" fill="var(--accent)" fill-opacity="0.72" stroke="var(--gold)" stroke-width="0.7"/>
-  <!-- Corner trefoil accents -->
-  <path d="M38 14 C42 10 47 10 49 16 C44 18 40 17 38 14 Z" fill="var(--gold)" fill-opacity="0.45"/>
-  <path d="M38 70 C42 74 47 74 49 68 C44 66 40 67 38 70 Z" fill="var(--gold)" fill-opacity="0.45"/>
-  <path d="M96 14 C100 10 105 10 107 16 C102 18 98 17 96 14 Z" fill="var(--gold)" fill-opacity="0.45"/>
-  <path d="M96 70 C100 74 105 74 107 68 C102 66 98 67 96 70 Z" fill="var(--gold)" fill-opacity="0.45"/>
-  <!-- Central 8-petal Madani lotus rosette -->
-  <g transform="translate(70, 42)">
-    <g fill="var(--accent-soft)" stroke="var(--gold)" stroke-width="1.05">
-      <ellipse rx="5.5" ry="20" transform="rotate(0)"/>
-      <ellipse rx="5.5" ry="20" transform="rotate(45)"/>
-      <ellipse rx="5.5" ry="20" transform="rotate(90)"/>
-      <ellipse rx="5.5" ry="20" transform="rotate(135)"/>
-    </g>
-    <g fill="var(--gold)" fill-opacity="0.32" stroke="var(--gold)" stroke-width="0.8">
-      <ellipse rx="3.4" ry="13.5" transform="rotate(22.5)"/>
-      <ellipse rx="3.4" ry="13.5" transform="rotate(67.5)"/>
-      <ellipse rx="3.4" ry="13.5" transform="rotate(112.5)"/>
-      <ellipse rx="3.4" ry="13.5" transform="rotate(157.5)"/>
-    </g>
-    <circle r="5.2" fill="var(--bg-page)" stroke="var(--gold)" stroke-width="1.2"/>
-    <circle r="2.4" fill="var(--accent)"/>
-  </g>
-  <!-- Ogee tip finial dot -->
-  <circle cx="144" cy="42" r="3" fill="var(--gold)" fill-opacity="0.85"/>
-</svg>`;
-
 export class QuranReader {
   constructor({ onOpenVerse, onToast, onHudUpdate }) {
     this.onOpenVerse = onOpenVerse;
@@ -362,18 +317,13 @@ export class QuranReader {
   buildSurahBannerHtml(surahNum) {
     const meta = getSurahMeta(surahNum);
     const padId = String(surahNum).padStart(3, '0');
-    const fallbackCalligraphy = `<div class="surah-banner-calligraphy" dir="rtl" lang="ar"${surahNum >= 2 ? ' style="display:none"' : ''}><span class="sn-glyph">surah</span><span class="sn-glyph">${padId}</span></div>`;
-    const titleHtml = surahNum >= 2
-      ? `<img class="surah-qul-svg" src="https://static-cdn.tarteel.ai/qul/fonts/svg/header-surah-svg/surah-${padId}.svg" alt="Surah ${escapeHtml(meta.en)}" loading="lazy" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" />${fallbackCalligraphy}`
-      : fallbackCalligraphy;
     return `
       <div class="surah-banner" role="heading" aria-level="2" aria-label="Surah ${escapeHtml(meta.en)}">
-        <div class="surah-wing left" aria-hidden="true">${SURAH_WING_SVG}</div>
-        <div class="surah-banner-center">
-          ${titleHtml}
-          <div class="surah-banner-meta">${escapeHtml(meta.en)} · ${meta.type} · ${meta.v} Verses</div>
-        </div>
-        <div class="surah-wing right" aria-hidden="true">${SURAH_WING_SVG}</div>
+        <span class="qul-header-frame" aria-hidden="true">header</span>
+        <span class="qul-header-title" dir="rtl" lang="ar">
+          <span class="sn-v4">surah-icon</span>
+          <span class="sn-v4">surah${padId}</span>
+        </span>
       </div>
     `;
   }

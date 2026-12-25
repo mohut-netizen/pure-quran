@@ -3,7 +3,13 @@ import { fetchPage, stripLeadingBismillah, normalizeForKfgqpc, CANONICAL_BISMILL
 import { getState, setLastPosition, setReadingMode } from './store.js';
 import { toggleLightDarkOverride } from './theme.js';
 
-const BOOKMARK_RIBBON_SVG = `<span class="ayah-bm-ribbon" aria-label="Bookmarked"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3a2 2 0 0 0-2 2v16l8-4 8 4V5a2 2 0 0 0-2-2H6z"/></svg></span>`;
+const SURAH_CARTOUCHE_SVG = `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+  <circle cx="24" cy="24" r="11"/>
+  <circle cx="24" cy="24" r="6.5" stroke-opacity="0.75"/>
+  <circle cx="24" cy="24" r="2.2" fill="currentColor" stroke="none"/>
+  <path d="M24 5 L27.2 11.2 L24 13 L20.8 11.2 Z M24 43 L27.2 36.8 L24 35 L20.8 36.8 Z M5 24 L11.2 20.8 L13 24 L11.2 27.2 Z M43 24 L36.8 20.8 L35 24 L36.8 27.2 Z" fill="currentColor" fill-opacity="0.18"/>
+  <circle cx="24" cy="24" r="17" stroke-opacity="0.45" stroke-dasharray="2.4 2.4"/>
+</svg>`;
 
 export class QuranReader {
   constructor({ onOpenVerse, onToast, onHudUpdate }) {
@@ -325,10 +331,15 @@ export class QuranReader {
           openFlow = false;
         }
         const meta = getSurahMeta(s.number);
+        const padId = String(s.number).padStart(3, '0');
         html += `
-          <div class="surah-banner">
-            <h2 class="surah-banner-ar" dir="rtl" lang="ar">${escapeHtml(s.name)}</h2>
-            <div class="surah-banner-meta">${escapeHtml(meta.en)} · ${escapeHtml(meta.tr)} · ${meta.type} · ${meta.v} Verses</div>
+          <div class="surah-banner" role="heading" aria-level="2" aria-label="Surah ${escapeHtml(meta.en)}">
+            <div class="surah-banner-ornament left" aria-hidden="true">${SURAH_CARTOUCHE_SVG}</div>
+            <div class="surah-banner-center">
+              <div class="surah-banner-calligraphy" dir="rtl" lang="ar"><span class="sn-glyph">surah</span><span class="sn-glyph">${padId}</span></div>
+              <div class="surah-banner-meta">${escapeHtml(meta.en)} · ${meta.type} · ${meta.v} Verses</div>
+            </div>
+            <div class="surah-banner-ornament right" aria-hidden="true">${SURAH_CARTOUCHE_SVG}</div>
           </div>
         `;
         if (s.number !== 1 && s.number !== 9) {
@@ -348,7 +359,7 @@ export class QuranReader {
       if (isBm) classes.push('is-bookmarked');
       if (isSel) classes.push('is-selected');
 
-      html += `<span class="${classes.join(' ')}" tabindex="0" role="button" aria-label="Surah ${escapeHtml(s.englishName)} verse ${a.numberInSurah}" data-surah="${s.number}" data-ayah="${a.numberInSurah}" data-page="${pageNum}" data-juz="${a.juz}">${escapeHtml(displayTxt)}${renderAyahOrb(a.numberInSurah)}${isBm ? BOOKMARK_RIBBON_SVG : ''}</span> `;
+      html += `<span class="${classes.join(' ')}" tabindex="0" role="button" aria-label="Surah ${escapeHtml(s.englishName)} verse ${a.numberInSurah}" data-surah="${s.number}" data-ayah="${a.numberInSurah}" data-page="${pageNum}" data-juz="${a.juz}">${escapeHtml(displayTxt)}${renderAyahOrb(a.numberInSurah)}</span> `;
     }
 
     if (openFlow) {
@@ -626,15 +637,11 @@ export class QuranReader {
     const bm = getState().bookmark;
     document.querySelectorAll('.ayah-span.is-bookmarked').forEach((el) => {
       el.classList.remove('is-bookmarked');
-      el.querySelectorAll('.ayah-bm-ribbon').forEach((r) => r.remove());
     });
     document
       .querySelectorAll(`.ayah-span[data-surah="${bm.surah}"][data-ayah="${bm.ayah}"]`)
       .forEach((el) => {
         el.classList.add('is-bookmarked');
-        if (!el.querySelector('.ayah-bm-ribbon')) {
-          el.insertAdjacentHTML('beforeend', BOOKMARK_RIBBON_SVG);
-        }
       });
   }
 

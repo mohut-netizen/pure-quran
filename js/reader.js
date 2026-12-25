@@ -165,6 +165,19 @@ export class QuranReader {
     this.pageView.addEventListener('touchstart', (e) => this.handlePageTouchStart(e), { passive: true });
     this.pageView.addEventListener('touchmove', (e) => this.handlePageTouchMove(e), { passive: true });
     this.pageView.addEventListener('touchend', () => this.handlePageTouchEnd());
+
+    // Re-fit single-screen Classic Page View when viewport resizes or rotates
+    this.fitTimer = null;
+    window.addEventListener('resize', () => {
+      if (getState().readingMode !== 'page') return;
+      clearTimeout(this.fitTimer);
+      this.fitTimer = setTimeout(() => this.fitMushafPage(), 60);
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (getState().readingMode === 'page') this.fitMushafPage();
+      });
+    }
   }
 
   handlePointerDown(e) {
@@ -237,6 +250,9 @@ export class QuranReader {
       this.singleTapTimer = setTimeout(() => {
         document.body.classList.toggle('chrome-hidden');
         this.singleTapTimer = null;
+        if (getState().readingMode === 'page') {
+          setTimeout(() => this.fitMushafPage(), 280);
+        }
       }, 240);
     }
   }
@@ -469,6 +485,56 @@ export class QuranReader {
     }
   }
 
+  /**
+   * Auto-fits Classic Page View so the ENTIRE Mushaf page fits on 1 exact screen
+   * without clipping or scrolling (ignoring the Continuous Scroll font size slider).
+   */
+  fitMushafPage() {
+    if (getState().readingMode !== 'page') return;
+    const body = this.pageBody;
+    if (!body) return;
+
+    const availH = body.clientHeight;
+    const availW = body.clientWidth;
+    if (availH < 80 || availW < 100) return;
+
+    // On ultra-short landscape phones (< 460px tall), prioritize readable minimum size
+    const isShortLandscape = window.innerWidth > window.innerHeight && window.innerHeight < 500;
+    if (isShortLandscape) {
+      const landSize = Math.max(18, Math.min(26, availW / 24));
+      body.style.setProperty('--mushaf-page-font-size', `${landSize.toFixed(2)}px`);
+      return;
+    }
+
+    const minSize = 11;
+    // Balanced max so short pages like Al-Fatihah don't appear overly zoomed in
+    const maxSize = Math.min(30, Math.max(18, availW / 15.2));
+
+    let low = minSize;
+    let high = maxSize;
+    let best = minSize;
+
+    // Measure with flex-start so overflow is never clipped at the top edge
+    body.style.justifyContent = 'flex-start';
+    for (let i = 0; i < 11; i++) {
+      const mid = (low + high) / 2;
+      body.style.setProperty('--mushaf-page-font-size', `${mid.toFixed(2)}px`);
+      const fitsH = body.scrollHeight <= availH + 1;
+      const fitsW = body.scrollWidth <= availW + 1;
+      if (fitsH && fitsW) {
+        best = mid;
+        low = mid;
+      } else {
+        high = mid;
+      }
+    }
+
+    // Small breathing margin so lower diacritics never clip on the bottom border
+    const finalSize = Math.max(minSize, best - 0.35);
+    body.style.setProperty('--mushaf-page-font-size', `${finalSize.toFixed(2)}px`);
+    body.style.justifyContent = '';
+  }
+
   async renderSinglePage(targetPage, { highlightVerse = null } = {}) {
     const p = Math.max(1, Math.min(TOTAL_PAGES, Number(targetPage)));
     try {
@@ -481,6 +547,9 @@ export class QuranReader {
       this.pageFootNum.textContent = String(p);
       this.pageBody.innerHTML = this.buildPageInnerHtml(ayahs, p, { isPageMode: true });
       this.pageBody.scrollTop = 0;
+
+      // Fit entire page cleanly on 1 exact screen
+      requestAnimationFrame(() => this.fitMushafPage());
 
       this.currentPage = p;
       const target = (highlightVerse && ayahs.find((a) => a.surah.number === highlightVerse.surah && a.numberInSurah === highlightVerse.ayah)) || first;

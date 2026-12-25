@@ -361,16 +361,7 @@ export class QuranReader {
 
   buildPageInnerHtml(ayahs, pageNum, { isPageMode = false } = {}) {
     const bm = getState().bookmark;
-    const showBreakMeta = getState().showBreakMeta;
     let html = '';
-
-    if (!isPageMode) {
-      const first = ayahs[0];
-      const breakLabel = showBreakMeta && first
-        ? `Page ${pageNum} · Juz ${first.juz} · ${formatHizb(first.hizbQuarter)}`
-        : `Page ${pageNum}`;
-      html += `<div class="page-break-divider" data-break-page="${pageNum}" data-break-juz="${first?.juz || ''}" data-break-hizb="${first?.hizbQuarter || ''}"><span class="page-break-pill">${escapeHtml(breakLabel)}</span></div>`;
-    }
 
     let openFlow = false;
     for (let i = 0; i < ayahs.length; i++) {
@@ -417,6 +408,10 @@ export class QuranReader {
 
     if (openFlow) {
       html += `</div>`;
+    }
+
+    if (!isPageMode) {
+      html += `<div class="page-break-divider" data-break-page="${pageNum}"><span class="page-break-pill" aria-label="Page ${pageNum}">${pageNum}</span></div>`;
     }
     return html;
   }
@@ -752,18 +747,10 @@ export class QuranReader {
   }
 
   refreshBreakLabels() {
-    const showMeta = getState().showBreakMeta;
     this.contPages.querySelectorAll('.page-break-divider').forEach((div) => {
       const p = Number(div.dataset.breakPage);
       const pill = div.querySelector('.page-break-pill');
-      if (!pill) return;
-      if (!showMeta) {
-        pill.textContent = `Page ${p}`;
-      } else {
-        const juz = div.dataset.breakJuz || '';
-        const hizb = formatHizb(Number(div.dataset.breakHizb || 0));
-        pill.textContent = juz ? `Page ${p} · Juz ${juz}${hizb ? ' · ' + hizb : ''}` : `Page ${p}`;
-      }
+      if (pill) pill.textContent = String(p);
     });
   }
 }

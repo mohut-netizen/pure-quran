@@ -200,10 +200,6 @@ export class ModalsController {
     });
 
     // Display toggles
-    document.getElementById('toggle-break-meta').addEventListener('change', (e) => {
-      setDisplayPrefs({ showBreakMeta: e.target.checked });
-      this.onSettingsChange('displayPrefs');
-    });
     document.getElementById('toggle-tafsir-pills').addEventListener('change', (e) => {
       setDisplayPrefs({ showTafsirPills: e.target.checked });
       this.onSettingsChange('displayPrefs');
@@ -303,7 +299,6 @@ export class ModalsController {
     document.querySelectorAll('[data-setting-mode]').forEach((b) => {
       b.classList.toggle('active', b.dataset.settingMode === state.readingMode);
     });
-    document.getElementById('toggle-break-meta').checked = state.showBreakMeta;
     document.getElementById('toggle-tafsir-pills').checked = state.showTafsirPills;
 
     document.getElementById('slider-quran-size').value = String(state.quranFontSize);

@@ -2101,6 +2101,7 @@ body.chrome-hidden .page-view {
 .reorder-info {
   flex: 1;
   min-width: 0;
+  text-align: left;
 }
 
 .reorder-title {
@@ -2108,6 +2109,8 @@ body.chrome-hidden .page-view {
   font-weight: 600;
   display: flex;
   align-items: center;
+  justify-content: flex-start;
+  direction: ltr;
   gap: 6px;
 }
 
@@ -2117,6 +2120,7 @@ body.chrome-hidden .page-view {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-align: left;
 }
 
 .reorder-controls {

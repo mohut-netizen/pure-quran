@@ -394,11 +394,11 @@ export class ModalsController {
           <div class="reorder-item${entry.enabled ? '' : ' disabled-item'}">
             <input type="checkbox" class="ios-switch" data-tafsir-toggle="${idx}" ${entry.enabled ? 'checked' : ''} aria-label="Enable ${escapeHtml(book.name)}" />
             <div class="reorder-info">
-              <div class="reorder-title" dir="${book.dir}">
-                <span>${escapeHtml(book.name)}</span>
+              <div class="reorder-title" dir="ltr">
+                <bdi dir="${book.dir}" lang="${book.lang}">${escapeHtml(book.name)}</bdi>
                 <span class="lang-badge ${book.lang === 'ar' ? 'ar' : ''}">${book.lang.toUpperCase()}</span>
               </div>
-              <div class="reorder-sub" dir="${book.dir}">${escapeHtml(book.author)}</div>
+              <div class="reorder-sub" dir="ltr"><bdi dir="${book.dir}" lang="${book.lang}">${escapeHtml(book.author)}</bdi></div>
             </div>
             <div class="reorder-controls">
               <button type="button" class="move-btn" data-tafsir-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Move up">

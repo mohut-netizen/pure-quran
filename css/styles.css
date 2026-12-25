@@ -1104,6 +1104,13 @@ body.chrome-hidden .page-view {
   background: var(--accent-soft);
 }
 
+.trans-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
 /* Horizontally Swipeable Panels */
 .sheet-swipe-viewport {
   flex: 1;

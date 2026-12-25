@@ -9,6 +9,7 @@ import {
   fetchWordByWord,
   formatStudyTextToHtml,
   getCachedVerse,
+  normalizeForKfgqpc,
   stripLeadingBismillah,
 } from './api.js';
 import {
@@ -16,6 +17,7 @@ import {
   getOrderedTabs,
   getState,
   setBookmark,
+  setSelectedTranslation,
 } from './store.js';
 
 export class VerseSheet {
@@ -369,7 +371,7 @@ export class VerseSheet {
     if (cached) {
       this.page = cached.page;
       this.metaEl.textContent = `Page ${cached.page} · Juz ${cached.juz}`;
-      const clean = stripLeadingBismillah(cached.text, s, a);
+      const clean = normalizeForKfgqpc(stripLeadingBismillah(cached.text, s, a));
       this.arabicEl.innerHTML = `${escapeHtml(clean)} ${renderAyahOrb(a)}`;
     } else {
       this.arabicEl.textContent = '…';
@@ -378,7 +380,7 @@ export class VerseSheet {
           if (token !== this.renderToken) return;
           this.page = v.page;
           this.metaEl.textContent = `Page ${v.page} · Juz ${v.juz}`;
-          const clean = stripLeadingBismillah(v.text, s, a);
+          const clean = normalizeForKfgqpc(stripLeadingBismillah(v.text, s, a));
           this.arabicEl.innerHTML = `${escapeHtml(clean)} ${renderAyahOrb(a)}`;
           this.syncBookmarkButton();
         })
@@ -396,6 +398,13 @@ export class VerseSheet {
     this.populateTafsirStack(s, a, token);
   }
 
+  shortTranslationLabel(ed) {
+    if (ed.id === 'en.sahih') return 'Saheeh Int.';
+    if (ed.id === 'en.pickthall') return 'Pickthall';
+    if (ed.id === 'en.yusufali') return 'Yusuf Ali';
+    return ed.name;
+  }
+
   async populateTranslation(s, a, token) {
     const inner = this.swipeTrack.querySelector('.sheet-panel[data-panel-id="translation"] .sheet-panel-inner');
     if (!inner) return;
@@ -407,22 +416,43 @@ export class VerseSheet {
         inner.innerHTML = `<div class="empty-state">No translation available for ${s}:${a}.</div>`;
         return;
       }
-      inner.innerHTML = items
-        .map(
-          (ed) => `
+
+      const preferredId = getState().selectedTranslationId;
+      let activeIdx = items.findIndex((ed) => ed.id === preferredId);
+      if (activeIdx < 0) activeIdx = 0;
+
+      const renderActive = () => {
+        const active = items[activeIdx];
+        inner.innerHTML = `
+          <div class="trans-pills-row" role="tablist" aria-label="Select translation">
+            ${items
+              .map(
+                (ed, i) =>
+                  `<button class="tafsir-jump-pill${i === activeIdx ? ' active' : ''}" type="button" role="tab" aria-selected="${i === activeIdx}" data-trans-idx="${i}">${escapeHtml(this.shortTranslationLabel(ed))}</button>`
+              )
+              .join('')}
+          </div>
           <article class="study-card">
             <div class="study-card-head">
               <div>
-                <div class="study-card-title">${escapeHtml(ed.name)}</div>
-                <div class="study-card-sub">${escapeHtml(ed.translator)}</div>
+                <div class="study-card-title">${escapeHtml(active.name)}</div>
+                <div class="study-card-sub">${escapeHtml(active.translator)}</div>
               </div>
               <span class="lang-badge">EN</span>
             </div>
-            <div class="study-prose">${formatStudyTextToHtml(ed.text)}</div>
+            <div class="study-prose">${formatStudyTextToHtml(active.text)}</div>
           </article>
-        `
-        )
-        .join('');
+        `;
+        inner.querySelectorAll('[data-trans-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeIdx = Number(btn.dataset.transIdx);
+            setSelectedTranslation(items[activeIdx].id);
+            renderActive();
+          });
+        });
+      };
+
+      renderActive();
     } catch {
       if (token !== this.renderToken) return;
       inner.innerHTML = `<div class="empty-state">Unable to load translations right now. Please check your connection.</div>`;
@@ -446,7 +476,7 @@ export class VerseSheet {
             .map(
               (w) => `
               <div class="wbw-chip">
-                <div class="wbw-ar" lang="ar">${escapeHtml(w.arabic)}</div>
+                <div class="wbw-ar" lang="ar">${escapeHtml(normalizeForKfgqpc(w.arabic))}</div>
                 ${w.transliteration ? `<div class="wbw-tr">${escapeHtml(w.transliteration)}</div>` : ''}
                 <div class="wbw-en">${escapeHtml(w.translation || '—')}</div>
               </div>
@@ -497,7 +527,7 @@ export class VerseSheet {
               .map(
                 (entry) => `
                 <div class="ar-dict-row">
-                  ${entry.word ? `<div class="ar-dict-word" lang="ar">${escapeHtml(entry.word)}</div>` : ''}
+                  ${entry.word ? `<div class="ar-dict-word" lang="ar">${escapeHtml(normalizeForKfgqpc(entry.word))}</div>` : ''}
                   <div class="ar-dict-meaning" lang="ar">${escapeHtml(entry.meaning)}</div>
                 </div>
               `

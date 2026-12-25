@@ -18,6 +18,7 @@ const DEFAULT_STATE = {
   },
   tabOrder: REFERENCE_TABS.map((t) => t.id),
   tafsirOrder: TAFSIR_CATALOG.map((b) => ({ id: b.id, enabled: b.defaultEnabled })),
+  selectedTranslationId: 'en.sahih',
   quranFontSize: 32,
   studyFontSize: 16,
   showBreakMeta: true,
@@ -74,6 +75,7 @@ function mergeState(saved) {
     },
     tabOrder: savedTabs,
     tafsirOrder: savedBooks,
+    selectedTranslationId: typeof saved.selectedTranslationId === 'string' ? saved.selectedTranslationId : 'en.sahih',
     quranFontSize: clampInt(saved.quranFontSize, 22, 50, 32),
     studyFontSize: clampInt(saved.studyFontSize, 14, 24, 16),
     showBreakMeta: saved.showBreakMeta !== false,
@@ -168,6 +170,11 @@ export function setTabOrder(order) {
 export function setTafsirOrder(order) {
   state.tafsirOrder = order.map((b) => ({ id: b.id, enabled: Boolean(b.enabled) }));
   emit('tafsirOrder');
+}
+
+export function setSelectedTranslation(id) {
+  state.selectedTranslationId = id;
+  persist();
 }
 
 export function setTypography({ quranFontSize, studyFontSize }) {

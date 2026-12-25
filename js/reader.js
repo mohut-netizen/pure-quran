@@ -1,5 +1,5 @@
 import { TOTAL_PAGES, formatHizb, getSurahMeta, renderAyahOrb } from './meta.js';
-import { fetchPage, stripLeadingBismillah, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
+import { fetchPage, stripLeadingBismillah, normalizeForKfgqpc, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
 import { getState, setLastPosition, setReadingMode } from './store.js';
 import { toggleLightDarkOverride } from './theme.js';
 
@@ -332,7 +332,7 @@ export class QuranReader {
           </div>
         `;
         if (s.number !== 1 && s.number !== 9) {
-          html += `<div class="bismillah-line" dir="rtl" lang="ar">${CANONICAL_BISMILLAH}</div>`;
+          html += `<div class="bismillah-line" dir="rtl" lang="ar">${normalizeForKfgqpc(CANONICAL_BISMILLAH)}</div>`;
         }
       }
 
@@ -341,7 +341,7 @@ export class QuranReader {
         openFlow = true;
       }
 
-      const displayTxt = stripLeadingBismillah(a.text, s.number, a.numberInSurah);
+      const displayTxt = normalizeForKfgqpc(stripLeadingBismillah(a.text, s.number, a.numberInSurah));
       const isBm = bm.surah === s.number && bm.ayah === a.numberInSurah;
       const isSel = this.selectedVerseKey === `${s.number}:${a.numberInSurah}`;
       const classes = ['ayah-span'];

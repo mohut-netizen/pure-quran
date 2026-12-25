@@ -297,6 +297,20 @@ function stripArabicDiacritics(s) {
   return s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '').replace(/\u0671/g, '\u0627');
 }
 
+/**
+ * Normalizes Tanzil/alquran.cloud Uthmani codepoints to match KFGQPC UthmanicHafs1Ver18.woff2.
+ * Order matters: \u0652 -> \u06E1 first, then \u06DF -> \u0652.
+ */
+export function normalizeForKfgqpc(text) {
+  if (!text) return '';
+  return text
+    .replace(/\uFEFF/g, '')
+    .replace(/\u0652/g, '\u06E1') // sukun circle -> Madani head-of-khah sukun (ۡ)
+    .replace(/\u06DF/g, '\u0652') // sifr mustadir -> KFGQPC small zero (ْ) (fixes dotted black circle)
+    .replace(/\u06E3/g, '\u06DC') // small low seen -> KFGQPC small seen (ۜ)
+    .replace(/\u06EB/g, '\u06EC'); // ishmam stop -> KFGQPC ishmam dot (۬)
+}
+
 export function stripLeadingBismillah(text, surahNum, ayahNum) {
   if (ayahNum !== 1 || surahNum === 1 || surahNum === 9) return text;
   if (text.startsWith(CANONICAL_BISMILLAH)) {

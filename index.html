@@ -171,7 +171,6 @@
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 3a2 2 0 0 0-2 2v16l8-4 8 4V5a2 2 0 0 0-2-2H6z"/>
             </svg>
-            <span class="sheet-bm-text" data-i18n="bookmark">Bookmark</span>
           </button>
           <button id="btn-sheet-expand" class="icon-btn icon-btn-subtle" type="button" title="Expand to full-screen Study Mode" data-i18n-title="titleExpandSheet" aria-label="Toggle full-screen study mode" data-i18n-aria-label="ariaToggleFullscreen">
             <svg class="icon icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -203,15 +202,14 @@
     </div>
 
     <!-- Swipeable Tab Strip (order mirrors Settings -> Verse Study Tabs) -->
-    <div class="sheet-tabs-row">
-      <nav id="sheet-tabs" class="sheet-tabs" role="tablist" aria-label="Reference modules" data-i18n-aria-label="ariaReferenceModules"></nav>
+    <nav id="sheet-tabs" class="sheet-tabs" role="tablist" aria-label="Reference modules" data-i18n-aria-label="ariaReferenceModules">
       <button id="btn-sheet-edit-tabs" class="sheet-tabs-edit-btn" type="button" aria-label="Edit verse study tabs" data-i18n-aria-label="btnEditTabsAria" title="Customize study tabs" data-i18n-title="btnEditTabsTitle">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 20h9"/>
           <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
         </svg>
       </button>
-    </div>
+    </nav>
 
     <!-- Horizontally Swipeable Content Panels -->
     <div id="sheet-swipe-viewport" class="sheet-swipe-viewport">

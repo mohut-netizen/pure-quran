@@ -70,23 +70,13 @@ export class VerseSheet {
     this.pullStartY = 0;
     this.pullDeltaY = 0;
     this.pulling = false;
-    this.pullStartShift = 0;
 
-    // Two-detent sheet state: Standard (76dvh) <-> Expanded (100dvh) + 1-line verse compact mode
-    this.maxSheetShift = 0;
+    // Two-detent sheet state: Standard (76dvh) <-> Expanded (100dvh)
     this.isExpandedDetent = false;
-    this.isVerseCompact = false;
     this.lastPanelScrollTop = new WeakMap();
     this.scrollLockUntil = 0;
 
     this.bindEvents();
-    this.recalcSheetMetrics();
-    window.addEventListener('resize', () => {
-      if (this.isOpen) {
-        this.recalcSheetMetrics();
-        this.applyDetent();
-      }
-    });
   }
 
   bindEvents() {
@@ -114,10 +104,11 @@ export class VerseSheet {
     this.swipeViewport.addEventListener('touchmove', (e) => this.handleSwipeMove(e), { passive: true });
     this.swipeViewport.addEventListener('touchend', () => this.handleSwipeEnd());
 
-    // Drag UP or DOWN on the grab bar OR Arabic verse banner to expand / collapse / close
-    // Uses Pointer Events so both mobile touch and desktop mouse/trackpad work smoothly.
+    // Drag UP or DOWN on the grab bar OR 2-line verse banner to expand / collapse / close.
+    // Unified Pointer Events work on both mobile touch and desktop mouse/trackpad.
     let activePointerId = null;
     let activeDragTarget = null;
+    let startHeight = 0;
     const startSheetDrag = (e, target) => {
       if (this.isFullscreen || !e.isPrimary || e.target.closest('button')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -126,7 +117,7 @@ export class VerseSheet {
       activeDragTarget = target;
       this.pullStartY = e.clientY;
       this.pullDeltaY = 0;
-      this.pullStartShift = this.isExpandedDetent ? 0 : this.maxSheetShift;
+      startHeight = this.sheet.getBoundingClientRect().height;
       this.sheet.classList.add('is-dragging-sheet');
       try {
         target.setPointerCapture(e.pointerId);
@@ -138,10 +129,22 @@ export class VerseSheet {
       if (!this.pulling || e.pointerId !== activePointerId) return;
       const dy = e.clientY - this.pullStartY;
       this.pullDeltaY = dy;
-      const nextShift = Math.max(0, this.pullStartShift + dy);
-      const progress = this.maxSheetShift > 0 ? Math.min(1, Math.max(0, 1 - nextShift / this.maxSheetShift)) : 1;
-      this.sheet.style.setProperty('--sheet-shift', `${nextShift.toFixed(1)}px`);
-      this.sheet.style.setProperty('--sheet-rise-progress', progress.toFixed(3));
+      const vh = window.innerHeight || 700;
+      const restH = Math.round(vh * 0.76);
+      const nextH = startHeight - dy;
+
+      if (nextH >= restH) {
+        const clampedH = Math.min(vh, nextH);
+        const progress = vh > restH ? (clampedH - restH) / (vh - restH) : 1;
+        this.sheet.style.height = `${clampedH.toFixed(1)}px`;
+        this.sheet.style.transform = 'translateY(0)';
+        this.sheet.style.borderRadius = `${(24 * (1 - progress)).toFixed(1)}px ${(24 * (1 - progress)).toFixed(1)}px 0 0`;
+      } else {
+        const pullDown = restH - nextH;
+        this.sheet.style.height = `${restH}px`;
+        this.sheet.style.transform = `translateY(${pullDown.toFixed(1)}px)`;
+        this.sheet.style.borderRadius = '24px 24px 0 0';
+      }
     };
     const endSheetDrag = (e) => {
       if (!this.pulling || (e && e.pointerId !== activePointerId)) return;
@@ -156,6 +159,9 @@ export class VerseSheet {
       activePointerId = null;
       activeDragTarget = null;
       this.sheet.classList.remove('is-dragging-sheet');
+      this.sheet.style.height = '';
+      this.sheet.style.transform = '';
+      this.sheet.style.borderRadius = '';
 
       const dy = this.pullDeltaY;
       this.pullDeltaY = 0;
@@ -165,15 +171,9 @@ export class VerseSheet {
           this.setExpandedDetent(true);
         } else if (dy > 110) {
           this.close();
-        } else {
-          this.applyDetent();
         }
-      } else {
-        if (dy > 90) {
-          this.setExpandedDetent(false);
-        } else {
-          this.applyDetent();
-        }
+      } else if (dy > 80) {
+        this.setExpandedDetent(false);
       }
     };
 
@@ -181,25 +181,6 @@ export class VerseSheet {
     this.grabArea.addEventListener('pointermove', moveSheetDrag);
     this.grabArea.addEventListener('pointerup', endSheetDrag);
     this.grabArea.addEventListener('pointercancel', endSheetDrag);
-
-    if (this.stickyVerseEl) {
-      this.stickyVerseEl.addEventListener('pointerdown', (e) => {
-        // When expanded & not compact, let users scroll inside a long ayah unless already at top
-        if (
-          this.isExpandedDetent &&
-          !this.isVerseCompact &&
-          this.stickyVerseEl.scrollTop > 0 &&
-          this.stickyVerseEl.scrollHeight > this.stickyVerseEl.clientHeight
-        ) {
-          return;
-        }
-        startSheetDrag(e, this.stickyVerseEl);
-      });
-      this.stickyVerseEl.addEventListener('pointermove', moveSheetDrag);
-      this.stickyVerseEl.addEventListener('pointerup', endSheetDrag);
-      this.stickyVerseEl.addEventListener('pointercancel', endSheetDrag);
-      this.stickyVerseEl.addEventListener('scroll', () => this.updateVerseOverflow(), { passive: true });
-    }
   }
 
   handleSwipeStart(e) {
@@ -270,22 +251,22 @@ export class VerseSheet {
     this.isOpen = true;
     this.isFullscreen = false;
     this.isExpandedDetent = false;
-    this.isVerseCompact = false;
-    this.sheet.classList.remove('fullscreen', 'is-verse-compact', 'is-dragging-sheet');
-    this.recalcSheetMetrics();
-    this.applyDetent();
+    this.sheet.style.height = '';
+    this.sheet.style.transform = '';
+    this.sheet.style.borderRadius = '';
+    this.sheet.classList.remove('fullscreen', 'is-expanded', 'is-dragging-sheet');
 
     // ALWAYS opens to tab #1 from Settings -> Tab Order!
     this.activeTabIndex = 0;
     this.buildTabStructure();
+    this.tabsEl.scrollLeft = 0;
 
     this.backdrop.classList.remove('hidden');
     this.sheet.classList.remove('hidden');
     requestAnimationFrame(() => {
       this.backdrop.classList.add('open');
       this.sheet.classList.add('open');
-      this.recalcSheetMetrics();
-      this.applyDetent();
+      this.tabsEl.scrollLeft = 0;
     });
 
     this.loadVerseContent();
@@ -295,6 +276,9 @@ export class VerseSheet {
     if (!this.isOpen) return;
     this.isOpen = false;
     this.sheet.classList.remove('is-dragging-sheet');
+    this.sheet.style.height = '';
+    this.sheet.style.transform = '';
+    this.sheet.style.borderRadius = '';
     const lastStudied = { surah: this.surah, ayah: this.ayah, page: this.page };
     this.backdrop.classList.remove('open');
     this.sheet.classList.remove('open');
@@ -302,11 +286,9 @@ export class VerseSheet {
       if (!this.isOpen) {
         this.backdrop.classList.add('hidden');
         this.sheet.classList.add('hidden');
-        this.sheet.classList.remove('fullscreen', 'is-verse-compact');
+        this.sheet.classList.remove('fullscreen', 'is-expanded');
         this.isFullscreen = false;
         this.isExpandedDetent = false;
-        this.isVerseCompact = false;
-        this.applyDetent();
       }
     }, 280);
     this.onClose(lastStudied);
@@ -316,59 +298,14 @@ export class VerseSheet {
     this.isFullscreen = !this.isFullscreen;
     this.sheet.classList.toggle('fullscreen', this.isFullscreen);
     this.btnExpand.title = this.isFullscreen ? t('titleCollapseSheet') : t('titleExpandSheet');
-    requestAnimationFrame(() => {
-      this.recalcSheetMetrics();
-      this.applyDetent();
-    });
-  }
-
-  recalcSheetMetrics() {
-    const vh = window.innerHeight || 700;
-    // Start generously tall (76dvh) so content has plenty of breathing room right away
-    const restH = Math.min(vh * 0.76, 780);
-    this.maxSheetShift = Math.max(0, Math.round(vh - restH));
-    this.sheet.style.setProperty('--sheet-max-shift', `${this.maxSheetShift}px`);
   }
 
   setExpandedDetent(expanded) {
     const next = Boolean(expanded);
-    if (this.isExpandedDetent === next) {
-      this.applyDetent();
-      return;
-    }
+    if (this.isExpandedDetent === next) return;
     this.isExpandedDetent = next;
-    this.scrollLockUntil = Date.now() + 260;
-    this.applyDetent();
-  }
-
-  setVerseCompact(compact) {
-    const next = Boolean(compact);
-    if (this.isVerseCompact === next) return;
-    this.isVerseCompact = next;
-    this.sheet.classList.toggle('is-verse-compact', next);
-    if (!next && this.stickyVerseEl) {
-      requestAnimationFrame(() => this.updateVerseOverflow());
-    }
-  }
-
-  updateVerseOverflow() {
-    if (!this.stickyVerseEl) return;
-    const hasOverflow = this.stickyVerseEl.scrollHeight > this.stickyVerseEl.clientHeight + 2;
-    const atBottom =
-      !hasOverflow ||
-      this.stickyVerseEl.scrollTop + this.stickyVerseEl.clientHeight >= this.stickyVerseEl.scrollHeight - 4;
-    this.stickyVerseEl.classList.toggle('has-overflow', hasOverflow);
-    this.stickyVerseEl.classList.toggle('is-at-bottom', atBottom);
-  }
-
-  applyDetent() {
-    const expanded = this.isFullscreen || this.isExpandedDetent;
-    const shift = expanded ? 0 : this.maxSheetShift;
-    const progress = expanded ? 1 : 0;
-    this.sheet.classList.toggle('is-expanded', this.isExpandedDetent);
-    this.sheet.style.setProperty('--sheet-shift', `${shift}px`);
-    this.sheet.style.setProperty('--sheet-rise-progress', String(progress));
-    this.updateVerseOverflow();
+    this.scrollLockUntil = Date.now() + 320;
+    this.sheet.classList.toggle('is-expanded', next);
   }
 
   attachPanelScrollListener(panel) {
@@ -376,7 +313,7 @@ export class VerseSheet {
     panel.addEventListener(
       'scroll',
       () => {
-        if (!this.isOpen) return;
+        if (!this.isOpen || this.isFullscreen) return;
         const activePanel = this.swipeTrack.querySelectorAll('.sheet-panel')[this.activeTabIndex];
         if (panel !== activePanel) return;
 
@@ -387,25 +324,16 @@ export class VerseSheet {
         if (Date.now() < this.scrollLockUntil) return;
 
         const delta = top - prev;
-        // Back near top -> return to comfortable 76dvh detent and full verse
-        if (top <= 8) {
-          this.setVerseCompact(false);
-          if (!this.isFullscreen && this.isExpandedDetent) {
-            this.setExpandedDetent(false);
-          }
+        const maxScroll = panel.scrollHeight - panel.clientHeight;
+        // Back near top -> return to comfortable 76dvh detent
+        if (top <= 6) {
+          if (this.isExpandedDetent) this.setExpandedDetent(false);
           return;
         }
 
-        // Smoothly glide sheet up to full 100dvh when reading downward
-        if (delta > 6 && top > 20) {
-          if (!this.isFullscreen && !this.isExpandedDetent) {
-            this.setExpandedDetent(true);
-          }
-          if (top > 72) {
-            this.setVerseCompact(true);
-          }
-        } else if (delta < -14 && top < 52) {
-          this.setVerseCompact(false);
+        // Smoothly expand to full 100dvh when reading genuinely scrollable content
+        if (!this.isExpandedDetent && delta > 6 && top > 20 && maxScroll > 40) {
+          this.setExpandedDetent(true);
         }
       },
       { passive: true }
@@ -420,6 +348,9 @@ export class VerseSheet {
           `<button class="sheet-tab${idx === this.activeTabIndex ? ' active' : ''}" role="tab" type="button" data-tab-idx="${idx}" data-tab-id="${tItem.id}" aria-selected="${idx === this.activeTabIndex}">${escapeHtml(tItem.label)}</button>`
       )
       .join('');
+    if (this.btnEditTabs) {
+      this.tabsEl.appendChild(this.btnEditTabs);
+    }
 
     this.tabsEl.querySelectorAll('.sheet-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -478,7 +409,6 @@ export class VerseSheet {
     this.syncActiveTabUI();
     const activePanel = this.swipeTrack.querySelectorAll('.sheet-panel')[this.activeTabIndex];
     const top = activePanel ? activePanel.scrollTop : 0;
-    this.setVerseCompact(top > 72);
     if (!this.isFullscreen) {
       this.setExpandedDetent(top > 20);
     }
@@ -492,7 +422,11 @@ export class VerseSheet {
       btn.classList.toggle('active', isAct);
       btn.setAttribute('aria-selected', String(isAct));
       if (isAct) {
-        btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        if (i === 0) {
+          this.tabsEl.scrollTo({ left: 0, behavior: 'smooth' });
+        } else {
+          btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
       }
     });
     this.footerTab.textContent = activeTab?.label || '';
@@ -535,7 +469,6 @@ export class VerseSheet {
 
     this.surah = s;
     this.ayah = a;
-    this.setVerseCompact(false);
     if (!this.isFullscreen) this.setExpandedDetent(false);
     this.loadVerseContent();
   }
@@ -577,22 +510,16 @@ export class VerseSheet {
           const clean = normalizeForKfgqpc(stripLeadingBismillah(v.text, s, a));
           this.arabicEl.innerHTML = `${escapeHtml(clean)} ${renderAyahOrb(a)}`;
           this.syncBookmarkButton();
-          this.recalcSheetMetrics();
-          this.updateVerseOverflow();
         })
         .catch(() => {});
     }
 
-    // Reset panel scroll positions smoothly for the newly selected verse
+    // Reset panel and Verse Panel scroll positions smoothly for the newly selected verse
     this.swipeTrack.querySelectorAll('.sheet-panel').forEach((p) => {
       p.scrollTop = 0;
       this.lastPanelScrollTop.set(p, 0);
     });
     if (this.stickyVerseEl) this.stickyVerseEl.scrollTop = 0;
-    this.setVerseCompact(false);
-    this.recalcSheetMetrics();
-    this.applyDetent();
-    requestAnimationFrame(() => this.updateVerseOverflow());
 
     // Hydrate all 5 modules in parallel so horizontal swiping feels instantaneous
     this.populateTranslation(s, a, token);

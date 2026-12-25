@@ -1061,39 +1061,41 @@ body.chrome-hidden .page-view {
 }
 
 .verse-sheet {
-  --sheet-shift: 0px;
-  --sheet-max-shift: 0px;
-  --sheet-rise-progress: 0;
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 70;
-  height: 100dvh;
-  max-height: none;
+  height: 76dvh;
+  max-height: 100dvh;
   margin: 0 auto;
   max-width: 780px;
   background: var(--bg-surface);
   border-top: 1px solid var(--border);
-  border-radius: calc(24px * (1 - var(--sheet-rise-progress))) calc(24px * (1 - var(--sheet-rise-progress))) 0 0;
+  border-radius: 24px 24px 0 0;
   box-shadow: var(--shadow-sheet);
   display: flex;
   flex-direction: column;
   transform: translateY(104%);
   transition:
-    transform 0.3s var(--ease-out),
+    transform 0.28s var(--ease-out),
+    height 0.28s var(--ease-out),
     max-width 0.28s var(--ease-out),
     border-radius 0.24s ease;
   overflow: hidden;
-  will-change: transform;
 }
 
 .verse-sheet.open {
-  transform: translateY(var(--sheet-shift));
+  transform: translateY(0);
 }
 
-.verse-sheet.is-dragging-sheet,
-.verse-sheet.is-dragging-sheet .sheet-footer {
+.verse-sheet.is-expanded {
+  height: 100dvh;
+  border-radius: 0;
+  border-top: none;
+}
+
+.verse-sheet.is-dragging-sheet {
   transition: none !important;
 }
 
@@ -1105,10 +1107,6 @@ body.chrome-hidden .page-view {
   border-radius: 0;
   border-top: none;
   padding-top: var(--safe-top);
-  transform: translateY(0);
-}
-
-.verse-sheet.fullscreen .sheet-footer {
   transform: translateY(0);
 }
 
@@ -1169,24 +1167,23 @@ body.chrome-hidden .page-view {
 }
 
 .sheet-action-btn {
-  height: 32px;
-  padding: 0 10px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--bg-subtle);
   color: var(--text-primary);
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 600;
+  justify-content: center;
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .sheet-action-btn .icon {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
 }
 
 .sheet-action-btn.is-current-bm {
@@ -1199,11 +1196,7 @@ body.chrome-hidden .page-view {
   fill: currentColor;
 }
 
-@media (max-width: 400px) {
-  .sheet-bm-text { display: none; }
-}
-
-/* Sticky Arabic Verse Block (compact & readable; minimizes to 1 line when reading deep) */
+/* Verse Panel (2-line scrollable Arabic ayah, no ellipsis or fade) */
 .sheet-sticky-verse {
   position: relative;
   z-index: 2;
@@ -1211,32 +1204,15 @@ body.chrome-hidden .page-view {
   padding: 10px 18px;
   background: var(--bg-subtle);
   border-bottom: 1px solid var(--border);
-  max-height: 18dvh;
+  max-height: calc(var(--quran-font-size) * 0.72 * 1.85 * 2 + 20px);
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  transition: max-height 0.26s var(--ease-out), padding 0.26s var(--ease-out);
-  touch-action: none;
+  touch-action: pan-y;
 }
 
 .sheet-sticky-verse::-webkit-scrollbar {
   display: none;
-}
-
-.verse-sheet.is-expanded .sheet-sticky-verse,
-.verse-sheet.fullscreen .sheet-sticky-verse {
-  touch-action: pan-y;
-}
-
-.verse-sheet:not(.is-verse-compact) .sheet-sticky-verse.has-overflow:not(.is-at-bottom) {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
-}
-
-.verse-sheet.is-verse-compact .sheet-sticky-verse {
-  max-height: 56px;
-  padding: 8px 18px;
-  overflow: hidden;
-  touch-action: none;
 }
 
 .sheet-arabic-text {
@@ -1246,21 +1222,15 @@ body.chrome-hidden .page-view {
   line-height: 1.85;
   text-align: center;
   color: var(--text-arabic);
-  transition: font-size 0.24s var(--ease-out), line-height 0.24s var(--ease-out);
-}
-
-.verse-sheet.is-verse-compact .sheet-arabic-text {
-  font-size: calc(var(--quran-font-size) * 0.62);
-  line-height: 1.65;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* Tab Strip */
 .sheet-tabs {
+  position: relative;
+  z-index: 4;
   flex-shrink: 0;
   display: flex;
+  align-items: center;
   gap: 4px;
   padding: 8px 12px;
   overflow-x: auto;
@@ -1274,7 +1244,7 @@ body.chrome-hidden .page-view {
 }
 
 .sheet-tab {
-  flex: 1 0 auto;
+  flex: 0 0 auto;
   border: 1px solid transparent;
   background: transparent;
   padding: 7px 13px;
@@ -1321,16 +1291,12 @@ body.chrome-hidden .page-view {
   height: 100%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 14px 18px calc(28px + var(--sheet-max-shift));
+  padding: 14px 18px 28px;
 }
 
 .sheet-panel-inner {
   max-width: 720px;
   margin: 0 auto;
-}
-
-.verse-sheet.fullscreen .sheet-panel {
-  padding-bottom: 28px;
 }
 
 /* Study Content Typography */
@@ -1516,7 +1482,7 @@ body.chrome-hidden .page-view {
   40% { opacity: 1; transform: scale(1.05); }
 }
 
-/* Anchored Prev/Next Verse Footer (counter-translated to stay pinned at bottom of screen) */
+/* Anchored Prev/Next Verse Footer */
 .sheet-footer {
   position: relative;
   z-index: 6;
@@ -1528,9 +1494,6 @@ body.chrome-hidden .page-view {
   padding: 10px 14px calc(10px + var(--safe-bottom));
   border-top: 1px solid var(--border);
   background: var(--bg-surface);
-  transform: translateY(calc(-1 * var(--sheet-shift)));
-  transition: transform 0.3s var(--ease-out);
-  will-change: transform;
 }
 
 .verse-step-btn {
@@ -3231,24 +3194,7 @@ html[dir="rtl"] .subview-back-btn svg {
   padding-inline: 2px;
 }
 
-/* Verse Sheet Tab Strip Row + Quick Edit Button */
-.sheet-tabs-row {
-  position: relative;
-  z-index: 4;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-surface);
-  padding-inline-end: 8px;
-}
-
-.sheet-tabs-row .sheet-tabs {
-  flex: 1;
-  min-width: 0;
-  border-bottom: none;
-}
-
+/* Verse Sheet Edit Tabs Pill (last item inside the scrollable tab strip) */
 .sheet-tabs-edit-btn {
   flex-shrink: 0;
   width: 30px;
@@ -3261,7 +3207,7 @@ html[dir="rtl"] .subview-back-btn svg {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  margin-inline-start: 4px;
+  margin-inline-start: 2px;
   transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
 }
 

@@ -73,28 +73,47 @@ export class ModalsController {
   bindModalChrome() {
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.getElementById(btn.dataset.closeModal)?.classList.add('hidden');
+        const el = document.getElementById(btn.dataset.closeModal);
+        if (el) this.closeOverlay(el);
       });
     });
 
     [this.navModal, this.settingsModal].forEach((overlay) => {
       overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) overlay.classList.add('hidden');
+        if (e.target === overlay) this.closeOverlay(overlay);
       });
     });
+  }
+
+  openOverlay(overlay) {
+    if (!overlay) return;
+    overlay.classList.remove('hidden');
+    requestAnimationFrame(() => {
+      overlay.classList.add('open');
+    });
+  }
+
+  closeOverlay(overlay) {
+    if (!overlay) return;
+    overlay.classList.remove('open');
+    setTimeout(() => {
+      if (!overlay.classList.contains('open')) {
+        overlay.classList.add('hidden');
+      }
+    }, 260);
   }
 
   openNav(currentPage = 1) {
     this.pageJumpInput.value = String(currentPage);
     this.pageJumpSlider.value = String(currentPage);
     this.pageJumpPreview.textContent = getPageSummary(currentPage);
-    this.navModal.classList.remove('hidden');
+    this.openOverlay(this.navModal);
   }
 
   openSettings(page = 'general') {
     this.syncSettingsUI();
     this.showSettingsPage(page);
-    this.settingsModal.classList.remove('hidden');
+    this.openOverlay(this.settingsModal);
   }
 
   showSettingsPage(pageId = 'general') {
@@ -182,14 +201,14 @@ export class ModalsController {
 
     this.btnPageJumpGo.addEventListener('click', () => {
       const p = Math.max(1, Math.min(TOTAL_PAGES, Number(this.pageJumpInput.value) || 1));
-      this.navModal.classList.add('hidden');
+      this.closeOverlay(this.navModal);
       this.onNavigate({ page: p });
     });
 
     document.querySelectorAll('[data-jump-page]').forEach((chip) => {
       chip.addEventListener('click', () => {
         const p = Number(chip.dataset.jumpPage);
-        this.navModal.classList.add('hidden');
+        this.closeOverlay(this.navModal);
         this.onNavigate({ page: p });
       });
     });
@@ -208,7 +227,7 @@ export class ModalsController {
     }).join('');
     this.juzGrid.querySelectorAll('.juz-card').forEach((card) => {
       card.addEventListener('click', () => {
-        this.navModal.classList.add('hidden');
+        this.closeOverlay(this.navModal);
         this.onNavigate({
           page: Number(card.dataset.juzPage),
           surah: Number(card.dataset.juzSurah),
@@ -253,7 +272,7 @@ export class ModalsController {
 
     this.surahList.querySelectorAll('.surah-row').forEach((row) => {
       row.addEventListener('click', () => {
-        this.navModal.classList.add('hidden');
+        this.closeOverlay(this.navModal);
         this.onNavigate({
           page: Number(row.dataset.surahPage),
           surah: Number(row.dataset.surahNum),
@@ -343,7 +362,7 @@ export class ModalsController {
     const replayBtn = document.getElementById('btn-replay-onboarding');
     if (replayBtn) {
       replayBtn.addEventListener('click', () => {
-        this.settingsModal.classList.add('hidden');
+        this.closeOverlay(this.settingsModal);
         if (this.onReplayOnboarding) this.onReplayOnboarding();
       });
     }
@@ -377,6 +396,19 @@ export class ModalsController {
     document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
       btn.addEventListener('click', () => {
         updateThemePrefs({ mode: btn.dataset.themeChoice, overrideTheme: null, overrideUntil: null });
+        applyTheme();
+        this.syncSettingsUI();
+      });
+    });
+
+    // Preferred daytime theme selector (shown for System & Auto Time)
+    document.querySelectorAll('[data-daytime-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        updateThemePrefs({
+          preferredLightTheme: btn.dataset.daytimeChoice,
+          overrideTheme: null,
+          overrideUntil: null,
+        });
         applyTheme();
         this.syncSettingsUI();
       });
@@ -467,6 +499,12 @@ export class ModalsController {
     // Theme controls
     document.querySelectorAll('[data-theme-choice]').forEach((b) => {
       b.classList.toggle('active', b.dataset.themeChoice === state.theme.mode);
+    });
+    const dayPanel = document.getElementById('daytime-theme-panel');
+    const showDayPanel = state.theme.mode === 'system' || state.theme.mode === 'auto';
+    dayPanel?.classList.toggle('hidden', !showDayPanel);
+    document.querySelectorAll('[data-daytime-choice]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.daytimeChoice === (state.theme.preferredLightTheme || 'light'));
     });
     const ovBanner = document.getElementById('theme-override-banner');
     ovBanner.classList.toggle('hidden', !state.theme.overrideTheme);

@@ -33,9 +33,9 @@ export class VerseSheet {
     this.backdrop = document.getElementById('sheet-backdrop');
     this.sheet = document.getElementById('verse-sheet');
     this.grabArea = document.getElementById('sheet-grab-area');
-    this.titleGroup = document.getElementById('sheet-title-group');
     this.refEl = document.getElementById('sheet-verse-ref');
     this.metaEl = document.getElementById('sheet-verse-meta');
+    this.stickyVerseEl = document.getElementById('sheet-sticky-verse');
     this.arabicEl = document.getElementById('sheet-arabic-text');
     this.tabsEl = document.getElementById('sheet-tabs');
     this.swipeViewport = document.getElementById('sheet-swipe-viewport');
@@ -66,17 +66,27 @@ export class VerseSheet {
     this.dragStartY = 0;
     this.dragDeltaX = 0;
 
-    // Pull-down-to-close state
+    // Sheet detent drag state (grab bar + verse banner)
     this.pullStartY = 0;
     this.pullDeltaY = 0;
     this.pulling = false;
+    this.pullStartShift = 0;
 
-    // Collapsible header state (verse + tabs + jump pills)
-    this.headerCollapsed = false;
-    this.headerLockUntil = 0;
+    // Two-detent sheet state: Standard (76dvh) <-> Expanded (100dvh) + 1-line verse compact mode
+    this.maxSheetShift = 0;
+    this.isExpandedDetent = false;
+    this.isVerseCompact = false;
     this.lastPanelScrollTop = new WeakMap();
+    this.scrollLockUntil = 0;
 
     this.bindEvents();
+    this.recalcSheetMetrics();
+    window.addEventListener('resize', () => {
+      if (this.isOpen) {
+        this.recalcSheetMetrics();
+        this.applyDetent();
+      }
+    });
   }
 
   bindEvents() {
@@ -85,19 +95,6 @@ export class VerseSheet {
     this.btnExpand.addEventListener('click', () => this.toggleFullscreen());
     this.btnEditTabs?.addEventListener('click', () => {
       if (this.onEditTabs) this.onEditTabs();
-    });
-
-    // Tapping the top ref title smoothly expands the collapsed verse/tabs anytime
-    this.titleGroup?.addEventListener('click', () => {
-      if (this.headerCollapsed) {
-        this.setHeaderCollapsed(false);
-      }
-    });
-    this.titleGroup?.addEventListener('keydown', (e) => {
-      if ((e.key === 'Enter' || e.key === ' ') && this.headerCollapsed) {
-        e.preventDefault();
-        this.setHeaderCollapsed(false);
-      }
     });
 
     this.btnBookmark.addEventListener('click', () => {
@@ -117,36 +114,92 @@ export class VerseSheet {
     this.swipeViewport.addEventListener('touchmove', (e) => this.handleSwipeMove(e), { passive: true });
     this.swipeViewport.addEventListener('touchend', () => this.handleSwipeEnd());
 
-    // Pull down handle to close (when not fullscreen)
-    this.grabArea.addEventListener('touchstart', (e) => {
-      if (this.isFullscreen || e.target.closest('button')) return;
+    // Drag UP or DOWN on the grab bar OR Arabic verse banner to expand / collapse / close
+    // Uses Pointer Events so both mobile touch and desktop mouse/trackpad work smoothly.
+    let activePointerId = null;
+    let activeDragTarget = null;
+    const startSheetDrag = (e, target) => {
+      if (this.isFullscreen || !e.isPrimary || e.target.closest('button')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       this.pulling = true;
-      this.pullStartY = e.touches[0].clientY;
+      activePointerId = e.pointerId;
+      activeDragTarget = target;
+      this.pullStartY = e.clientY;
       this.pullDeltaY = 0;
-      this.sheet.style.transition = 'none';
-    }, { passive: true });
-
-    this.grabArea.addEventListener('touchmove', (e) => {
-      if (!this.pulling) return;
-      const dy = e.touches[0].clientY - this.pullStartY;
-      if (dy > 0) {
-        this.pullDeltaY = dy;
-        this.sheet.style.transform = `translateY(${dy}px)`;
+      this.pullStartShift = this.isExpandedDetent ? 0 : this.maxSheetShift;
+      this.sheet.classList.add('is-dragging-sheet');
+      try {
+        target.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if capture is unsupported for this event
       }
-    }, { passive: true });
-
-    this.grabArea.addEventListener('touchend', () => {
-      if (!this.pulling) return;
+    };
+    const moveSheetDrag = (e) => {
+      if (!this.pulling || e.pointerId !== activePointerId) return;
+      const dy = e.clientY - this.pullStartY;
+      this.pullDeltaY = dy;
+      const nextShift = Math.max(0, this.pullStartShift + dy);
+      const progress = this.maxSheetShift > 0 ? Math.min(1, Math.max(0, 1 - nextShift / this.maxSheetShift)) : 1;
+      this.sheet.style.setProperty('--sheet-shift', `${nextShift.toFixed(1)}px`);
+      this.sheet.style.setProperty('--sheet-rise-progress', progress.toFixed(3));
+    };
+    const endSheetDrag = (e) => {
+      if (!this.pulling || (e && e.pointerId !== activePointerId)) return;
       this.pulling = false;
-      this.sheet.style.transition = '';
-      if (this.pullDeltaY > 110) {
-        this.sheet.style.transform = '';
-        this.close();
-      } else {
-        this.sheet.style.transform = '';
+      if (activeDragTarget && activePointerId !== null) {
+        try {
+          activeDragTarget.releasePointerCapture(activePointerId);
+        } catch {
+          // Ignore if already released
+        }
       }
+      activePointerId = null;
+      activeDragTarget = null;
+      this.sheet.classList.remove('is-dragging-sheet');
+
+      const dy = this.pullDeltaY;
       this.pullDeltaY = 0;
-    });
+
+      if (!this.isExpandedDetent) {
+        if (dy < -55) {
+          this.setExpandedDetent(true);
+        } else if (dy > 110) {
+          this.close();
+        } else {
+          this.applyDetent();
+        }
+      } else {
+        if (dy > 90) {
+          this.setExpandedDetent(false);
+        } else {
+          this.applyDetent();
+        }
+      }
+    };
+
+    this.grabArea.addEventListener('pointerdown', (e) => startSheetDrag(e, this.grabArea));
+    this.grabArea.addEventListener('pointermove', moveSheetDrag);
+    this.grabArea.addEventListener('pointerup', endSheetDrag);
+    this.grabArea.addEventListener('pointercancel', endSheetDrag);
+
+    if (this.stickyVerseEl) {
+      this.stickyVerseEl.addEventListener('pointerdown', (e) => {
+        // When expanded & not compact, let users scroll inside a long ayah unless already at top
+        if (
+          this.isExpandedDetent &&
+          !this.isVerseCompact &&
+          this.stickyVerseEl.scrollTop > 0 &&
+          this.stickyVerseEl.scrollHeight > this.stickyVerseEl.clientHeight
+        ) {
+          return;
+        }
+        startSheetDrag(e, this.stickyVerseEl);
+      });
+      this.stickyVerseEl.addEventListener('pointermove', moveSheetDrag);
+      this.stickyVerseEl.addEventListener('pointerup', endSheetDrag);
+      this.stickyVerseEl.addEventListener('pointercancel', endSheetDrag);
+      this.stickyVerseEl.addEventListener('scroll', () => this.updateVerseOverflow(), { passive: true });
+    }
   }
 
   handleSwipeStart(e) {
@@ -216,8 +269,11 @@ export class VerseSheet {
     this.page = Number(page);
     this.isOpen = true;
     this.isFullscreen = false;
-    this.sheet.classList.remove('fullscreen');
-    this.setHeaderCollapsed(false);
+    this.isExpandedDetent = false;
+    this.isVerseCompact = false;
+    this.sheet.classList.remove('fullscreen', 'is-verse-compact', 'is-dragging-sheet');
+    this.recalcSheetMetrics();
+    this.applyDetent();
 
     // ALWAYS opens to tab #1 from Settings -> Tab Order!
     this.activeTabIndex = 0;
@@ -228,6 +284,8 @@ export class VerseSheet {
     requestAnimationFrame(() => {
       this.backdrop.classList.add('open');
       this.sheet.classList.add('open');
+      this.recalcSheetMetrics();
+      this.applyDetent();
     });
 
     this.loadVerseContent();
@@ -236,7 +294,7 @@ export class VerseSheet {
   close() {
     if (!this.isOpen) return;
     this.isOpen = false;
-    this.setHeaderCollapsed(false);
+    this.sheet.classList.remove('is-dragging-sheet');
     const lastStudied = { surah: this.surah, ayah: this.ayah, page: this.page };
     this.backdrop.classList.remove('open');
     this.sheet.classList.remove('open');
@@ -244,8 +302,11 @@ export class VerseSheet {
       if (!this.isOpen) {
         this.backdrop.classList.add('hidden');
         this.sheet.classList.add('hidden');
-        this.sheet.classList.remove('fullscreen');
+        this.sheet.classList.remove('fullscreen', 'is-verse-compact');
         this.isFullscreen = false;
+        this.isExpandedDetent = false;
+        this.isVerseCompact = false;
+        this.applyDetent();
       }
     }, 280);
     this.onClose(lastStudied);
@@ -255,14 +316,59 @@ export class VerseSheet {
     this.isFullscreen = !this.isFullscreen;
     this.sheet.classList.toggle('fullscreen', this.isFullscreen);
     this.btnExpand.title = this.isFullscreen ? t('titleCollapseSheet') : t('titleExpandSheet');
+    requestAnimationFrame(() => {
+      this.recalcSheetMetrics();
+      this.applyDetent();
+    });
   }
 
-  setHeaderCollapsed(collapsed) {
-    const next = Boolean(collapsed);
-    if (this.headerCollapsed === next) return;
-    this.headerCollapsed = next;
-    this.headerLockUntil = Date.now() + 340;
-    this.sheet.classList.toggle('header-collapsed', next);
+  recalcSheetMetrics() {
+    const vh = window.innerHeight || 700;
+    // Start generously tall (76dvh) so content has plenty of breathing room right away
+    const restH = Math.min(vh * 0.76, 780);
+    this.maxSheetShift = Math.max(0, Math.round(vh - restH));
+    this.sheet.style.setProperty('--sheet-max-shift', `${this.maxSheetShift}px`);
+  }
+
+  setExpandedDetent(expanded) {
+    const next = Boolean(expanded);
+    if (this.isExpandedDetent === next) {
+      this.applyDetent();
+      return;
+    }
+    this.isExpandedDetent = next;
+    this.scrollLockUntil = Date.now() + 260;
+    this.applyDetent();
+  }
+
+  setVerseCompact(compact) {
+    const next = Boolean(compact);
+    if (this.isVerseCompact === next) return;
+    this.isVerseCompact = next;
+    this.sheet.classList.toggle('is-verse-compact', next);
+    if (!next && this.stickyVerseEl) {
+      requestAnimationFrame(() => this.updateVerseOverflow());
+    }
+  }
+
+  updateVerseOverflow() {
+    if (!this.stickyVerseEl) return;
+    const hasOverflow = this.stickyVerseEl.scrollHeight > this.stickyVerseEl.clientHeight + 2;
+    const atBottom =
+      !hasOverflow ||
+      this.stickyVerseEl.scrollTop + this.stickyVerseEl.clientHeight >= this.stickyVerseEl.scrollHeight - 4;
+    this.stickyVerseEl.classList.toggle('has-overflow', hasOverflow);
+    this.stickyVerseEl.classList.toggle('is-at-bottom', atBottom);
+  }
+
+  applyDetent() {
+    const expanded = this.isFullscreen || this.isExpandedDetent;
+    const shift = expanded ? 0 : this.maxSheetShift;
+    const progress = expanded ? 1 : 0;
+    this.sheet.classList.toggle('is-expanded', this.isExpandedDetent);
+    this.sheet.style.setProperty('--sheet-shift', `${shift}px`);
+    this.sheet.style.setProperty('--sheet-rise-progress', String(progress));
+    this.updateVerseOverflow();
   }
 
   attachPanelScrollListener(panel) {
@@ -271,27 +377,35 @@ export class VerseSheet {
       'scroll',
       () => {
         if (!this.isOpen) return;
-        const now = Date.now();
+        const activePanel = this.swipeTrack.querySelectorAll('.sheet-panel')[this.activeTabIndex];
+        if (panel !== activePanel) return;
+
         const top = panel.scrollTop;
         const prev = this.lastPanelScrollTop.get(panel) || 0;
         this.lastPanelScrollTop.set(panel, top);
 
-        if (now < this.headerLockUntil) return;
-        // Only react to the currently active panel
-        const activePanel = this.swipeTrack.querySelectorAll('.sheet-panel')[this.activeTabIndex];
-        if (panel !== activePanel) return;
+        if (Date.now() < this.scrollLockUntil) return;
 
         const delta = top - prev;
-        if (top <= 16) {
-          this.setHeaderCollapsed(false);
+        // Back near top -> return to comfortable 76dvh detent and full verse
+        if (top <= 8) {
+          this.setVerseCompact(false);
+          if (!this.isFullscreen && this.isExpandedDetent) {
+            this.setExpandedDetent(false);
+          }
           return;
         }
 
-        const maxScroll = panel.scrollHeight - panel.clientHeight;
-        if (!this.headerCollapsed && top > 44 && delta >= 8 && maxScroll > 90) {
-          this.setHeaderCollapsed(true);
-        } else if (this.headerCollapsed && delta <= -14) {
-          this.setHeaderCollapsed(false);
+        // Smoothly glide sheet up to full 100dvh when reading downward
+        if (delta > 6 && top > 20) {
+          if (!this.isFullscreen && !this.isExpandedDetent) {
+            this.setExpandedDetent(true);
+          }
+          if (top > 72) {
+            this.setVerseCompact(true);
+          }
+        } else if (delta < -14 && top < 52) {
+          this.setVerseCompact(false);
         }
       },
       { passive: true }
@@ -361,8 +475,13 @@ export class VerseSheet {
   setActiveTab(idx) {
     const tabs = getVisibleTabs();
     this.activeTabIndex = Math.max(0, Math.min(tabs.length - 1, idx));
-    this.setHeaderCollapsed(false);
     this.syncActiveTabUI();
+    const activePanel = this.swipeTrack.querySelectorAll('.sheet-panel')[this.activeTabIndex];
+    const top = activePanel ? activePanel.scrollTop : 0;
+    this.setVerseCompact(top > 72);
+    if (!this.isFullscreen) {
+      this.setExpandedDetent(top > 20);
+    }
   }
 
   syncActiveTabUI() {
@@ -416,7 +535,8 @@ export class VerseSheet {
 
     this.surah = s;
     this.ayah = a;
-    this.setHeaderCollapsed(false);
+    this.setVerseCompact(false);
+    if (!this.isFullscreen) this.setExpandedDetent(false);
     this.loadVerseContent();
   }
 
@@ -457,6 +577,8 @@ export class VerseSheet {
           const clean = normalizeForKfgqpc(stripLeadingBismillah(v.text, s, a));
           this.arabicEl.innerHTML = `${escapeHtml(clean)} ${renderAyahOrb(a)}`;
           this.syncBookmarkButton();
+          this.recalcSheetMetrics();
+          this.updateVerseOverflow();
         })
         .catch(() => {});
     }
@@ -466,6 +588,11 @@ export class VerseSheet {
       p.scrollTop = 0;
       this.lastPanelScrollTop.set(p, 0);
     });
+    if (this.stickyVerseEl) this.stickyVerseEl.scrollTop = 0;
+    this.setVerseCompact(false);
+    this.recalcSheetMetrics();
+    this.applyDetent();
+    requestAnimationFrame(() => this.updateVerseOverflow());
 
     // Hydrate all 5 modules in parallel so horizontal swiping feels instantaneous
     this.populateTranslation(s, a, token);

@@ -20,12 +20,15 @@
           var parsed = JSON.parse(raw);
           lang = parsed.language === 'ar' ? 'ar' : 'en';
           var s = parsed.theme || {};
+          var dayTheme = (s.preferredLightTheme === 'sepia' || s.mode === 'sepia') ? 'sepia' : 'light';
           if (s.overrideTheme && (!s.overrideUntil || Date.now() < s.overrideUntil)) {
             t = s.overrideTheme;
           } else if (s.mode === 'dark' || s.mode === 'sepia' || s.mode === 'light') {
             t = s.mode;
-          } else if (s.mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-            t = 'dark';
+          } else if (s.mode === 'system') {
+            t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : dayTheme;
+          } else if (s.mode === 'auto') {
+            t = dayTheme;
           }
         }
         document.documentElement.setAttribute('lang', lang);
@@ -159,11 +162,8 @@
     <div id="sheet-grab-area" class="sheet-grab-area">
       <div class="sheet-grab-handle" aria-hidden="true"></div>
       <div class="sheet-header">
-        <div id="sheet-title-group" class="sheet-title-group" role="button" tabindex="0" title="Show or hide verse and tabs" data-i18n-title="titleToggleVerseHeader">
-          <span class="sheet-verse-ref-row">
-            <span id="sheet-verse-ref" class="sheet-verse-ref">Al-Fatihah 1:1</span>
-            <svg class="sheet-collapsed-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-          </span>
+        <div class="sheet-title-group">
+          <span id="sheet-verse-ref" class="sheet-verse-ref">Al-Fatihah 1:1</span>
           <span id="sheet-verse-meta" class="sheet-verse-meta">Page 1 · Juz 1</span>
         </div>
         <div class="sheet-header-actions">
@@ -197,25 +197,20 @@
       </div>
     </div>
 
-    <!-- Collapsible Study Header (Arabic Verse + Tabs + Quick-Jump Pills) -->
-    <div id="sheet-collapsible-header" class="sheet-collapsible-header">
-      <div class="sheet-collapsible-inner">
-        <!-- Sticky Arabic Verse Banner -->
-        <div id="sheet-sticky-verse" class="sheet-sticky-verse">
-          <p id="sheet-arabic-text" class="sheet-arabic-text" dir="rtl" lang="ar"></p>
-        </div>
+    <!-- Sticky Arabic Verse Banner -->
+    <div id="sheet-sticky-verse" class="sheet-sticky-verse">
+      <p id="sheet-arabic-text" class="sheet-arabic-text" dir="rtl" lang="ar"></p>
+    </div>
 
-        <!-- Swipeable Tab Strip (order mirrors Settings -> Verse Study Tabs) -->
-        <div class="sheet-tabs-row">
-          <nav id="sheet-tabs" class="sheet-tabs" role="tablist" aria-label="Reference modules" data-i18n-aria-label="ariaReferenceModules"></nav>
-          <button id="btn-sheet-edit-tabs" class="sheet-tabs-edit-btn" type="button" aria-label="Edit verse study tabs" data-i18n-aria-label="btnEditTabsAria" title="Customize study tabs" data-i18n-title="btnEditTabsTitle">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="12" y1="5" x2="12" y2="19"/>
-              <line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
-          </button>
-        </div>
-      </div>
+    <!-- Swipeable Tab Strip (order mirrors Settings -> Verse Study Tabs) -->
+    <div class="sheet-tabs-row">
+      <nav id="sheet-tabs" class="sheet-tabs" role="tablist" aria-label="Reference modules" data-i18n-aria-label="ariaReferenceModules"></nav>
+      <button id="btn-sheet-edit-tabs" class="sheet-tabs-edit-btn" type="button" aria-label="Edit verse study tabs" data-i18n-aria-label="btnEditTabsAria" title="Customize study tabs" data-i18n-title="btnEditTabsTitle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9"/>
+          <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+        </svg>
+      </button>
     </div>
 
     <!-- Horizontally Swipeable Content Panels -->
@@ -356,13 +351,31 @@
                 <span data-i18n="themeDark">Dark</span>
               </button>
               <button type="button" class="theme-chip" data-theme-choice="system">
-                <span class="theme-swatch swatch-system"></span>
+                <span class="theme-swatch theme-swatch-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.8"/>
+                    <path d="M12 2.75a9.25 9.25 0 0 1 0 18.5V2.75Z" fill="currentColor"/>
+                  </svg>
+                </span>
                 <span data-i18n="themeSystem">System</span>
               </button>
               <button type="button" class="theme-chip" data-theme-choice="auto">
-                <span class="theme-swatch swatch-auto"></span>
+                <span class="theme-swatch theme-swatch-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9.25"/>
+                    <polyline points="12 7 12 12 15.5 14"/>
+                  </svg>
+                </span>
                 <span data-i18n="themeAuto">Auto Time</span>
               </button>
+            </div>
+
+            <div id="daytime-theme-panel" class="daytime-theme-panel hidden">
+              <span class="daytime-theme-label" data-i18n="daytimeThemeLabel">Daytime theme</span>
+              <div class="segmented segmented-compact daytime-segmented" role="group" aria-label="Daytime theme" data-i18n-aria-label="daytimeThemeLabel">
+                <button type="button" class="seg-btn" data-daytime-choice="light" data-i18n="themeLight">Light</button>
+                <button type="button" class="seg-btn" data-daytime-choice="sepia" data-i18n="themeSepia">Sepia</button>
+              </div>
             </div>
 
             <div id="theme-override-banner" class="override-banner hidden">

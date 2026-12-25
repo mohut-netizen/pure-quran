@@ -126,8 +126,13 @@ function nextSwitchTimestamp(now, lightStartMin, darkStartMin) {
   return Math.min(...candidates);
 }
 
+export function getPreferredLightTheme() {
+  return getState().theme.preferredLightTheme === 'sepia' ? 'sepia' : 'light';
+}
+
 export function resolveTheme(now = new Date()) {
   const prefs = getState().theme;
+  const dayTheme = prefs.preferredLightTheme === 'sepia' ? 'sepia' : 'light';
 
   // Check manual quick-toggle override expiry
   if (prefs.overrideTheme) {
@@ -148,14 +153,14 @@ export function resolveTheme(now = new Date()) {
     case 'system':
       return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
         ? 'dark'
-        : 'light';
+        : dayTheme;
     case 'auto': {
       const { lightStartMin, darkStartMin } = getScheduleBounds(prefs, now);
       const nowMin = now.getHours() * 60 + now.getMinutes();
-      return isDarkForMinutes(nowMin, lightStartMin, darkStartMin) ? 'dark' : 'light';
+      return isDarkForMinutes(nowMin, lightStartMin, darkStartMin) ? 'dark' : dayTheme;
     }
     default:
-      return 'light';
+      return dayTheme;
   }
 }
 
@@ -170,6 +175,7 @@ export function getScheduleSummary() {
         est: estimated ? t('scheduleSolarEst') : '',
       })
     : t('scheduleCustomSummary', {
+        day: formatThemeName(getPreferredLightTheme()),
         light: formatMinutesHHMM(lightStartMin),
         dark: formatMinutesHHMM(darkStartMin),
       });
@@ -203,7 +209,8 @@ export function applyTheme() {
  */
 export function toggleLightDarkOverride() {
   const current = resolveTheme();
-  const next = current === 'dark' ? 'light' : 'dark';
+  const dayTheme = getPreferredLightTheme();
+  const next = current === 'dark' ? dayTheme : 'dark';
   const prefs = getState().theme;
 
   if (prefs.mode === 'auto') {

@@ -191,10 +191,11 @@ async function boot() {
     reader.jumpTo({ page: Number(scrubber.value) });
   });
 
-  // Bottom quick theme chip
+  // Bottom quick theme chip (toggles Dark <-> preferred daytime theme: Light or Sepia)
   document.getElementById('btn-theme-quick').addEventListener('click', () => {
     const next = toggleLightDarkOverride();
-    showToast(next === 'dark' ? t('toastDarkMode') : t('toastLightMode'));
+    const toastKey = next === 'dark' ? 'toastDarkMode' : next === 'sepia' ? 'toastSepiaMode' : 'toastLightMode';
+    showToast(t(toastKey));
   });
 
   // First-visit gentle gesture hint (deferred until onboarding is finished)
@@ -212,12 +213,12 @@ async function boot() {
       return;
     }
     if (e.key === 'Escape') {
-      const settingsOpen = !document.getElementById('settings-modal').classList.contains('hidden');
-      const navOpen = !document.getElementById('nav-modal').classList.contains('hidden');
-      if (settingsOpen) {
-        document.getElementById('settings-modal').classList.add('hidden');
-      } else if (navOpen) {
-        document.getElementById('nav-modal').classList.add('hidden');
+      const settingsEl = document.getElementById('settings-modal');
+      const navEl = document.getElementById('nav-modal');
+      if (!settingsEl.classList.contains('hidden')) {
+        modals.closeOverlay(settingsEl);
+      } else if (!navEl.classList.contains('hidden')) {
+        modals.closeOverlay(navEl);
       } else if (sheet.isOpen) {
         sheet.close();
       }

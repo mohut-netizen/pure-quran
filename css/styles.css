@@ -1061,33 +1061,40 @@ body.chrome-hidden .page-view {
 }
 
 .verse-sheet {
+  --sheet-shift: 0px;
+  --sheet-max-shift: 0px;
+  --sheet-rise-progress: 0;
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 70;
-  height: 70dvh;
-  max-height: 760px;
+  height: 100dvh;
+  max-height: none;
   margin: 0 auto;
   max-width: 780px;
   background: var(--bg-surface);
   border-top: 1px solid var(--border);
-  border-radius: 24px 24px 0 0;
+  border-radius: calc(24px * (1 - var(--sheet-rise-progress))) calc(24px * (1 - var(--sheet-rise-progress))) 0 0;
   box-shadow: var(--shadow-sheet);
   display: flex;
   flex-direction: column;
   transform: translateY(104%);
   transition:
     transform 0.3s var(--ease-out),
-    height 0.28s var(--ease-out),
-    max-height 0.28s var(--ease-out),
     max-width 0.28s var(--ease-out),
-    border-radius 0.25s ease;
+    border-radius 0.24s ease;
   overflow: hidden;
+  will-change: transform;
 }
 
 .verse-sheet.open {
-  transform: translateY(0);
+  transform: translateY(var(--sheet-shift));
+}
+
+.verse-sheet.is-dragging-sheet,
+.verse-sheet.is-dragging-sheet .sheet-footer {
+  transition: none !important;
 }
 
 .verse-sheet.fullscreen {
@@ -1098,6 +1105,11 @@ body.chrome-hidden .page-view {
   border-radius: 0;
   border-top: none;
   padding-top: var(--safe-top);
+  transform: translateY(0);
+}
+
+.verse-sheet.fullscreen .sheet-footer {
+  transform: translateY(0);
 }
 
 .verse-sheet.fullscreen .sheet-grab-handle {
@@ -1108,10 +1120,13 @@ body.chrome-hidden .page-view {
 .verse-sheet:not(.fullscreen) .icon-collapse { display: none; }
 
 .sheet-grab-area {
+  position: relative;
+  z-index: 6;
   flex-shrink: 0;
   padding: 6px 14px 8px;
   cursor: grab;
   touch-action: none;
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
 }
 
@@ -1134,59 +1149,6 @@ body.chrome-hidden .page-view {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  cursor: pointer;
-  border-radius: 8px;
-  padding: 2px 4px;
-  margin: -2px -4px;
-  transition: background-color 0.14s ease;
-}
-
-.sheet-title-group:active {
-  background: var(--bg-subtle);
-}
-
-.sheet-verse-ref-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-}
-
-.sheet-collapsed-chevron {
-  width: 15px;
-  height: 15px;
-  color: var(--accent);
-  opacity: 0;
-  transform: scale(0.8);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  flex-shrink: 0;
-}
-
-.verse-sheet.header-collapsed .sheet-collapsed-chevron {
-  opacity: 1;
-  transform: scale(1);
-}
-
-/* Smoothly Collapsible Verse + Tabs + Quick-Jump Pills Wrapper */
-.sheet-collapsible-header {
-  flex-shrink: 0;
-  display: grid;
-  grid-template-rows: 1fr;
-  opacity: 1;
-  transition: grid-template-rows 0.26s var(--ease-out), opacity 0.2s ease;
-}
-
-.sheet-collapsible-inner {
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.verse-sheet.header-collapsed .sheet-collapsible-header {
-  grid-template-rows: 0fr;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .sheet-verse-ref {
@@ -1241,23 +1203,58 @@ body.chrome-hidden .page-view {
   .sheet-bm-text { display: none; }
 }
 
-/* Sticky Arabic Verse Block */
+/* Sticky Arabic Verse Block (compact & readable; minimizes to 1 line when reading deep) */
 .sheet-sticky-verse {
+  position: relative;
+  z-index: 2;
   flex-shrink: 0;
-  padding: 12px 18px;
+  padding: 10px 18px;
   background: var(--bg-subtle);
   border-bottom: 1px solid var(--border);
-  max-height: 24dvh;
+  max-height: 18dvh;
   overflow-y: auto;
+  scrollbar-width: none;
+  transition: max-height 0.26s var(--ease-out), padding 0.26s var(--ease-out);
+  touch-action: none;
+}
+
+.sheet-sticky-verse::-webkit-scrollbar {
+  display: none;
+}
+
+.verse-sheet.is-expanded .sheet-sticky-verse,
+.verse-sheet.fullscreen .sheet-sticky-verse {
+  touch-action: pan-y;
+}
+
+.verse-sheet:not(.is-verse-compact) .sheet-sticky-verse.has-overflow:not(.is-at-bottom) {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+}
+
+.verse-sheet.is-verse-compact .sheet-sticky-verse {
+  max-height: 56px;
+  padding: 8px 18px;
+  overflow: hidden;
+  touch-action: none;
 }
 
 .sheet-arabic-text {
   margin: 0;
   font-family: var(--font-arabic);
-  font-size: calc(var(--quran-font-size) * 0.78);
-  line-height: 1.95;
+  font-size: calc(var(--quran-font-size) * 0.72);
+  line-height: 1.85;
   text-align: center;
   color: var(--text-arabic);
+  transition: font-size 0.24s var(--ease-out), line-height 0.24s var(--ease-out);
+}
+
+.verse-sheet.is-verse-compact .sheet-arabic-text {
+  font-size: calc(var(--quran-font-size) * 0.62);
+  line-height: 1.65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Tab Strip */
@@ -1298,9 +1295,12 @@ body.chrome-hidden .page-view {
 
 /* Horizontally Swipeable Panels */
 .sheet-swipe-viewport {
-  flex: 1;
-  overflow: hidden;
   position: relative;
+  z-index: 3;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-surface);
 }
 
 .sheet-swipe-track {
@@ -1321,12 +1321,16 @@ body.chrome-hidden .page-view {
   height: 100%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 16px 18px 28px;
+  padding: 14px 18px calc(28px + var(--sheet-max-shift));
 }
 
 .sheet-panel-inner {
   max-width: 720px;
   margin: 0 auto;
+}
+
+.verse-sheet.fullscreen .sheet-panel {
+  padding-bottom: 28px;
 }
 
 /* Study Content Typography */
@@ -1512,8 +1516,10 @@ body.chrome-hidden .page-view {
   40% { opacity: 1; transform: scale(1.05); }
 }
 
-/* Anchored Prev/Next Verse Footer */
+/* Anchored Prev/Next Verse Footer (counter-translated to stay pinned at bottom of screen) */
 .sheet-footer {
+  position: relative;
+  z-index: 6;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -1522,6 +1528,9 @@ body.chrome-hidden .page-view {
   padding: 10px 14px calc(10px + var(--safe-bottom));
   border-top: 1px solid var(--border);
   background: var(--bg-surface);
+  transform: translateY(calc(-1 * var(--sheet-shift)));
+  transition: transform 0.3s var(--ease-out);
+  will-change: transform;
 }
 
 .verse-step-btn {
@@ -1585,6 +1594,12 @@ body.chrome-hidden .page-view {
   align-items: flex-end;
   justify-content: center;
   padding: 0;
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.modal-overlay.open {
+  opacity: 1;
 }
 
 @media (min-width: 640px) {
@@ -1605,7 +1620,14 @@ body.chrome-hidden .page-view {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: modalUp 0.24s var(--ease-out);
+  transform: translateY(28px);
+  opacity: 0;
+  transition: transform 0.28s var(--ease-out), opacity 0.22s ease;
+}
+
+.modal-overlay.open .modal-card {
+  transform: translateY(0);
+  opacity: 1;
 }
 
 .modal-card-tall {
@@ -1616,11 +1638,6 @@ body.chrome-hidden .page-view {
   .modal-card {
     border-radius: 22px;
   }
-}
-
-@keyframes modalUp {
-  from { opacity: 0; transform: translateY(22px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 .modal-header {
@@ -2074,8 +2091,48 @@ body.chrome-hidden .page-view {
 .swatch-light { background: #FBF8F1; }
 .swatch-sepia { background: #E9D8B8; }
 .swatch-dark { background: #27292C; }
-.swatch-system { background: linear-gradient(135deg, #FBF8F1 50%, #27292C 50%); }
-.swatch-auto { background: conic-gradient(from 0deg, #F4C465, #FBF8F1, #1F5E4B, #27292C, #F4C465); }
+
+.theme-swatch-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.theme-chip.active .theme-swatch-icon {
+  background: var(--bg-surface);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.theme-swatch-icon svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.daytime-theme-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+}
+
+.daytime-theme-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.daytime-segmented {
+  min-width: 146px;
+}
 
 .override-banner {
   display: flex;
@@ -3176,6 +3233,8 @@ html[dir="rtl"] .subview-back-btn svg {
 
 /* Verse Sheet Tab Strip Row + Quick Edit Button */
 .sheet-tabs-row {
+  position: relative;
+  z-index: 4;
   flex-shrink: 0;
   display: flex;
   align-items: center;

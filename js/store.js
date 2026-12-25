@@ -28,6 +28,7 @@ const DEFAULT_STATE = {
   showTafsirPills: true,
   theme: {
     mode: 'light', // 'light' | 'sepia' | 'dark' | 'system' | 'auto'
+    preferredLightTheme: 'light', // 'light' | 'sepia'
     autoMethod: 'custom', // 'custom' | 'solar'
     darkStart: '19:00',
     lightStart: '06:30',
@@ -118,6 +119,11 @@ function mergeState(saved) {
     theme: {
       ...DEFAULT_STATE.theme,
       ...(saved.theme && typeof saved.theme === 'object' ? saved.theme : {}),
+      preferredLightTheme:
+        saved.theme?.preferredLightTheme === 'sepia' ||
+        (!saved.theme?.preferredLightTheme && saved.theme?.mode === 'sepia')
+          ? 'sepia'
+          : 'light',
     },
     hintDismissed: Boolean(saved.hintDismissed),
     onboardingCompleted: Boolean(saved.onboardingCompleted),
@@ -359,10 +365,17 @@ export function setDisplayPrefs({ showBreakMeta, showTafsirPills }) {
 }
 
 export function updateThemePrefs(partial) {
-  state.theme = {
+  const next = {
     ...state.theme,
     ...partial,
   };
+  if (partial && (partial.mode === 'light' || partial.mode === 'sepia')) {
+    next.preferredLightTheme = partial.mode;
+  }
+  if (partial && partial.preferredLightTheme !== undefined) {
+    next.preferredLightTheme = partial.preferredLightTheme === 'sepia' ? 'sepia' : 'light';
+  }
+  state.theme = next;
   emit('theme');
 }
 

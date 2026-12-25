@@ -381,15 +381,17 @@ export class QuranReader {
       } else if (type === 'a') {
         const lineWords = words.slice(cursor, cursor + value);
         cursor += value;
-        const inner = lineWords.map((w) => {
+        const inner = lineWords.map((w, idx) => {
           const isBm = bm.surah === w.surah && bm.ayah === w.ayah;
           const isSel = this.selectedVerseKey === `${w.surah}:${w.ayah}`;
           const cls = ['ayah-span', 'mushaf-word'];
           if (isBm) cls.push('is-bookmarked');
           if (isSel) cls.push('is-selected');
+          const nextWord = words[cursor - value + idx + 1];
+          const nextWordStartsWithBa = nextWord && !nextWord.isEnd ? nextWord.text.trimStart().startsWith('\u0628') : false;
           const content = w.isEnd
             ? renderAyahOrb(w.ayah)
-            : escapeHtml(normalizeForKfgqpc(w.text));
+            : escapeHtml(normalizeForKfgqpc(w.text, { nextWordStartsWithBa }));
           return `<span class="${cls.join(' ')}" tabindex="${w.isEnd ? '0' : '-1'}" role="button" aria-label="Surah ${w.surah} verse ${w.ayah}" data-surah="${w.surah}" data-ayah="${w.ayah}" data-page="${pageNum}" data-juz="${w.juz}">${content}</span>`;
         }).join('');
         rowsHtml.push(`<div class="mushaf-line mushaf-line-ayah${isCentered ? ' is-centered' : ' is-justified'}" dir="rtl" lang="ar">${inner}</div>`);

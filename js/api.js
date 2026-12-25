@@ -365,17 +365,32 @@ function stripArabicDiacritics(s) {
 }
 
 /**
- * Normalizes Tanzil/alquran.cloud Uthmani codepoints to match KFGQPC UthmanicHafs1Ver18.woff2.
- * Order matters: \u0652 -> \u06E1 first, then \u06DF -> \u0652.
+ * Normalizes Tanzil/alquran.cloud & Quran.com Uthmani codepoints to match KFGQPC UthmanicHafs1Ver18.woff2.
+ * Order matters: \u0652 -> \u06E1 first, then \u06DF -> \u0652; Iqlab & tanween rules match hafsData_v18.
  */
-export function normalizeForKfgqpc(text) {
+export function normalizeForKfgqpc(text, { nextWordStartsWithBa = null } = {}) {
   if (!text) return '';
-  return text
+  let out = text
     .replace(/\uFEFF/g, '')
     .replace(/\u0652/g, '\u06E1') // sukun circle -> Madani head-of-khah sukun (ۡ)
-    .replace(/\u06DF/g, '\u0652') // sifr mustadir -> KFGQPC small zero (ْ) (fixes dotted black circle)
-    .replace(/\u06E3/g, '\u06DC') // small low seen -> KFGQPC small seen (ۜ)
-    .replace(/\u06EB/g, '\u06EC'); // ishmam stop -> KFGQPC ishmam dot (۬)
+    .replace(/\u06DF/g, '\u0652') // sifr mustadir -> KFGQPC small zero (ْ)
+    .replace(/\u06E3/g, '\u06DC') // small low seen (52:37) -> KFGQPC small seen (ۜ)
+    .replace(/\u06EB/g, '\u06EC') // ishmam stop (12:11) -> KFGQPC ishmam dot (۬)
+    // Iqlab meem & sequential tanween matching official KFGQPC hafsData_v18
+    .replace(/\u064C\u06E2/g, '\u064F\u06E2') // dammatan + high meem -> damma + high meem (أَلِيمُۢ, صُمُّۢ)
+    .replace(/\u064B\u06E2/g, '\u064E\u06E2') // fathatan + high meem -> fatha + high meem (أَبَدَۢا)
+    .replace(/\u064C\u06ED/g, '\u065E')       // open dammatan -> KFGQPC sequential dammatan (مَّرَضٞ)
+    .replace(/\u064B\u06ED/g, '\u0657');      // open fathatan -> KFGQPC sequential fathatan (مَرَضٗا, هُدٗى)
+
+  if (nextWordStartsWithBa === true) {
+    out = out.replace(/\u064D[\u06E2\u06ED]$/g, '\u0650\u06ED');
+  } else if (nextWordStartsWithBa === false) {
+    out = out.replace(/\u064D[\u06E2\u06ED]$/g, '\u0656');
+  }
+
+  return out
+    .replace(/\u064D[\u06E2\u06ED](?=\s*\u0628)/g, '\u0650\u06ED') // kasratan iqlab before ب -> kasra + low meem (كَافِرِۭ)
+    .replace(/\u064D[\u06E2\u06ED]/g, '\u0656'); // remaining open kasratan -> KFGQPC sequential kasratan (كَصَيِّبٖ)
 }
 
 export function stripLeadingBismillah(text, surahNum, ayahNum) {

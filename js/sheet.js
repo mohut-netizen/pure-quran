@@ -14,10 +14,10 @@ import {
 } from './api.js';
 import {
   getEnabledTafsirBooks,
+  getEnabledTranslations,
   getState,
   getVisibleTabs,
   setBookmark,
-  setSelectedTranslation,
   setVisibleTabOrder,
 } from './store.js';
 import { formatSurahName, formatTab, isRtl, t } from './i18n.js';
@@ -33,11 +33,11 @@ export class VerseSheet {
     this.backdrop = document.getElementById('sheet-backdrop');
     this.sheet = document.getElementById('verse-sheet');
     this.grabArea = document.getElementById('sheet-grab-area');
+    this.titleGroup = document.getElementById('sheet-title-group');
     this.refEl = document.getElementById('sheet-verse-ref');
     this.metaEl = document.getElementById('sheet-verse-meta');
     this.arabicEl = document.getElementById('sheet-arabic-text');
     this.tabsEl = document.getElementById('sheet-tabs');
-    this.jumpBar = document.getElementById('tafsir-jump-bar');
     this.swipeViewport = document.getElementById('sheet-swipe-viewport');
     this.swipeTrack = document.getElementById('sheet-swipe-track');
 
@@ -66,10 +66,15 @@ export class VerseSheet {
     this.dragStartY = 0;
     this.dragDeltaX = 0;
 
-    // Sheet pull-down-to-close state
+    // Pull-down-to-close state
     this.pullStartY = 0;
     this.pullDeltaY = 0;
     this.pulling = false;
+
+    // Collapsible header state (verse + tabs + jump pills)
+    this.headerCollapsed = false;
+    this.headerLockUntil = 0;
+    this.lastPanelScrollTop = new WeakMap();
 
     this.bindEvents();
   }
@@ -80,6 +85,19 @@ export class VerseSheet {
     this.btnExpand.addEventListener('click', () => this.toggleFullscreen());
     this.btnEditTabs?.addEventListener('click', () => {
       if (this.onEditTabs) this.onEditTabs();
+    });
+
+    // Tapping the top ref title smoothly expands the collapsed verse/tabs anytime
+    this.titleGroup?.addEventListener('click', () => {
+      if (this.headerCollapsed) {
+        this.setHeaderCollapsed(false);
+      }
+    });
+    this.titleGroup?.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && this.headerCollapsed) {
+        e.preventDefault();
+        this.setHeaderCollapsed(false);
+      }
     });
 
     this.btnBookmark.addEventListener('click', () => {
@@ -199,6 +217,7 @@ export class VerseSheet {
     this.isOpen = true;
     this.isFullscreen = false;
     this.sheet.classList.remove('fullscreen');
+    this.setHeaderCollapsed(false);
 
     // ALWAYS opens to tab #1 from Settings -> Tab Order!
     this.activeTabIndex = 0;
@@ -217,6 +236,7 @@ export class VerseSheet {
   close() {
     if (!this.isOpen) return;
     this.isOpen = false;
+    this.setHeaderCollapsed(false);
     const lastStudied = { surah: this.surah, ayah: this.ayah, page: this.page };
     this.backdrop.classList.remove('open');
     this.sheet.classList.remove('open');
@@ -235,6 +255,47 @@ export class VerseSheet {
     this.isFullscreen = !this.isFullscreen;
     this.sheet.classList.toggle('fullscreen', this.isFullscreen);
     this.btnExpand.title = this.isFullscreen ? t('titleCollapseSheet') : t('titleExpandSheet');
+  }
+
+  setHeaderCollapsed(collapsed) {
+    const next = Boolean(collapsed);
+    if (this.headerCollapsed === next) return;
+    this.headerCollapsed = next;
+    this.headerLockUntil = Date.now() + 340;
+    this.sheet.classList.toggle('header-collapsed', next);
+  }
+
+  attachPanelScrollListener(panel) {
+    this.lastPanelScrollTop.set(panel, panel.scrollTop || 0);
+    panel.addEventListener(
+      'scroll',
+      () => {
+        if (!this.isOpen) return;
+        const now = Date.now();
+        const top = panel.scrollTop;
+        const prev = this.lastPanelScrollTop.get(panel) || 0;
+        this.lastPanelScrollTop.set(panel, top);
+
+        if (now < this.headerLockUntil) return;
+        // Only react to the currently active panel
+        const activePanel = this.swipeTrack.querySelectorAll('.sheet-panel')[this.activeTabIndex];
+        if (panel !== activePanel) return;
+
+        const delta = top - prev;
+        if (top <= 16) {
+          this.setHeaderCollapsed(false);
+          return;
+        }
+
+        const maxScroll = panel.scrollHeight - panel.clientHeight;
+        if (!this.headerCollapsed && top > 44 && delta >= 8 && maxScroll > 90) {
+          this.setHeaderCollapsed(true);
+        } else if (this.headerCollapsed && delta <= -14) {
+          this.setHeaderCollapsed(false);
+        }
+      },
+      { passive: true }
+    );
   }
 
   buildTabStructure() {
@@ -273,8 +334,11 @@ export class VerseSheet {
       )
       .join('');
 
+    this.swipeTrack.querySelectorAll('.sheet-panel').forEach((panel) => {
+      this.attachPanelScrollListener(panel);
+    });
+
     this.applyTrackTransform();
-    this.syncTafsirJumpBar();
   }
 
   refreshTabsIfOrderChanged() {
@@ -297,6 +361,7 @@ export class VerseSheet {
   setActiveTab(idx) {
     const tabs = getVisibleTabs();
     this.activeTabIndex = Math.max(0, Math.min(tabs.length - 1, idx));
+    this.setHeaderCollapsed(false);
     this.syncActiveTabUI();
   }
 
@@ -313,43 +378,11 @@ export class VerseSheet {
     });
     this.footerTab.textContent = activeTab?.label || '';
     this.applyTrackTransform();
-    this.syncTafsirJumpBar();
   }
 
   applyTrackTransform() {
     const sign = isRtl() ? 1 : -1;
     this.swipeTrack.style.transform = `translateX(${sign * this.activeTabIndex * 100}%)`;
-  }
-
-  syncTafsirJumpBar() {
-    const tabs = getVisibleTabs();
-    const activeTab = tabs[this.activeTabIndex];
-    const show = activeTab?.id === 'tafsir' && getState().showTafsirPills;
-    const books = getEnabledTafsirBooks();
-
-    if (!show || books.length < 2) {
-      this.jumpBar.classList.add('hidden');
-      return;
-    }
-    this.jumpBar.classList.remove('hidden');
-    this.jumpBar.innerHTML = books
-      .map(
-        (b) =>
-          `<button class="tafsir-jump-pill" type="button" data-jump-book="${b.id}"><bdi>${escapeHtml(b.shortName)}</bdi> <span style="opacity:.65;font-weight:500;">${b.lang.toUpperCase()}</span></button>`
-      )
-      .join('');
-
-    this.jumpBar.querySelectorAll('.tafsir-jump-pill').forEach((pill) => {
-      pill.addEventListener('click', () => {
-        const bookId = pill.dataset.jumpBook;
-        const panel = this.swipeTrack.querySelector('.sheet-panel[data-panel-id="tafsir"]');
-        const target = panel?.querySelector(`[data-tafsir-card="${bookId}"]`);
-        if (target && panel) {
-          const top = target.offsetTop - 10;
-          panel.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-        }
-      });
-    });
   }
 
   syncBookmarkButton() {
@@ -383,6 +416,7 @@ export class VerseSheet {
 
     this.surah = s;
     this.ayah = a;
+    this.setHeaderCollapsed(false);
     this.loadVerseContent();
   }
 
@@ -428,7 +462,10 @@ export class VerseSheet {
     }
 
     // Reset panel scroll positions smoothly for the newly selected verse
-    this.swipeTrack.querySelectorAll('.sheet-panel').forEach((p) => (p.scrollTop = 0));
+    this.swipeTrack.querySelectorAll('.sheet-panel').forEach((p) => {
+      p.scrollTop = 0;
+      this.lastPanelScrollTop.set(p, 0);
+    });
 
     // Hydrate all 5 modules in parallel so horizontal swiping feels instantaneous
     this.populateTranslation(s, a, token);
@@ -438,61 +475,45 @@ export class VerseSheet {
     this.populateTafsirStack(s, a, token);
   }
 
-  shortTranslationLabel(ed) {
-    if (ed.id === 'en.sahih') return t('transSaheeh');
-    if (ed.id === 'en.pickthall') return t('transPickthall');
-    if (ed.id === 'en.yusufali') return t('transYusufAli');
-    return ed.name;
-  }
-
   async populateTranslation(s, a, token) {
     const inner = this.swipeTrack.querySelector('.sheet-panel[data-panel-id="translation"] .sheet-panel-inner');
     if (!inner) return;
+    const enabled = getEnabledTranslations();
+    if (!enabled.length) {
+      inner.innerHTML = `<div class="empty-state">${escapeHtml(t('noTranslationsEnabled'))}</div>`;
+      return;
+    }
     inner.innerHTML = this.loadingMarkup(t('loadingTranslations'));
     try {
-      const items = await fetchTranslations(s, a);
+      const items = await fetchTranslations(s, a, enabled.map((e) => e.id));
       if (token !== this.renderToken) return;
       if (!items.length) {
         inner.innerHTML = `<div class="empty-state">${escapeHtml(t('noTranslation', { ref: `${s}:${a}` }))}</div>`;
         return;
       }
 
-      const preferredId = getState().selectedTranslationId;
-      let activeIdx = items.findIndex((ed) => ed.id === preferredId);
-      if (activeIdx < 0) activeIdx = 0;
-
-      const renderActive = () => {
-        const active = items[activeIdx];
-        inner.innerHTML = `
-          <div class="trans-pills-row" role="tablist" aria-label="${escapeHtml(t('ariaSelectTranslation'))}">
-            ${items
-              .map(
-                (ed, i) =>
-                  `<button class="tafsir-jump-pill${i === activeIdx ? ' active' : ''}" type="button" role="tab" aria-selected="${i === activeIdx}" data-trans-idx="${i}">${escapeHtml(this.shortTranslationLabel(ed))}</button>`
-              )
-              .join('')}
-          </div>
+      const byId = new Map(enabled.map((e) => [e.id, e]));
+      inner.innerHTML = items
+        .map((ed) => {
+          const meta = byId.get(ed.id);
+          const dir = meta?.dir || 'ltr';
+          const lang = meta?.lang || 'en';
+          const title = meta?.name || ed.name;
+          const author = meta?.author || ed.translator;
+          return `
           <article class="study-card">
-            <div class="study-card-head" dir="ltr">
+            <div class="study-card-head" dir="${dir}">
               <div>
-                <div class="study-card-title">${escapeHtml(active.name)}</div>
-                <div class="study-card-sub">${escapeHtml(active.translator)}</div>
+                <div class="study-card-title">${escapeHtml(title)}</div>
+                <div class="study-card-sub">${escapeHtml(author)}</div>
               </div>
-              <span class="lang-badge">EN</span>
+              <span class="lang-badge${dir === 'rtl' ? ' ar' : ''}">${lang.toUpperCase()}</span>
             </div>
-            <div class="study-prose" dir="ltr" lang="en">${formatStudyTextToHtml(active.text)}</div>
+            <div class="study-prose${dir === 'rtl' ? ' arabic' : ''}" dir="${dir}" lang="${lang}">${formatStudyTextToHtml(ed.text)}</div>
           </article>
         `;
-        inner.querySelectorAll('[data-trans-idx]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            activeIdx = Number(btn.dataset.transIdx);
-            setSelectedTranslation(items[activeIdx].id);
-            renderActive();
-          });
-        });
-      };
-
-      renderActive();
+        })
+        .join('');
     } catch {
       if (token !== this.renderToken) return;
       inner.innerHTML = `<div class="empty-state">${escapeHtml(t('errorTranslations'))}</div>`;

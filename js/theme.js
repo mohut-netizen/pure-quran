@@ -129,7 +129,7 @@ function nextSwitchTimestamp(now, lightStartMin, darkStartMin) {
 export function resolveTheme(now = new Date()) {
   const prefs = getState().theme;
 
-  // Check manual double-tap override expiry
+  // Check manual quick-toggle override expiry
   if (prefs.overrideTheme) {
     if (!prefs.overrideUntil || now.getTime() < prefs.overrideUntil) {
       return prefs.overrideTheme;
@@ -198,7 +198,7 @@ export function applyTheme() {
 }
 
 /**
- * Double-tap handler: instantaneously toggles Light <-> Dark.
+ * Quick theme toggle handler: instantaneously toggles Light <-> Dark.
  * If Auto by Time is active, acts as a manual override until the next scheduled switch.
  */
 export function toggleLightDarkOverride() {

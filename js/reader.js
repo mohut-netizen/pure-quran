@@ -1,7 +1,6 @@
 import { TOTAL_PAGES, getSurahMeta, renderAyahOrb } from './meta.js';
 import { fetchPage, fetchV4Layout, fetchPageWords, stripLeadingBismillah, normalizeForKfgqpc, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
 import { getState, setLastPosition, setReadingMode } from './store.js';
-import { toggleLightDarkOverride } from './theme.js';
 import { formatHizbLocalized, formatSurahName, t } from './i18n.js';
 
 // Single-piece continuous Golden Quran-style Surah header SVG (zero splits, zero subpixel seams!)
@@ -77,7 +76,8 @@ export class QuranReader {
     this.longPressTriggered = false;
     this.pointerStartX = 0;
     this.pointerStartY = 0;
-    this.lastTapTime = 0;
+    this.lastVerseTapTime = 0;
+    this.lastVerseTapKey = null;
     this.singleTapTimer = null;
 
     // Page-view swipe state
@@ -143,7 +143,7 @@ export class QuranReader {
   }
 
   bindEvents() {
-    // Long-press, single-tap chrome toggle, double-tap Light/Dark
+    // Long-press or double-tap a verse to open Study Sheet; single-tap toggles chrome bars
     this.root.addEventListener('pointerdown', (e) => this.handlePointerDown(e));
     this.root.addEventListener('pointermove', (e) => this.handlePointerMove(e));
     this.root.addEventListener('pointerup', (e) => this.handlePointerUp(e));
@@ -223,6 +223,7 @@ export class QuranReader {
       this.longPressTimer = setTimeout(() => {
         this.longPressTriggered = true;
         ayahEl.classList.remove('pressing');
+        this.clearSelection();
         if (navigator.vibrate) {
           try { navigator.vibrate(12); } catch {}
         }
@@ -258,20 +259,33 @@ export class QuranReader {
     this.cancelLongPress();
     if (wasLongPress || moved) return;
 
-    // Single tap vs Double tap (no conflicts)
-    const now = Date.now();
-    if (now - this.lastTapTime < 260) {
-      this.lastTapTime = 0;
-      if (this.singleTapTimer) {
-        clearTimeout(this.singleTapTimer);
-        this.singleTapTimer = null;
+    const ayahEl = e.target.closest('.ayah-span');
+    if (ayahEl) {
+      const s = Number(ayahEl.dataset.surah);
+      const a = Number(ayahEl.dataset.ayah);
+      const p = Number(ayahEl.dataset.page);
+      const key = `${s}:${a}`;
+      const now = Date.now();
+
+      // Double-tap on the same verse opens Study Sheet (alternative to tap-and-hold)
+      if (this.lastVerseTapKey === key && now - this.lastVerseTapTime < 280) {
+        this.lastVerseTapTime = 0;
+        this.lastVerseTapKey = null;
+        if (this.singleTapTimer) {
+          clearTimeout(this.singleTapTimer);
+          this.singleTapTimer = null;
+        }
+        this.clearSelection();
+        if (navigator.vibrate) {
+          try { navigator.vibrate(10); } catch {}
+        }
+        this.setSelectedVerse(s, a);
+        this.onOpenVerse({ surah: s, ayah: a, page: p });
+        return;
       }
-      const nextTheme = toggleLightDarkOverride();
-      const autoActive = getState().theme.mode === 'auto';
-      const label = nextTheme === 'dark' ? t('toastDarkMode') : t('toastLightMode');
-      this.onToast(autoActive ? t('toastThemeOverride', { label }) : label);
-    } else {
-      this.lastTapTime = now;
+
+      this.lastVerseTapTime = now;
+      this.lastVerseTapKey = key;
       if (this.singleTapTimer) clearTimeout(this.singleTapTimer);
       this.singleTapTimer = setTimeout(() => {
         document.body.classList.toggle('chrome-hidden');
@@ -279,8 +293,28 @@ export class QuranReader {
         if (getState().readingMode === 'page') {
           setTimeout(() => this.fitMushafPage(), 280);
         }
-      }, 240);
+      }, 250);
+      return;
     }
+
+    // Single tap on empty area toggles reader chrome bars immediately
+    this.lastVerseTapTime = 0;
+    this.lastVerseTapKey = null;
+    if (this.singleTapTimer) {
+      clearTimeout(this.singleTapTimer);
+      this.singleTapTimer = null;
+    }
+    document.body.classList.toggle('chrome-hidden');
+    if (getState().readingMode === 'page') {
+      setTimeout(() => this.fitMushafPage(), 280);
+    }
+  }
+
+  clearSelection() {
+    try {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount) sel.removeAllRanges();
+    } catch {}
   }
 
   cancelLongPress() {

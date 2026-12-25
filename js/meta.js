@@ -10,13 +10,13 @@ export const REFERENCE_TABS = [
     "id": "translation",
     "label": "Translation",
     "shortLabel": "Trans.",
-    "description": "English translations (Saheeh International, Pickthall, Yusuf Ali)"
+    "description": "Add multiple translations across languages, shown block by block for comparative study"
   },
   {
     "id": "tafsir",
-    "label": "Tafsir Stack",
+    "label": "Tafsir Books",
     "shortLabel": "Tafsir",
-    "description": "Continuous multi-book Arabic & English commentaries"
+    "description": "Add multiple Arabic & English commentaries, shown block by block for comparative study"
   },
   {
     "id": "wbw",
@@ -35,6 +35,144 @@ export const REFERENCE_TABS = [
     "label": "Cause of Revelation",
     "shortLabel": "Asbab",
     "description": "Al-Wahidi's Asbab al-Nuzul historical context"
+  }
+];
+
+export const TRANSLATION_CATALOG = [
+  {
+    "id": "en.sahih",
+    "name": "Saheeh International",
+    "author": "Saheeh International",
+    "lang": "en",
+    "langName": "English",
+    "dir": "ltr",
+    "defaultEnabled": true
+  },
+  {
+    "id": "en.pickthall",
+    "name": "Pickthall",
+    "author": "Mohammed Marmaduke Pickthall",
+    "lang": "en",
+    "langName": "English",
+    "dir": "ltr",
+    "defaultEnabled": false
+  },
+  {
+    "id": "en.yusufali",
+    "name": "Yusuf Ali",
+    "author": "Abdullah Yusuf Ali",
+    "lang": "en",
+    "langName": "English",
+    "dir": "ltr",
+    "defaultEnabled": false
+  },
+  {
+    "id": "en.hilali",
+    "name": "Hilali & Khan",
+    "author": "Al-Hilali & Muhsin Khan",
+    "lang": "en",
+    "langName": "English",
+    "dir": "ltr",
+    "defaultEnabled": false
+  },
+  {
+    "id": "en.itani",
+    "name": "Clear English (Talal Itani)",
+    "author": "Talal Itani",
+    "lang": "en",
+    "langName": "English",
+    "dir": "ltr",
+    "defaultEnabled": false
+  },
+  {
+    "id": "en.maududi",
+    "name": "Abul A'la Maududi",
+    "author": "Sayyid Abul A'la Maududi",
+    "lang": "en",
+    "langName": "English",
+    "dir": "ltr",
+    "defaultEnabled": false
+  },
+  {
+    "id": "fr.hamidullah",
+    "name": "Muhammad Hamidullah",
+    "author": "Muhammad Hamidullah",
+    "lang": "fr",
+    "langName": "Français",
+    "dir": "ltr",
+    "defaultEnabled": false
+  },
+  {
+    "id": "ur.jalandhry",
+    "name": "فتح محمد جالندھری",
+    "author": "Fateh Muhammad Jalandhry",
+    "lang": "ur",
+    "langName": "اردو",
+    "dir": "rtl",
+    "defaultEnabled": false
+  },
+  {
+    "id": "ur.junagarhi",
+    "name": "مولانا محمد جوناگڑھی",
+    "author": "Muhammad Junagarhi",
+    "lang": "ur",
+    "langName": "اردو",
+    "dir": "rtl",
+    "defaultEnabled": false
+  },
+  {
+    "id": "es.cortes",
+    "name": "Julio Cortés",
+    "author": "Julio Cortés",
+    "lang": "es",
+    "langName": "Español",
+    "dir": "ltr",
+    "defaultEnabled": false
+  },
+  {
+    "id": "tr.diyanet",
+    "name": "Diyanet İşleri",
+    "author": "Diyanet İşleri Başkanlığı",
+    "lang": "tr",
+    "langName": "Türkçe",
+    "dir": "ltr",
+    "defaultEnabled": false
+  },
+  {
+    "id": "id.indonesian",
+    "name": "Bahasa Indonesia",
+    "author": "Kementerian Agama RI",
+    "lang": "id",
+    "langName": "Bahasa Indonesia",
+    "dir": "ltr",
+    "defaultEnabled": false
+  },
+  {
+    "id": "de.bubenheim",
+    "name": "Bubenheim & Elyas",
+    "author": "A. Bubenheim & N. Elyas",
+    "lang": "de",
+    "langName": "Deutsch",
+    "dir": "ltr",
+    "defaultEnabled": false
+  },
+  {
+    "id": "ru.kuliev",
+    "name": "Эльмир Кулиев",
+    "author": "Elmir Kuliev",
+    "lang": "ru",
+    "langName": "Русский",
+    "dir": "ltr",
+    "defaultEnabled": false
+  },
+  {
+    "id": "bn.bengali",
+    "name": "মহিউদ্দীন খান",
+    "author": "Muhiuddin Khan",
+    "lang": "bn",
+    "langName": "বাংলা",
+    "dir": "ltr",
+    "defaultEnabled": false
   }
 ];
 

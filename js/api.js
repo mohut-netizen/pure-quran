@@ -11,7 +11,7 @@ const pageWordsCache = new Map();  // pageNum -> { words, firstVerse }
 const pageWordsInflight = new Map();
 let v4LayoutPromise = null;        // cached QUL 1441H 15-line layout JSON
 const verseCache = new Map();      // "s:a" -> ayah obj
-const transCache = new Map();      // "s:a" -> TranslationItem[]
+const transEntryCache = new Map(); // "s:a:editionId" -> TranslationItem
 const wbwCache = new Map();        // "s:a" -> WordItem[]
 const arDictSurahCache = new Map(); // surah -> Map<ayahNum, Array<{word, meaning}>>
 const arDictInflight = new Map();   // surah -> Promise<Map>
@@ -169,24 +169,32 @@ export async function fetchVerse(surah, ayah) {
 }
 
 /**
- * Fetches curated English translations from api.alquran.cloud
+ * Fetches selected translations from api.alquran.cloud, caching each edition per verse
+ * so toggling translations on/off never re-downloads already fetched editions.
  */
-export async function fetchTranslations(surah, ayah) {
-  const key = `${surah}:${ayah}`;
-  if (transCache.has(key)) return transCache.get(key);
+export async function fetchTranslations(surah, ayah, editionIds = ['en.sahih']) {
+  const ids = (Array.isArray(editionIds) ? editionIds : [editionIds]).filter(Boolean);
+  if (!ids.length) return [];
 
-  const editions = 'en.sahih,en.pickthall,en.yusufali';
-  const res = await fetch(`${ALQURAN_BASE}/ayah/${surah}:${ayah}/editions/${editions}`);
-  if (!res.ok) throw new Error(`Translations fetch failed (${res.status})`);
-  const json = await res.json();
-  const items = (json?.data || []).map((ed) => ({
-    id: ed.edition?.identifier || '',
-    name: ed.edition?.englishName || 'Translation',
-    translator: ed.edition?.name || '',
-    text: ed.text || '',
-  }));
-  transCache.set(key, items);
-  return items;
+  const missing = ids.filter((id) => !transEntryCache.has(`${surah}:${ayah}:${id}`));
+  if (missing.length) {
+    const res = await fetch(`${ALQURAN_BASE}/ayah/${surah}:${ayah}/editions/${missing.join(',')}`);
+    if (!res.ok) throw new Error(`Translations fetch failed (${res.status})`);
+    const json = await res.json();
+    const rows = Array.isArray(json?.data) ? json.data : json?.data ? [json.data] : [];
+    for (const ed of rows) {
+      const id = ed.edition?.identifier || '';
+      if (!id) continue;
+      transEntryCache.set(`${surah}:${ayah}:${id}`, {
+        id,
+        name: ed.edition?.englishName || 'Translation',
+        translator: ed.edition?.name || '',
+        text: ed.text || '',
+      });
+    }
+  }
+
+  return ids.map((id) => transEntryCache.get(`${surah}:${ayah}:${id}`)).filter(Boolean);
 }
 
 /**

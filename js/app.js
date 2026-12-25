@@ -134,12 +134,10 @@ async function boot() {
     onSettingsChange: (key) => {
       if (key === 'displayPrefs') {
         reader.refreshBreakLabels();
-        sheet.syncTafsirJumpBar();
       } else if (key === 'tabOrder') {
         sheet.refreshTabsIfOrderChanged();
-      } else if (key === 'tafsirOrder') {
+      } else if (key === 'translationOrder' || key === 'tafsirOrder') {
         if (sheet.isOpen) {
-          sheet.syncTafsirJumpBar();
           sheet.loadVerseContent();
         }
       } else if (key === 'language') {
@@ -166,7 +164,7 @@ async function boot() {
     modals.openNav(reader.currentPage);
   });
   document.getElementById('btn-settings').addEventListener('click', () => {
-    modals.openSettings('main');
+    modals.openSettings('general');
   });
   document.getElementById('btn-mode-toggle').addEventListener('click', () => {
     const next = getState().readingMode === 'scroll' ? 'page' : 'scroll';

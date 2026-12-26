@@ -68,8 +68,8 @@ async function boot() {
     setTimeout(() => {
       if (onboarding?.isOpen) return;
       hint.classList.remove('hidden');
-      hideTimer = setTimeout(dismiss, 6000);
-    }, 1000);
+      hideTimer = setTimeout(dismiss, 10000);
+    }, 900);
     document.getElementById('btn-dismiss-hint').addEventListener('click', dismiss, { once: true });
   };
 
@@ -88,6 +88,12 @@ async function boot() {
       if (sheet.isOpen) {
         sheet.refreshLanguage();
       }
+    },
+    onModeChange: (mode) => {
+      reader.switchMode(mode);
+    },
+    onSettingsSync: () => {
+      modals.syncSettingsUI();
     },
     onComplete: ({ isReplay }) => {
       if (!isReplay) {
@@ -237,6 +243,20 @@ async function boot() {
   if (onboarding.shouldShow()) {
     onboarding.open({ replay: false });
   }
+
+  // Prevent accidental pinch-zoom (including iOS Safari gesture events)
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+    document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+  });
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.touches && e.touches.length > 1 && e.cancelable) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
 
   // Register Service Worker for offline PWA support
   if ('serviceWorker' in navigator) {

@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Pure Quran" />
@@ -320,16 +320,24 @@
                 <span data-i18n="arabicQuranText">Arabic Quran Text</span>
                 <span id="val-quran-size" class="slider-val">32 px</span>
               </div>
-              <input id="slider-quran-size" class="range-slider" type="range" min="22" max="50" step="1" value="32" />
+              <div class="slider-control-row" dir="ltr">
+                <span class="slider-glyph slider-glyph-sm slider-glyph-ar" aria-hidden="true" lang="ar">أ</span>
+                <input id="slider-quran-size" class="range-slider" type="range" min="22" max="50" step="1" value="32" dir="ltr" />
+                <span class="slider-glyph slider-glyph-lg slider-glyph-ar" aria-hidden="true" lang="ar">أ</span>
+              </div>
               <div class="type-preview-arabic" id="preview-arabic" dir="rtl" lang="ar">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
             </div>
 
             <div class="slider-field">
               <div class="slider-header">
-                <span data-i18n="translationTafsirText">Translation &amp; Tafsir Text</span>
+                <span data-i18n="translationTafsirText">Study Tabs Text</span>
                 <span id="val-study-size" class="slider-val">16 px</span>
               </div>
-              <input id="slider-study-size" class="range-slider" type="range" min="14" max="24" step="1" value="16" />
+              <div class="slider-control-row" dir="ltr">
+                <span class="slider-glyph slider-glyph-sm" aria-hidden="true"><span class="glyph-en">A</span><span class="glyph-ar" lang="ar">أ</span></span>
+                <input id="slider-study-size" class="range-slider" type="range" min="14" max="24" step="1" value="16" dir="ltr" />
+                <span class="slider-glyph slider-glyph-lg" aria-hidden="true"><span class="glyph-en">A</span><span class="glyph-ar" lang="ar">أ</span></span>
+              </div>
               <div class="type-preview-study" id="preview-study" data-i18n="previewStudySample">In the name of Allah, the Entirely Merciful, the Especially Merciful.</div>
             </div>
           </section>
@@ -509,9 +517,15 @@
             <span class="subview-title" data-i18n="settingsCatTafsir">Tafsir Books</span>
           </div>
 
-          <section class="settings-section">
-            <p class="settings-hint" data-i18n="tafsirDragHint">Hold and drag commentaries to arrange their vertical scroll order, or toggle them on and off.</p>
-            <div id="tafsir-stack-list" class="reorder-list"></div>
+          <section id="enabled-tafsir-section" class="settings-section">
+            <h3 class="settings-heading" data-i18n="enabledLabel">Enabled</h3>
+            <p class="settings-hint" data-i18n="tafsirDragHint">Hold and drag enabled commentaries to set their order, or toggle them off.</p>
+            <div id="tafsir-enabled-list" class="reorder-list"></div>
+          </section>
+
+          <section id="disabled-tafsir-section" class="settings-section">
+            <h3 class="settings-heading" data-i18n="availableBooksLabel">Available Books</h3>
+            <div id="tafsir-disabled-list" class="reorder-list"></div>
           </section>
         </div>
 
@@ -565,7 +579,7 @@
   <div id="onboarding-overlay" class="onboarding-overlay hidden" role="dialog" aria-modal="true" aria-label="Welcome and app overview" data-i18n-aria-label="ariaOnboarding">
     <div class="onboarding-card">
       <div class="ob-top-bar">
-        <span id="ob-step-counter" class="ob-step-counter">1 of 5</span>
+        <span id="ob-step-counter" class="ob-step-counter">1 of 2</span>
         <button id="btn-ob-skip" type="button" class="link-btn ob-skip-btn" data-i18n="obSkip">Skip</button>
       </div>
       <div id="ob-stage" class="ob-stage"></div>

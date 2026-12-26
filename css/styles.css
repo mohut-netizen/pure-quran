@@ -132,6 +132,8 @@ html, body {
   color: var(--text-primary);
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
   overscroll-behavior-y: contain;
   -webkit-user-select: none;
   user-select: none;
@@ -456,8 +458,11 @@ body.mode-page .reader-root {
   touch-action: manipulation;
 }
 
-/* Continuous Scroll Mode */
+/* Continuous Scroll Mode (vertical scrolling only; prevents pinch-zoom & side dragging) */
 .continuous-view {
+  width: 100%;
+  overflow-x: hidden;
+  touch-action: pan-y;
   padding-top: calc(var(--chrome-h) + var(--safe-top) + 18px);
   padding-bottom: calc(116px + var(--safe-bottom));
   padding-left: max(18px, var(--safe-left));
@@ -1003,36 +1008,43 @@ body.chrome-hidden .page-view {
   z-index: 45;
   background: var(--text-primary);
   color: var(--bg-page);
-  padding: 7px 9px 7px 14px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 18px;
+  font-size: 14px;
   font-weight: 500;
+  line-height: 1.45;
   display: flex;
   align-items: center;
-  gap: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  gap: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
   max-width: calc(100vw - 24px);
   white-space: nowrap;
   overflow: hidden;
   transition: opacity 0.28s ease;
 }
 
-@media (max-width: 480px) {
+html[lang="ar"] .gesture-hint {
+  font-size: 15px;
+  line-height: 1.55;
+  padding: 10px 16px 10px 12px;
+}
+
+@media (max-width: 520px) {
   .gesture-hint {
     white-space: normal;
     border-radius: 16px;
-    line-height: 1.35;
   }
 }
 
 .gesture-hint button {
+  flex-shrink: 0;
   border: none;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.22);
   color: inherit;
-  padding: 4px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -2013,6 +2025,74 @@ body.chrome-hidden .page-view {
   font-weight: 600;
 }
 
+.slider-control-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  direction: ltr;
+  padding: 2px 0;
+}
+
+.slider-control-row .range-slider {
+  flex: 1;
+  min-width: 0;
+  direction: ltr;
+}
+
+.slider-glyph {
+  flex-shrink: 0;
+  min-width: 22px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+}
+
+.slider-glyph-sm {
+  font-size: 13px;
+}
+
+.slider-glyph-lg {
+  font-size: 21px;
+  color: var(--text-primary);
+}
+
+.slider-glyph-ar {
+  font-family: var(--font-arabic);
+  font-weight: 400;
+}
+
+.slider-glyph-ar.slider-glyph-sm {
+  font-size: 14px;
+}
+
+.slider-glyph-ar.slider-glyph-lg {
+  font-size: 24px;
+}
+
+.slider-glyph .glyph-ar {
+  display: none;
+  font-family: var(--font-arabic);
+  font-weight: 400;
+}
+
+html[lang="ar"] .slider-glyph .glyph-en {
+  display: none;
+}
+
+html[lang="ar"] .slider-glyph .glyph-ar {
+  display: inline;
+}
+
+html[lang="ar"] .slider-glyph-sm .glyph-ar {
+  font-size: 14px;
+}
+
+html[lang="ar"] .slider-glyph-lg .glyph-ar {
+  font-size: 24px;
+}
+
 .type-preview-arabic {
   padding: 10px 14px;
   background: var(--bg-page);
@@ -2366,27 +2446,28 @@ html[lang="ar"] .study-prose[lang="en"] {
   border: 1px solid var(--border);
   border-radius: 26px;
   box-shadow: var(--shadow-card);
-  padding: 18px 20px 20px;
+  padding: 22px 22px 24px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 
 .ob-top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 26px;
+  min-height: 30px;
 }
 
 .ob-step-counter {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--text-muted);
 }
 
 .ob-skip-btn {
-  font-size: 13px;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
@@ -2397,7 +2478,7 @@ html[lang="ar"] .study-prose[lang="en"] {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 6px 2px;
+  padding: 8px 2px;
   animation: obFadeIn 0.24s var(--ease-out);
 }
 
@@ -2416,7 +2497,7 @@ html[lang="ar"] .study-prose[lang="en"] {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
   overflow: hidden;
 }
 
@@ -2428,24 +2509,30 @@ html[lang="ar"] .study-prose[lang="en"] {
 
 .ob-title {
   margin: 0;
-  font-size: 22px;
+  font-size: 25px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-primary);
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
 html[lang="ar"] .ob-title {
+  font-size: 26px;
   letter-spacing: 0;
 }
 
 .ob-subtitle,
 .ob-desc {
-  margin: 8px 0 0;
-  font-size: 14px;
-  line-height: 1.55;
+  margin: 10px 0 0;
+  font-size: 15.5px;
+  line-height: 1.6;
   color: var(--text-secondary);
-  max-width: 360px;
+  max-width: 380px;
+}
+
+html[lang="ar"] .ob-subtitle,
+html[lang="ar"] .ob-desc {
+  font-size: 16.5px;
 }
 
 /* Step 1: Language cards (fixed side-by-side order so buttons never swap on click) */
@@ -2454,7 +2541,7 @@ html[lang="ar"] .ob-title {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  margin-top: 22px;
+  margin-top: 24px;
   direction: ltr;
 }
 
@@ -2462,11 +2549,11 @@ html[lang="ar"] .ob-title {
   border: 1.5px solid var(--border);
   background: var(--bg-page);
   border-radius: 18px;
-  padding: 18px 12px;
+  padding: 20px 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   cursor: pointer;
   transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
 }
@@ -2482,7 +2569,7 @@ html[lang="ar"] .ob-title {
 }
 
 .ob-lang-glyph {
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 700;
   color: var(--accent);
   line-height: 1.2;
@@ -2490,32 +2577,110 @@ html[lang="ar"] .ob-title {
 
 .ob-lang-ar-glyph {
   font-family: var(--font-arabic-prose);
-  font-size: 34px;
+  font-size: 36px;
   line-height: 1.05;
 }
 
 .ob-lang-name {
-  font-size: 15.5px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .ob-lang-sub {
-  font-size: 11.5px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--text-secondary);
 }
 
 .ob-note {
-  margin-top: 14px;
-  padding: 9px 12px;
-  border-radius: 12px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
   background: var(--gold-soft);
   border: 1px solid var(--gold-border);
   color: var(--text-primary);
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.55;
   width: 100%;
+}
+
+html[lang="ar"] .ob-note {
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+/* Step 2: Calm Quick Reading Setup */
+.ob-setup {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  text-align: start;
+}
+
+.ob-setup .ob-title {
+  text-align: center;
+}
+
+.ob-setup-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.ob-setup-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+html[lang="ar"] .ob-setup-label {
+  font-size: 16px;
+}
+
+.ob-segmented .seg-btn {
+  min-height: 44px;
+  font-size: 14.5px;
+}
+
+.ob-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.ob-theme-chip {
+  min-height: 68px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.ob-slider-header {
+  align-items: center;
+}
+
+.ob-slider-header .slider-val {
+  font-size: 15px;
+}
+
+.ob-arabic-preview {
+  padding: 14px;
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ob-page-fit-note {
+  margin-top: 2px;
+  text-align: center;
+}
+
+.ob-footer .primary-btn,
+.ob-footer .secondary-btn {
+  min-height: 48px;
+  font-size: 16px;
 }
 
 /* Visual Mini-Mockups (Steps 2–5) */

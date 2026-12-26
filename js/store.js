@@ -2,6 +2,24 @@ import { REFERENCE_TABS, TAFSIR_CATALOG, TRANSLATION_CATALOG } from './meta.js';
 
 const STORAGE_KEY = 'noor-quran-state-v1';
 
+const DEFAULT_TAFSIR_BY_LANG = {
+  en: ['en-tafisr-ibn-kathir', 'en-tafsir-maarif-ul-quran'],
+  ar: ['ar-tafsir-muyassar', 'ar-tafseer-al-saddi'],
+};
+
+function buildDefaultTafsirOrder(lang = 'en') {
+  const picks = DEFAULT_TAFSIR_BY_LANG[lang === 'ar' ? 'ar' : 'en'];
+  const pickSet = new Set(picks);
+  const rest = TAFSIR_CATALOG.filter((b) => !pickSet.has(b.id)).map((b) => ({
+    id: b.id,
+    enabled: false,
+  }));
+  return [
+    ...picks.map((id) => ({ id, enabled: true })),
+    ...rest,
+  ];
+}
+
 const DEFAULT_STATE = {
   language: 'en', // 'en' | 'ar'
   readingMode: 'scroll', // 'scroll' | 'page'
@@ -20,7 +38,7 @@ const DEFAULT_STATE = {
   tabOrder: REFERENCE_TABS.map((t) => t.id),
   hiddenTabs: [],
   translationOrder: TRANSLATION_CATALOG.map((b) => ({ id: b.id, enabled: b.defaultEnabled })),
-  tafsirOrder: TAFSIR_CATALOG.map((b) => ({ id: b.id, enabled: b.defaultEnabled })),
+  tafsirOrder: buildDefaultTafsirOrder('en'),
   selectedTranslationId: 'en.sahih',
   quranFontSize: 32,
   studyFontSize: 16,
@@ -54,23 +72,6 @@ function mergeState(saved) {
     if (!savedTabs.includes(id)) savedTabs.push(id);
   }
 
-  let savedHidden = Array.isArray(saved.hiddenTabs)
-    ? [...new Set(saved.hiddenTabs.filter((id) => validTabIds.includes(id)))]
-    : [];
-  // Safety: auto-hide Translation / Tafsir if 0 items enabled (when another tab stays visible)
-  const hasEnabledTrans = savedTrans.some((b) => b.enabled);
-  const hasEnabledTafsir = savedBooks.some((b) => b.enabled);
-  if (!hasEnabledTrans && !savedHidden.includes('translation') && validTabIds.length - savedHidden.length > 1) {
-    savedHidden.push('translation');
-  }
-  if (!hasEnabledTafsir && !savedHidden.includes('tafsir') && validTabIds.length - savedHidden.length > 1) {
-    savedHidden.push('tafsir');
-  }
-  // Safety: never allow every tab to be hidden
-  if (savedHidden.length >= validTabIds.length) {
-    savedHidden = savedHidden.filter((id) => id !== savedTabs[0]);
-  }
-
   const validTransIds = TRANSLATION_CATALOG.map((b) => b.id);
   const savedTrans = Array.isArray(saved.translationOrder)
     ? saved.translationOrder.filter((item) => item && validTransIds.includes(item.id))
@@ -89,8 +90,25 @@ function mergeState(saved) {
   const seenBooks = new Set(savedBooks.map((b) => b.id));
   for (const cat of TAFSIR_CATALOG) {
     if (!seenBooks.has(cat.id)) {
-      savedBooks.push({ id: cat.id, enabled: cat.defaultEnabled });
+      savedBooks.push({ id: cat.id, enabled: false });
     }
+  }
+
+  let savedHidden = Array.isArray(saved.hiddenTabs)
+    ? [...new Set(saved.hiddenTabs.filter((id) => validTabIds.includes(id)))]
+    : [];
+  // Safety: auto-hide Translation / Tafsir if 0 items enabled (when another tab stays visible)
+  const hasEnabledTrans = savedTrans.some((b) => b.enabled);
+  const hasEnabledTafsir = savedBooks.some((b) => b.enabled);
+  if (!hasEnabledTrans && !savedHidden.includes('translation') && validTabIds.length - savedHidden.length > 1) {
+    savedHidden.push('translation');
+  }
+  if (!hasEnabledTafsir && !savedHidden.includes('tafsir') && validTabIds.length - savedHidden.length > 1) {
+    savedHidden.push('tafsir');
+  }
+  // Safety: never allow every tab to be hidden
+  if (savedHidden.length >= validTabIds.length) {
+    savedHidden = savedHidden.filter((id) => id !== savedTabs[0]);
   }
 
   return {
@@ -144,7 +162,8 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_STATE);
     return mergeState(JSON.parse(raw));
-  } catch {
+  } catch (err) {
+    console.error('Failed to load saved state:', err);
     return structuredClone(DEFAULT_STATE);
   }
 }
@@ -289,6 +308,16 @@ export function moveTranslationLastForArabic() {
   const rest = state.tabOrder.filter((id) => id !== 'tafsir' && id !== 'translation');
   state.tabOrder = ['tafsir', ...rest, 'translation'];
   emit('tabOrder');
+}
+
+export function applyDefaultTafsirForLanguage(lang) {
+  const prevHidden = state.hiddenTabs.includes('tafsir');
+  state.tafsirOrder = buildDefaultTafsirOrder(lang);
+  if (prevHidden) {
+    state.hiddenTabs = state.hiddenTabs.filter((id) => id !== 'tafsir');
+  }
+  emit('tafsirOrder');
+  if (prevHidden) emit('tabOrder');
 }
 
 export function setOnboardingCompleted(done = true) {

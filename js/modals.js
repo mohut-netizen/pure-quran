@@ -1,6 +1,7 @@
 import { JUZ_LIST, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta } from './meta.js';
 import { escapeHtml } from './api.js';
 import {
+  applyDefaultTafsirForLanguage,
   getHiddenTabs,
   getState,
   getVisibleTabs,
@@ -340,6 +341,7 @@ export class ModalsController {
         const nextLang = btn.dataset.langChoice;
         if (nextLang === getState().language) return;
         setLanguage(nextLang);
+        applyDefaultTafsirForLanguage(nextLang);
         let tabOrderChanged = false;
         if (nextLang === 'ar') {
           moveTranslationLastForArabic();
@@ -357,6 +359,7 @@ export class ModalsController {
         this.pageJumpPreview.textContent = getPageSummary(Number(this.pageJumpInput.value) || 1);
         this.syncSettingsUI();
         this.onSettingsChange('language');
+        this.onSettingsChange('tafsirOrder');
         if (tabOrderChanged) {
           this.onSettingsChange('tabOrder');
           this.onToast(t('toastArabicTafsirFirst'));
@@ -760,17 +763,38 @@ export class ModalsController {
   }
 
   renderTafsirStackList() {
-    const container = document.getElementById('tafsir-stack-list');
+    const enabledSection = document.getElementById('enabled-tafsir-section');
+    const enabledList = document.getElementById('tafsir-enabled-list');
+    const disabledSection = document.getElementById('disabled-tafsir-section');
+    const disabledList = document.getElementById('tafsir-disabled-list');
+    if (!enabledList || !disabledList) return;
+
     const byId = new Map(TAFSIR_CATALOG.map((b) => [b.id, b]));
     const order = getState().tafsirOrder;
+    const currentLang = getState().language === 'ar' ? 'ar' : 'en';
 
-    // [ ⋮⋮ ] drag handle on left, Book/Author middle, [ switch ] on right
-    container.innerHTML = order
-      .map((entry, idx) => {
+    const enabledEntries = order.filter((item) => item.enabled && byId.has(item.id));
+    const disabledEntries = order
+      .filter((item) => !item.enabled && byId.has(item.id))
+      .sort((a, b) => {
+        const aMatch = byId.get(a.id).lang === currentLang ? 0 : 1;
+        const bMatch = byId.get(b.id).lang === currentLang ? 0 : 1;
+        return aMatch - bMatch;
+      });
+
+    if (enabledSection) {
+      enabledSection.classList.toggle('hidden', enabledEntries.length === 0);
+    }
+    if (disabledSection) {
+      disabledSection.classList.toggle('hidden', disabledEntries.length === 0);
+    }
+
+    // Enabled books at top: [ ⋮⋮ ] drag handle on left, Book/Author middle, [ switch checked ] on right
+    enabledList.innerHTML = enabledEntries
+      .map((entry) => {
         const book = byId.get(entry.id);
-        if (!book) return '';
         return `
-          <div class="reorder-item${entry.enabled ? '' : ' disabled-item'}" data-drag-id="${book.id}">
+          <div class="reorder-item" data-drag-id="${book.id}">
             ${this.dragHandleMarkup()}
             <div class="reorder-info">
               <div class="reorder-title">
@@ -779,18 +803,38 @@ export class ModalsController {
               </div>
               <div class="reorder-sub"><bdi dir="${book.dir}" lang="${book.lang}">${escapeHtml(book.author)}</bdi></div>
             </div>
-            <input type="checkbox" class="ios-switch" data-tafsir-toggle="${idx}" ${entry.enabled ? 'checked' : ''} aria-label="${escapeHtml(t('ariaEnableBook', { name: book.name }))}" />
+            <input type="checkbox" class="ios-switch" data-tafsir-toggle="${book.id}" checked aria-label="${escapeHtml(t('ariaEnableBook', { name: book.name }))}" />
           </div>
         `;
       })
       .join('');
 
-    container.querySelectorAll('[data-tafsir-toggle]').forEach((cb) => {
+    // Disabled books cleanly below (same-language books shown first)
+    disabledList.innerHTML = disabledEntries
+      .map((entry) => {
+        const book = byId.get(entry.id);
+        return `
+          <div class="reorder-item disabled-item">
+            <div class="reorder-info">
+              <div class="reorder-title">
+                <bdi dir="${book.dir}" lang="${book.lang}">${escapeHtml(book.name)}</bdi>
+                <span class="lang-badge ${book.lang === 'ar' ? 'ar' : ''}">${book.lang.toUpperCase()}</span>
+              </div>
+              <div class="reorder-sub"><bdi dir="${book.dir}" lang="${book.lang}">${escapeHtml(book.author)}</bdi></div>
+            </div>
+            <input type="checkbox" class="ios-switch" data-tafsir-toggle="${book.id}" aria-label="${escapeHtml(t('ariaEnableBook', { name: book.name }))}" />
+          </div>
+        `;
+      })
+      .join('');
+
+    const bindToggle = (cb) => {
       cb.addEventListener('change', () => {
-        const idx = Number(cb.dataset.tafsirToggle);
+        const id = cb.dataset.tafsirToggle;
         const prevHidden = getState().hiddenTabs.includes('tafsir');
-        const next = getState().tafsirOrder.map((item) => ({ ...item }));
-        next[idx].enabled = cb.checked;
+        const next = getState().tafsirOrder.map((item) =>
+          item.id === id ? { ...item, enabled: cb.checked } : { ...item }
+        );
         setTafsirOrder(next);
         const nowHidden = getState().hiddenTabs.includes('tafsir');
         this.renderTafsirStackList();
@@ -804,13 +848,20 @@ export class ModalsController {
           this.onSettingsChange('tabOrder');
         }
       });
-    });
+    };
+
+    enabledList.querySelectorAll('[data-tafsir-toggle]').forEach(bindToggle);
+    disabledList.querySelectorAll('[data-tafsir-toggle]').forEach(bindToggle);
 
     if (this.detachTafsirDrag) this.detachTafsirDrag();
-    this.detachTafsirDrag = attachVerticalDragReorder(container, {
-      onReorder: (newIds) => {
-        const byEntryId = new Map(getState().tafsirOrder.map((item) => [item.id, item]));
-        const next = newIds.map((id) => ({ ...byEntryId.get(id) })).filter((i) => i && i.id);
+    this.detachTafsirDrag = attachVerticalDragReorder(enabledList, {
+      onReorder: (newEnabledIds) => {
+        const enabledSet = new Set(newEnabledIds);
+        const disabled = getState().tafsirOrder.filter((item) => !enabledSet.has(item.id));
+        const next = [
+          ...newEnabledIds.map((id) => ({ id, enabled: true })),
+          ...disabled.map((item) => ({ ...item, enabled: false })),
+        ];
         setTafsirOrder(next);
         this.renderTafsirStackList();
         this.updateSettingsMenuSummaries();

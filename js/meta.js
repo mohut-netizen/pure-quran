@@ -14,7 +14,7 @@ export const REFERENCE_TABS = [
   },
   {
     "id": "tafsir",
-    "label": "Tafsir Books",
+    "label": "Tafsir",
     "shortLabel": "Tafsir",
     "description": "Add multiple Arabic & English commentaries, shown block by block for comparative study"
   },
@@ -202,7 +202,7 @@ export const TAFSIR_CATALOG = [
     "author": "مجمع الملك فهد",
     "lang": "ar",
     "dir": "rtl",
-    "defaultEnabled": true
+    "defaultEnabled": false
   },
   {
     "id": "ar-tafseer-al-saddi",
@@ -211,7 +211,7 @@ export const TAFSIR_CATALOG = [
     "author": "عبد الرحمن السعدي",
     "lang": "ar",
     "dir": "rtl",
-    "defaultEnabled": true
+    "defaultEnabled": false
   },
   {
     "id": "en-al-jalalayn",

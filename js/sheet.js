@@ -4,14 +4,12 @@ import {
   escapeHtml,
   fetchArabicDictionary,
   fetchAsbabAlNuzul,
-  fetchPage,
   fetchTafsirVerse,
   fetchTranslations,
   fetchVerse,
   fetchWordByWord,
   formatCopyArabicVerse,
   formatStudyTextToHtml,
-  formatVersesForCopy,
   getCachedVerse,
   normalizeForKfgqpc,
   stripLeadingBismillah,
@@ -28,11 +26,11 @@ import { formatSurahName, formatTab, isRtl, t } from './i18n.js';
 import { attachHorizontalDragReorder } from './drag.js';
 
 export class VerseSheet {
-  constructor({ onClose, onBookmarkChange, onEditTabs, onOpenCopyRange, onPlayFrom, onPlaySingle, onOpenAudioSettings, onToast }) {
+  constructor({ onClose, onBookmarkChange, onEditTabs, onOpenShare, onPlayFrom, onPlaySingle, onOpenAudioSettings, onToast }) {
     this.onClose = onClose;
     this.onBookmarkChange = onBookmarkChange;
     this.onEditTabs = onEditTabs;
-    this.onOpenCopyRange = onOpenCopyRange;
+    this.onOpenShare = onOpenShare;
     this.onPlayFrom = onPlayFrom;
     this.onPlaySingle = onPlaySingle;
     this.onOpenAudioSettings = onOpenAudioSettings;
@@ -56,8 +54,7 @@ export class VerseSheet {
     this.moreMenu = document.getElementById('sheet-more-menu');
     this.btnMorePlaySingle = document.getElementById('btn-more-play-single');
     this.btnMoreAudioSettings = document.getElementById('btn-more-audio-settings');
-    this.btnMoreCopyRange = document.getElementById('btn-more-copy-range');
-    this.btnMoreCopyPage = document.getElementById('btn-more-copy-page');
+    this.btnMoreShare = document.getElementById('btn-more-share');
     this.btnMoreEditTabs = document.getElementById('btn-more-edit-tabs');
     this.btnExpand = document.getElementById('btn-sheet-expand');
     this.btnClose = document.getElementById('btn-sheet-close');
@@ -161,27 +158,10 @@ export class VerseSheet {
       this.btnMore.setAttribute('aria-expanded', String(!open));
     });
 
-    this.btnMoreCopyRange?.addEventListener('click', () => {
+    this.btnMoreShare?.addEventListener('click', () => {
       this.closeMoreMenu();
-      if (this.onOpenCopyRange) {
-        this.onOpenCopyRange({ surah: this.surah, ayah: this.ayah, page: this.page });
-      }
-    });
-
-    this.btnMoreCopyPage?.addEventListener('click', async () => {
-      this.closeMoreMenu();
-      try {
-        const ayahs = await fetchPage(this.page);
-        const list = ayahs.map((a) => ({
-          text: a.text,
-          surahNum: a.surah.number,
-          ayahNum: a.numberInSurah,
-        }));
-        const formatted = formatVersesForCopy(list);
-        await copyTextToClipboard(formatted);
-        this.onToast(t('toastPageCopied', { page: this.page }));
-      } catch {
-        this.onToast(t('toastCopyError'));
+      if (this.onOpenShare) {
+        this.onOpenShare({ surah: this.surah, ayah: this.ayah, page: this.page });
       }
     });
 

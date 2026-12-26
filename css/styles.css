@@ -1455,6 +1455,51 @@ html[lang="ar"] .gesture-hint {
   justify-content: center;
 }
 
+.share-range-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.share-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-action-btn {
+  width: 100%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14.5px;
+}
+
+.share-action-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.share-action-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.share-action-btn .icon-audio-download {
+  display: none;
+}
+
+.share-action-btn.is-download-mode .icon-audio-share {
+  display: none;
+}
+
+.share-action-btn.is-download-mode .icon-audio-download {
+  display: block;
+}
+
 /* Tafsir Books Manager — Inline Book Info Accordion */
 .tafsir-entry {
   display: flex;

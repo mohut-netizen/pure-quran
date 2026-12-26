@@ -18,8 +18,8 @@ Shared terms for referring to the app's screens, bars, and controls.
 |---|---|
 | **Verse Study Sheet** | Popup opened by holding or double-tapping a verse (`Standard` `76dvh`, `Expanded` `100dvh`, or `Full-Screen Mode`) |
 | **Grab Bar** | Top handle + verse ref/title + action icons (`Play`, `Copy`, `Bookmark`, `⋯` More, `Expand`, `Close`) |
-| **More (`⋯`) Menu** | Overflow popover in the Grab Bar (`Play This Verse Only`, `Audio Settings…`, `Copy Range (A–B)…`, `Copy Full Page`, `Customize study tabs`) |
-| **Copy Range Modal** | Single-Surah `From` / `To` verse range copier |
+| **More (`⋯`) Menu** | Overflow popover in the Grab Bar (`Play This Verse Only`, `Audio Settings…`, `Share…`, `Customize study tabs`) |
+| **Share Modal** | Unified share sheet for **This Verse**, **Range (A–B)**, or **Full Page** with **Share Text**, **Copy Text**, and **Share Audio (MP3)** |
 | **Verse Panel** | Scrollable 2-line Arabic ayah strip right below the Grab Bar |
 | **Study Tabs** | Horizontal pill strip (`Tafsir`, `Word-by-Word`, `Arabic Dictionary`, `Cause of Revelation`, `Translation`) |
 | **Edit Tabs Pill** | Pencil icon at the very end of the **Study Tabs** strip |

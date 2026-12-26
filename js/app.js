@@ -175,8 +175,8 @@ async function boot() {
     onEditTabs: () => {
       modals.openSettings('study-tabs');
     },
-    onOpenCopyRange: ({ surah, ayah }) => {
-      modals.openCopyRange({ surah, ayah });
+    onOpenShare: ({ surah, ayah, page }) => {
+      modals.openShare({ surah, ayah, page });
     },
     onPlayFrom: ({ surah, ayah }) => {
       const snap = audio.getSnapshot();
@@ -318,12 +318,12 @@ async function boot() {
     if (e.key === 'Escape') {
       const settingsEl = document.getElementById('settings-modal');
       const navEl = document.getElementById('nav-modal');
-      const copyEl = document.getElementById('copy-range-modal');
+      const shareEl = document.getElementById('share-modal');
       const audioEl = document.getElementById('audio-settings-modal');
       if (audioEl && !audioEl.classList.contains('hidden')) {
         modals.closeOverlay(audioEl);
-      } else if (copyEl && !copyEl.classList.contains('hidden')) {
-        modals.closeOverlay(copyEl);
+      } else if (shareEl && !shareEl.classList.contains('hidden')) {
+        modals.closeOverlay(shareEl);
       } else if (!settingsEl.classList.contains('hidden')) {
         modals.closeOverlay(settingsEl);
       } else if (!navEl.classList.contains('hidden')) {

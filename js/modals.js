@@ -1,5 +1,6 @@
 import { JUZ_LIST, RECITERS, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta } from './meta.js';
-import { copyTextToClipboard, escapeHtml, fetchSurah, formatVersesForCopy } from './api.js';
+import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchVerse, formatVersesForCopy } from './api.js';
+import { buildAudioFile, canShareAudioFiles, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
   applyDefaultTafsirForLanguage,
   getHiddenTabs,
@@ -57,7 +58,7 @@ export class ModalsController {
 
     this.navModal = document.getElementById('nav-modal');
     this.settingsModal = document.getElementById('settings-modal');
-    this.copyRangeModal = document.getElementById('copy-range-modal');
+    this.shareModal = document.getElementById('share-modal');
     this.audioSettingsModal = document.getElementById('audio-settings-modal');
 
     this.surahSearch = document.getElementById('surah-search-input');
@@ -77,7 +78,7 @@ export class ModalsController {
     this.bindModalChrome();
     this.initNavigationModal();
     this.initSettingsModal();
-    this.initCopyRangeModal();
+    this.initShareModal();
     this.initAudioSettingsModal();
   }
 
@@ -89,7 +90,7 @@ export class ModalsController {
       });
     });
 
-    [this.navModal, this.settingsModal, this.copyRangeModal, this.audioSettingsModal].forEach((overlay) => {
+    [this.navModal, this.settingsModal, this.shareModal, this.audioSettingsModal].forEach((overlay) => {
       if (!overlay) return;
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeOverlay(overlay);
@@ -366,7 +367,7 @@ export class ModalsController {
         }
         this.renderSurahList(this.surahSearch.value.trim());
         this.renderJuzGrid();
-        this.populateCopyRangeSurahs();
+        this.populateShareRangeSurahs();
         this.populateAudioRangeSurahs();
         this.renderAudioReciterList();
         this.pageJumpPreview.textContent = getPageSummary(Number(this.pageJumpInput.value) || 1);
@@ -1015,115 +1016,324 @@ export class ModalsController {
     });
   }
 
-  initCopyRangeModal() {
-    if (!this.copyRangeModal) return;
-    this.copyRangeSurah = document.getElementById('copy-range-surah');
-    this.copyFromAyah = document.getElementById('copy-from-ayah');
-    this.copyToAyah = document.getElementById('copy-to-ayah');
-    this.copyRangeMeta = document.getElementById('copy-range-meta');
-    this.btnCopyRangeGo = document.getElementById('btn-copy-range-go');
+  initShareModal() {
+    if (!this.shareModal) return;
+    this.shareScope = 'verse'; // 'verse' | 'range' | 'page'
+    this.shareContext = { surah: 1, ayah: 1, page: 1 };
+    this.shareRangeSection = document.getElementById('share-range-section');
+    this.shareRangeSurah = document.getElementById('share-range-surah');
+    this.shareFromAyah = document.getElementById('share-from-ayah');
+    this.shareToAyah = document.getElementById('share-to-ayah');
+    this.shareSummary = document.getElementById('share-summary');
+    this.shareStatus = document.getElementById('share-status');
+    this.btnShareText = document.getElementById('btn-share-text');
+    this.btnShareCopy = document.getElementById('btn-share-copy');
+    this.btnShareAudio = document.getElementById('btn-share-audio');
+    this.btnShareAudioLabel = document.getElementById('btn-share-audio-label');
 
-    this.populateCopyRangeSurahs();
+    this.populateShareRangeSurahs();
 
-    const syncBounds = () => {
-      const meta = getSurahMeta(Number(this.copyRangeSurah.value) || 1);
-      this.copyFromAyah.max = String(meta.v);
-      this.copyToAyah.max = String(meta.v);
-      const a1 = Number(this.copyFromAyah.value) || 1;
-      const a2 = Number(this.copyToAyah.value) || 1;
-      this.copyFromAyah.value = String(Math.max(1, Math.min(meta.v, a1)));
-      this.copyToAyah.value = String(Math.max(1, Math.min(meta.v, a2)));
-    };
-
-    this.copyRangeSurah?.addEventListener('change', () => {
-      syncBounds();
-      this.updateCopyRangeMeta();
-    });
-    this.copyFromAyah?.addEventListener('input', () => this.updateCopyRangeMeta());
-    this.copyToAyah?.addEventListener('input', () => this.updateCopyRangeMeta());
-
-    this.btnCopyRangeGo?.addEventListener('click', async () => {
-      const { surah, a1, a2, count, error } = this.getCopyRangeSelection();
-      if (error) {
-        this.updateCopyRangeMeta();
+    const setStatus = (text, kind = '') => {
+      if (!this.shareStatus) return;
+      if (!text) {
+        this.shareStatus.className = 'feedback-status hidden';
+        this.shareStatus.textContent = '';
         return;
       }
-      this.btnCopyRangeGo.disabled = true;
-      this.btnCopyRangeGo.textContent = t('btnCopying');
+      this.shareStatus.textContent = text;
+      this.shareStatus.className = 'feedback-status';
+      if (kind) this.shareStatus.classList.add(kind);
+    };
+    this.setShareStatus = setStatus;
+
+    const setBusy = (busy) => {
+      [this.btnShareText, this.btnShareCopy, this.btnShareAudio].forEach((b) => {
+        if (b) b.disabled = busy;
+      });
+    };
+
+    this.shareModal.querySelectorAll('[data-share-scope]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.shareScope = btn.dataset.shareScope;
+        this.shareModal.querySelectorAll('[data-share-scope]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        setStatus('');
+        this.updateShareSummary();
+      });
+    });
+
+    const syncBounds = () => {
+      const meta = getSurahMeta(Number(this.shareRangeSurah.value) || 1);
+      this.shareFromAyah.max = String(meta.v);
+      this.shareToAyah.max = String(meta.v);
+      this.shareFromAyah.value = String(Math.max(1, Math.min(meta.v, Number(this.shareFromAyah.value) || 1)));
+      this.shareToAyah.value = String(Math.max(1, Math.min(meta.v, Number(this.shareToAyah.value) || 1)));
+    };
+
+    this.shareRangeSurah?.addEventListener('change', () => {
+      syncBounds();
+      setStatus('');
+      this.updateShareSummary();
+    });
+    this.shareFromAyah?.addEventListener('input', () => {
+      setStatus('');
+      this.updateShareSummary();
+    });
+    this.shareToAyah?.addEventListener('input', () => {
+      setStatus('');
+      this.updateShareSummary();
+    });
+
+    const resolveItems = async () => {
+      const sel = this.getShareSelection();
+      if (sel.error) throw new Error(sel.error);
+
+      if (sel.scope === 'verse') {
+        const v = await fetchVerse(sel.surah, sel.ayah);
+        return {
+          sel,
+          items: [{ text: v.text, surahNum: sel.surah, ayahNum: sel.ayah }],
+        };
+      }
+      if (sel.scope === 'range') {
+        const ayahs = await fetchSurah(sel.surah);
+        const items = ayahs
+          .filter((v) => v.numberInSurah >= sel.a1 && v.numberInSurah <= sel.a2)
+          .map((v) => ({ text: v.text, surahNum: sel.surah, ayahNum: v.numberInSurah }));
+        return { sel, items };
+      }
+      const ayahs = await fetchPage(sel.page);
+      const items = ayahs.map((a) => ({
+        text: a.text,
+        surahNum: a.surah.number,
+        ayahNum: a.numberInSurah,
+      }));
+      return { sel, items };
+    };
+
+    const formatRefLine = (sel) => {
+      if (sel.scope === 'page') return t('pageLabel', { page: sel.page });
+      const meta = getSurahMeta(sel.surah);
+      if (sel.scope === 'range' && sel.a1 !== sel.a2) {
+        return isRtl()
+          ? `سورة ${meta.ar}: ${sel.a1}–${sel.a2}`
+          : `${meta.en} ${sel.surah}:${sel.a1}–${sel.a2}`;
+      }
+      const a = sel.scope === 'range' ? sel.a1 : sel.ayah;
+      return isRtl() ? `سورة ${meta.ar}: ${a}` : `${meta.en} ${sel.surah}:${a}`;
+    };
+
+    const buildFileName = (sel) => {
+      if (sel.scope === 'page') return `pure-quran-page-${sel.page}.mp3`;
+      if (sel.scope === 'range' && sel.a1 !== sel.a2) return `pure-quran-${sel.surah}-${sel.a1}-${sel.a2}.mp3`;
+      const a = sel.scope === 'range' ? sel.a1 : sel.ayah;
+      return `pure-quran-${sel.surah}-${a}.mp3`;
+    };
+
+    this.btnShareText?.addEventListener('click', async () => {
+      const check = this.getShareSelection();
+      if (check.error) {
+        this.updateShareSummary();
+        return;
+      }
+      setBusy(true);
+      setStatus('');
       try {
-        const ayahs = await fetchSurah(surah);
-        const list = ayahs
-          .filter((v) => v.numberInSurah >= a1 && v.numberInSurah <= a2)
-          .map((v) => ({
-            text: v.text,
-            surahNum: surah,
-            ayahNum: v.numberInSurah,
-          }));
-        const formatted = formatVersesForCopy(list);
-        await copyTextToClipboard(formatted);
-        this.closeOverlay(this.copyRangeModal);
-        this.onToast(
-          count === 1 ? t('toastRangeCopiedOne') : t('toastRangeCopied', { count })
-        );
+        const { sel, items } = await resolveItems();
+        const pureArabic = formatVersesForCopy(items);
+        const refLine = formatRefLine(sel);
+        const payload = `${pureArabic}\n\n— ${refLine}`;
+        const outcome = await shareTextOrCopy({ title: refLine, text: payload });
+        if (outcome === 'copied') {
+          this.closeOverlay(this.shareModal);
+          this.onToast(t('toastShareTextCopied'));
+        } else if (outcome === 'shared') {
+          this.closeOverlay(this.shareModal);
+        }
       } catch {
-        this.onToast(t('toastCopyError'));
+        setStatus(t('toastCopyError'), 'is-error');
       } finally {
-        this.btnCopyRangeGo.disabled = false;
-        this.btnCopyRangeGo.textContent = t('btnCopy');
+        setBusy(false);
+        this.updateShareSummary();
+      }
+    });
+
+    this.btnShareCopy?.addEventListener('click', async () => {
+      const check = this.getShareSelection();
+      if (check.error) {
+        this.updateShareSummary();
+        return;
+      }
+      setBusy(true);
+      setStatus('');
+      try {
+        const { sel, items } = await resolveItems();
+        const pureArabic = formatVersesForCopy(items);
+        await copyTextToClipboard(pureArabic);
+        this.closeOverlay(this.shareModal);
+        if (sel.scope === 'page') {
+          this.onToast(t('toastPageCopied', { page: sel.page }));
+        } else if (items.length === 1) {
+          this.onToast(t('toastVerseCopied'));
+        } else {
+          this.onToast(t('toastRangeCopied', { count: items.length }));
+        }
+      } catch {
+        setStatus(t('toastCopyError'), 'is-error');
+      } finally {
+        setBusy(false);
+        this.updateShareSummary();
+      }
+    });
+
+    this.btnShareAudio?.addEventListener('click', async () => {
+      const check = this.getShareSelection();
+      if (check.error) {
+        this.updateShareSummary();
+        return;
+      }
+      if (check.scope === 'range' && check.count > 40) {
+        setStatus(t('shareAudioMaxError'), 'is-error');
+        return;
+      }
+      setBusy(true);
+      try {
+        const { sel, items } = await resolveItems();
+        if (items.length > 40) {
+          setStatus(t('shareAudioMaxError'), 'is-error');
+          return;
+        }
+        const activeId = getState().audio?.reciter || 'ar.alafasy';
+        const reciter = RECITERS.find((r) => r.id === activeId) || RECITERS[0];
+        setStatus(t('shareAudioPreparing', { done: 0, total: items.length }));
+        const file = await buildAudioFile({
+          reciter,
+          items,
+          fileName: buildFileName(sel),
+          onProgress: (done, total) => {
+            setStatus(t('shareAudioPreparing', { done, total }));
+          },
+        });
+        const outcome = await shareAudioFileOrDownload({ file, title: formatRefLine(sel) });
+        setStatus('');
+        if (outcome === 'downloaded') {
+          this.closeOverlay(this.shareModal);
+          this.onToast(t('toastAudioDownloaded'));
+        } else if (outcome === 'shared') {
+          this.closeOverlay(this.shareModal);
+        }
+      } catch {
+        setStatus(t('shareAudioError'), 'is-error');
+      } finally {
+        setBusy(false);
+        this.updateShareSummary();
       }
     });
   }
 
-  populateCopyRangeSurahs() {
-    if (!this.copyRangeSurah) return;
-    const prev = this.copyRangeSurah.value || '1';
-    this.copyRangeSurah.innerHTML = SURAHS.map(
+  populateShareRangeSurahs() {
+    if (!this.shareRangeSurah) return;
+    const prev = this.shareRangeSurah.value || '1';
+    this.shareRangeSurah.innerHTML = SURAHS.map(
       (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(formatSurahName(s))}</option>`
     ).join('');
-    this.copyRangeSurah.value = prev;
+    this.shareRangeSurah.value = prev;
   }
 
-  getCopyRangeSelection() {
-    const surah = Math.max(1, Math.min(114, Number(this.copyRangeSurah?.value) || 1));
+  getShareSelection() {
+    const scope = this.shareScope || 'verse';
+    if (scope === 'verse') {
+      return {
+        scope,
+        surah: this.shareContext.surah,
+        ayah: this.shareContext.ayah,
+        count: 1,
+        error: null,
+      };
+    }
+    if (scope === 'page') {
+      return {
+        scope,
+        page: this.shareContext.page,
+        count: null,
+        error: null,
+      };
+    }
+    const surah = Math.max(1, Math.min(114, Number(this.shareRangeSurah?.value) || 1));
     const meta = getSurahMeta(surah);
-    const a1 = Math.max(1, Math.min(meta.v, Number(this.copyFromAyah?.value) || 1));
-    const a2 = Math.max(1, Math.min(meta.v, Number(this.copyToAyah?.value) || 1));
-
+    const a1 = Math.max(1, Math.min(meta.v, Number(this.shareFromAyah?.value) || 1));
+    const a2 = Math.max(1, Math.min(meta.v, Number(this.shareToAyah?.value) || 1));
     if (a1 > a2) {
-      return { surah, a1, a2, count: 0, error: t('copyRangeErrorOrder') };
+      return { scope, surah, a1, a2, count: 0, error: t('copyRangeErrorOrder') };
     }
-    const count = a2 - a1 + 1;
-    return { surah, a1, a2, count, error: null };
+    return { scope, surah, a1, a2, count: a2 - a1 + 1, error: null };
   }
 
-  updateCopyRangeMeta() {
-    if (!this.copyRangeMeta || !this.btnCopyRangeGo) return;
-    const { count, error } = this.getCopyRangeSelection();
-    if (error) {
-      this.copyRangeMeta.textContent = error;
-      this.copyRangeMeta.classList.add('is-error');
-      this.btnCopyRangeGo.disabled = true;
+  updateShareSummary() {
+    if (!this.shareSummary) return;
+    const sel = this.getShareSelection();
+    this.shareRangeSection?.classList.toggle('hidden', sel.scope !== 'range');
+
+    const supportsNativeAudioShare = canShareAudioFiles();
+    if (this.btnShareAudio) {
+      this.btnShareAudio.classList.toggle('is-download-mode', !supportsNativeAudioShare);
+    }
+    if (this.btnShareAudioLabel) {
+      this.btnShareAudioLabel.textContent = supportsNativeAudioShare
+        ? t('btnShareAudio')
+        : t('btnDownloadAudio');
+    }
+
+    const activeId = getState().audio?.reciter || 'ar.alafasy';
+    const reciter = RECITERS.find((r) => r.id === activeId) || RECITERS[0];
+    const reciterName = isRtl() ? reciter.shortAr : reciter.shortEn;
+
+    if (sel.error) {
+      this.shareSummary.textContent = sel.error;
+      this.shareSummary.classList.add('is-error');
+      if (this.btnShareText) this.btnShareText.disabled = true;
+      if (this.btnShareCopy) this.btnShareCopy.disabled = true;
+      if (this.btnShareAudio) this.btnShareAudio.disabled = true;
+      return;
+    }
+
+    this.shareSummary.classList.remove('is-error');
+    if (this.btnShareText) this.btnShareText.disabled = false;
+    if (this.btnShareCopy) this.btnShareCopy.disabled = false;
+    if (this.btnShareAudio) this.btnShareAudio.disabled = false;
+
+    if (sel.scope === 'verse') {
+      const meta = getSurahMeta(sel.surah);
+      this.shareSummary.textContent = `${formatSurahName(meta)} ${sel.surah}:${sel.ayah} · ${reciterName}`;
+    } else if (sel.scope === 'range') {
+      const countTxt = sel.count === 1 ? t('copyRangeCountOne') : t('copyRangeCount', { count: sel.count });
+      this.shareSummary.textContent = `${countTxt} · ${reciterName}`;
     } else {
-      this.copyRangeMeta.textContent =
-        count === 1 ? t('copyRangeCountOne') : t('copyRangeCount', { count });
-      this.copyRangeMeta.classList.remove('is-error');
-      this.btnCopyRangeGo.disabled = false;
+      this.shareSummary.textContent = `${t('pageLabel', { page: sel.page })} · ${reciterName}`;
     }
   }
 
-  openCopyRange({ surah, ayah }) {
-    if (!this.copyRangeModal) return;
-    this.populateCopyRangeSurahs();
+  openShare({ surah, ayah, page }) {
+    if (!this.shareModal) return;
     const s = Math.max(1, Math.min(114, Number(surah) || 1));
     const m = getSurahMeta(s);
     const a = Math.max(1, Math.min(m.v, Number(ayah) || 1));
-    this.copyRangeSurah.value = String(s);
-    this.copyFromAyah.max = String(m.v);
-    this.copyFromAyah.value = String(a);
-    this.copyToAyah.max = String(m.v);
-    this.copyToAyah.value = String(a);
-    this.updateCopyRangeMeta();
-    this.openOverlay(this.copyRangeModal);
+    const p = Math.max(1, Math.min(TOTAL_PAGES, Number(page) || 1));
+    this.shareContext = { surah: s, ayah: a, page: p };
+    this.shareScope = 'verse';
+    this.shareModal.querySelectorAll('[data-share-scope]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.shareScope === 'verse');
+    });
+    this.populateShareRangeSurahs();
+    this.shareRangeSurah.value = String(s);
+    this.shareFromAyah.max = String(m.v);
+    this.shareToAyah.max = String(m.v);
+    this.shareFromAyah.value = String(a);
+    this.shareToAyah.value = String(a);
+    if (this.setShareStatus) this.setShareStatus('');
+    this.updateShareSummary();
+    this.openOverlay(this.shareModal);
   }
 
   initAudioSettingsModal() {

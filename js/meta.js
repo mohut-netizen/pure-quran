@@ -305,7 +305,7 @@ export const TAFSIR_CATALOG = [
   },
   {
     "id": "en-tafsir-al-mukhtasar",
-    "name": "A Brief Explanation (Al-Mukhtasar)",
+    "name": "A Brief Explanation of the Glorious Quran (Al-Mukhtasar)",
     "shortName": "Al-Mukhtasar",
     "author": "Tafsir Center for Quranic Studies",
     "lang": "en",

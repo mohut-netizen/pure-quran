@@ -2584,11 +2584,13 @@ html[lang="ar"] .slider-glyph-lg .glyph-ar {
 .reorder-title {
   font-size: 13.5px;
   font-weight: 600;
+  line-height: 1.35;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
   direction: ltr;
-  gap: 6px;
+  gap: 3px 6px;
 }
 
 .reorder-sub {

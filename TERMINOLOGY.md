@@ -24,7 +24,7 @@ Shared terms for referring to the app's screens, bars, and controls.
 | **Study Tabs** | Horizontal pill strip (`Tafsir`, `Word-by-Word`, `Arabic Dictionary`, `Cause of Revelation`, `Translation`) |
 | **Edit Tabs Pill** | Pencil icon at the very end of the **Study Tabs** strip |
 | **Study Panel** | Scrollable area beneath the **Study Tabs** |
-| **Study Card** | Each individual Translation or Tafsir entry inside the **Study Panel** |
+| **Study Card** | Each card inside the **Study Panel** (Translation, Tafsir, Cause of Revelation, etc.) |
 | **Sheet Footer** | Pinned `Previous` / verse ref / `Next` bar at the bottom of the sheet |
 
 ## Settings & Onboarding
@@ -32,8 +32,10 @@ Shared terms for referring to the app's screens, bars, and controls.
 | Term | What it refers to |
 |---|---|
 | **Settings Pills** | `General` · `Study Tabs` · `About` |
+| **Study Tabs Text** | Text size setting inside `General` controlling body/meaning text across all **Study Tabs** |
 | **Active Tabs** | Top drag-reorderable list of visible **Study Tabs** (`#1` opens by default) |
 | **Add a Reference** | Bottom section inside `Study Tabs` for hidden tabs and book libraries |
-| **Translations Manager** | Drill-down library for enabling and reordering translation editions (`Enabled` + `Available by Language`) |
-| **Tafsir Books** | Drill-down library for enabling, reordering, and inspecting (`ⓘ`) tafsir commentaries (`Enabled` + `Available Books`) |
+| **Translations Library** | Drill-down library (`Translations` in UI) for enabling and reordering translation editions (`Enabled` + `Available by Language`) |
+| **Tafsir Books Library** | Drill-down library (`Tafsir Books` in UI) for enabling, reordering, and inspecting (`ⓘ`) tafsir commentaries (`Enabled` + `Available Books`) |
+| **Navigate Modal** | `Surah` / `Juz` / `Page` jump dialog opened from the **Top Bar** pill |
 | **About Tab** | Holds **Send Feedback** and **Welcome Guide** (2-step language + reading setup replay) |

@@ -121,6 +121,9 @@ async function boot() {
     onEditTabs: () => {
       modals.openSettings('study-tabs');
     },
+    onOpenCopyRange: ({ surah, ayah }) => {
+      modals.openCopyRange({ surah, ayah });
+    },
     onToast: showToast,
   });
 
@@ -221,12 +224,19 @@ async function boot() {
     if (e.key === 'Escape') {
       const settingsEl = document.getElementById('settings-modal');
       const navEl = document.getElementById('nav-modal');
-      if (!settingsEl.classList.contains('hidden')) {
+      const copyEl = document.getElementById('copy-range-modal');
+      if (copyEl && !copyEl.classList.contains('hidden')) {
+        modals.closeOverlay(copyEl);
+      } else if (!settingsEl.classList.contains('hidden')) {
         modals.closeOverlay(settingsEl);
       } else if (!navEl.classList.contains('hidden')) {
         modals.closeOverlay(navEl);
       } else if (sheet.isOpen) {
-        sheet.close();
+        if (sheet.moreMenu && !sheet.moreMenu.classList.contains('hidden')) {
+          sheet.closeMoreMenu();
+        } else {
+          sheet.close();
+        }
       }
     } else if (sheet.isOpen && e.key === 'ArrowRight') {
       sheet.stepVerse(isRtl() ? -1 : 1);

@@ -1,5 +1,5 @@
 import { JUZ_LIST, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta } from './meta.js';
-import { escapeHtml } from './api.js';
+import { copyTextToClipboard, escapeHtml, fetchSurah, formatVersesForCopy } from './api.js';
 import {
   applyDefaultTafsirForLanguage,
   getHiddenTabs,
@@ -53,6 +53,7 @@ export class ModalsController {
 
     this.navModal = document.getElementById('nav-modal');
     this.settingsModal = document.getElementById('settings-modal');
+    this.copyRangeModal = document.getElementById('copy-range-modal');
 
     this.surahSearch = document.getElementById('surah-search-input');
     this.surahList = document.getElementById('surah-list');
@@ -70,6 +71,7 @@ export class ModalsController {
     this.bindModalChrome();
     this.initNavigationModal();
     this.initSettingsModal();
+    this.initCopyRangeModal();
   }
 
   bindModalChrome() {
@@ -80,7 +82,8 @@ export class ModalsController {
       });
     });
 
-    [this.navModal, this.settingsModal].forEach((overlay) => {
+    [this.navModal, this.settingsModal, this.copyRangeModal].forEach((overlay) => {
+      if (!overlay) return;
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeOverlay(overlay);
       });
@@ -356,6 +359,7 @@ export class ModalsController {
         }
         this.renderSurahList(this.surahSearch.value.trim());
         this.renderJuzGrid();
+        this.populateCopyRangeSurahs();
         this.pageJumpPreview.textContent = getPageSummary(Number(this.pageJumpInput.value) || 1);
         this.syncSettingsUI();
         this.onSettingsChange('language');
@@ -958,5 +962,116 @@ export class ModalsController {
         }
       }
     });
+  }
+
+  initCopyRangeModal() {
+    if (!this.copyRangeModal) return;
+    this.copyRangeSurah = document.getElementById('copy-range-surah');
+    this.copyFromAyah = document.getElementById('copy-from-ayah');
+    this.copyToAyah = document.getElementById('copy-to-ayah');
+    this.copyRangeMeta = document.getElementById('copy-range-meta');
+    this.btnCopyRangeGo = document.getElementById('btn-copy-range-go');
+
+    this.populateCopyRangeSurahs();
+
+    const syncBounds = () => {
+      const meta = getSurahMeta(Number(this.copyRangeSurah.value) || 1);
+      this.copyFromAyah.max = String(meta.v);
+      this.copyToAyah.max = String(meta.v);
+      const a1 = Number(this.copyFromAyah.value) || 1;
+      const a2 = Number(this.copyToAyah.value) || 1;
+      this.copyFromAyah.value = String(Math.max(1, Math.min(meta.v, a1)));
+      this.copyToAyah.value = String(Math.max(1, Math.min(meta.v, a2)));
+    };
+
+    this.copyRangeSurah?.addEventListener('change', () => {
+      syncBounds();
+      this.updateCopyRangeMeta();
+    });
+    this.copyFromAyah?.addEventListener('input', () => this.updateCopyRangeMeta());
+    this.copyToAyah?.addEventListener('input', () => this.updateCopyRangeMeta());
+
+    this.btnCopyRangeGo?.addEventListener('click', async () => {
+      const { surah, a1, a2, count, error } = this.getCopyRangeSelection();
+      if (error) {
+        this.updateCopyRangeMeta();
+        return;
+      }
+      this.btnCopyRangeGo.disabled = true;
+      this.btnCopyRangeGo.textContent = t('btnCopying');
+      try {
+        const ayahs = await fetchSurah(surah);
+        const list = ayahs
+          .filter((v) => v.numberInSurah >= a1 && v.numberInSurah <= a2)
+          .map((v) => ({
+            text: v.text,
+            surahNum: surah,
+            ayahNum: v.numberInSurah,
+          }));
+        const formatted = formatVersesForCopy(list);
+        await copyTextToClipboard(formatted);
+        this.closeOverlay(this.copyRangeModal);
+        this.onToast(
+          count === 1 ? t('toastRangeCopiedOne') : t('toastRangeCopied', { count })
+        );
+      } catch {
+        this.onToast(t('toastCopyError'));
+      } finally {
+        this.btnCopyRangeGo.disabled = false;
+        this.btnCopyRangeGo.textContent = t('btnCopy');
+      }
+    });
+  }
+
+  populateCopyRangeSurahs() {
+    if (!this.copyRangeSurah) return;
+    const prev = this.copyRangeSurah.value || '1';
+    this.copyRangeSurah.innerHTML = SURAHS.map(
+      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(formatSurahName(s))}</option>`
+    ).join('');
+    this.copyRangeSurah.value = prev;
+  }
+
+  getCopyRangeSelection() {
+    const surah = Math.max(1, Math.min(114, Number(this.copyRangeSurah?.value) || 1));
+    const meta = getSurahMeta(surah);
+    const a1 = Math.max(1, Math.min(meta.v, Number(this.copyFromAyah?.value) || 1));
+    const a2 = Math.max(1, Math.min(meta.v, Number(this.copyToAyah?.value) || 1));
+
+    if (a1 > a2) {
+      return { surah, a1, a2, count: 0, error: t('copyRangeErrorOrder') };
+    }
+    const count = a2 - a1 + 1;
+    return { surah, a1, a2, count, error: null };
+  }
+
+  updateCopyRangeMeta() {
+    if (!this.copyRangeMeta || !this.btnCopyRangeGo) return;
+    const { count, error } = this.getCopyRangeSelection();
+    if (error) {
+      this.copyRangeMeta.textContent = error;
+      this.copyRangeMeta.classList.add('is-error');
+      this.btnCopyRangeGo.disabled = true;
+    } else {
+      this.copyRangeMeta.textContent =
+        count === 1 ? t('copyRangeCountOne') : t('copyRangeCount', { count });
+      this.copyRangeMeta.classList.remove('is-error');
+      this.btnCopyRangeGo.disabled = false;
+    }
+  }
+
+  openCopyRange({ surah, ayah }) {
+    if (!this.copyRangeModal) return;
+    this.populateCopyRangeSurahs();
+    const s = Math.max(1, Math.min(114, Number(surah) || 1));
+    const m = getSurahMeta(s);
+    const a = Math.max(1, Math.min(m.v, Number(ayah) || 1));
+    this.copyRangeSurah.value = String(s);
+    this.copyFromAyah.max = String(m.v);
+    this.copyFromAyah.value = String(a);
+    this.copyToAyah.max = String(m.v);
+    this.copyToAyah.value = String(a);
+    this.updateCopyRangeMeta();
+    this.openOverlay(this.copyRangeModal);
   }
 }

@@ -1,13 +1,17 @@
 import { getSurahMeta, renderAyahOrb } from './meta.js';
 import {
+  copyTextToClipboard,
   escapeHtml,
   fetchArabicDictionary,
   fetchAsbabAlNuzul,
+  fetchPage,
   fetchTafsirVerse,
   fetchTranslations,
   fetchVerse,
   fetchWordByWord,
+  formatCopyArabicVerse,
   formatStudyTextToHtml,
+  formatVersesForCopy,
   getCachedVerse,
   normalizeForKfgqpc,
   stripLeadingBismillah,
@@ -24,10 +28,11 @@ import { formatSurahName, formatTab, isRtl, t } from './i18n.js';
 import { attachHorizontalDragReorder } from './drag.js';
 
 export class VerseSheet {
-  constructor({ onClose, onBookmarkChange, onEditTabs, onToast }) {
+  constructor({ onClose, onBookmarkChange, onEditTabs, onOpenCopyRange, onToast }) {
     this.onClose = onClose;
     this.onBookmarkChange = onBookmarkChange;
     this.onEditTabs = onEditTabs;
+    this.onOpenCopyRange = onOpenCopyRange;
     this.onToast = onToast;
 
     this.backdrop = document.getElementById('sheet-backdrop');
@@ -41,7 +46,13 @@ export class VerseSheet {
     this.swipeViewport = document.getElementById('sheet-swipe-viewport');
     this.swipeTrack = document.getElementById('sheet-swipe-track');
 
+    this.btnCopy = document.getElementById('btn-sheet-copy');
     this.btnBookmark = document.getElementById('btn-sheet-bookmark');
+    this.btnMore = document.getElementById('btn-sheet-more');
+    this.moreMenu = document.getElementById('sheet-more-menu');
+    this.btnMoreCopyRange = document.getElementById('btn-more-copy-range');
+    this.btnMoreCopyPage = document.getElementById('btn-more-copy-page');
+    this.btnMoreEditTabs = document.getElementById('btn-more-edit-tabs');
     this.btnExpand = document.getElementById('btn-sheet-expand');
     this.btnClose = document.getElementById('btn-sheet-close');
     this.btnEditTabs = document.getElementById('btn-sheet-edit-tabs');
@@ -50,6 +61,7 @@ export class VerseSheet {
     this.footerRef = document.getElementById('sheet-footer-ref');
     this.footerTab = document.getElementById('sheet-footer-tab');
     this.detachTabStripDrag = null;
+    this.copyCheckTimer = null;
 
     this.isOpen = false;
     this.isFullscreen = false;
@@ -95,6 +107,69 @@ export class VerseSheet {
       this.onToast(t('toastBookmarkMoved', { surah: formatSurahName(meta), ref: `${this.surah}:${this.ayah}` }));
     });
 
+    // 1-tap Copy Verse (pure Arabic text only)
+    this.btnCopy?.addEventListener('click', async () => {
+      this.closeMoreMenu();
+      try {
+        const v = getCachedVerse(this.surah, this.ayah) || (await fetchVerse(this.surah, this.ayah));
+        const pure = formatCopyArabicVerse(v.text, this.surah, this.ayah);
+        await copyTextToClipboard(pure);
+        this.btnCopy.classList.add('is-copied');
+        if (this.copyCheckTimer) clearTimeout(this.copyCheckTimer);
+        this.copyCheckTimer = setTimeout(() => {
+          this.btnCopy?.classList.remove('is-copied');
+        }, 1400);
+        this.onToast(t('toastVerseCopied'));
+      } catch {
+        this.onToast(t('toastCopyError'));
+      }
+    });
+
+    // More (⋯) overflow menu for Copy Range, Copy Full Page, and Customize Study Tabs
+    this.btnMore?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!this.moreMenu) return;
+      const open = this.moreMenu.classList.toggle('hidden');
+      this.btnMore.setAttribute('aria-expanded', String(!open));
+    });
+
+    this.btnMoreCopyRange?.addEventListener('click', () => {
+      this.closeMoreMenu();
+      if (this.onOpenCopyRange) {
+        this.onOpenCopyRange({ surah: this.surah, ayah: this.ayah, page: this.page });
+      }
+    });
+
+    this.btnMoreCopyPage?.addEventListener('click', async () => {
+      this.closeMoreMenu();
+      try {
+        const ayahs = await fetchPage(this.page);
+        const list = ayahs.map((a) => ({
+          text: a.text,
+          surahNum: a.surah.number,
+          ayahNum: a.numberInSurah,
+        }));
+        const formatted = formatVersesForCopy(list);
+        await copyTextToClipboard(formatted);
+        this.onToast(t('toastPageCopied', { page: this.page }));
+      } catch {
+        this.onToast(t('toastCopyError'));
+      }
+    });
+
+    this.btnMoreEditTabs?.addEventListener('click', () => {
+      this.closeMoreMenu();
+      if (this.onEditTabs) this.onEditTabs();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (this.moreMenu && !this.moreMenu.classList.contains('hidden')) {
+        if (!e.target.closest('.sheet-more-wrap')) {
+          this.closeMoreMenu();
+        }
+      }
+    });
+
     // Previous / Next Verse buttons — LOCKED to active tab!
     this.btnPrev.addEventListener('click', () => this.stepVerse(-1));
     this.btnNext.addEventListener('click', () => this.stepVerse(1));
@@ -110,7 +185,7 @@ export class VerseSheet {
     let activeDragTarget = null;
     let startHeight = 0;
     const startSheetDrag = (e, target) => {
-      if (this.isFullscreen || !e.isPrimary || e.target.closest('button')) return;
+      if (this.isFullscreen || !e.isPrimary || e.target.closest('button, #sheet-more-menu')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       this.pulling = true;
       activePointerId = e.pointerId;
@@ -272,9 +347,16 @@ export class VerseSheet {
     this.loadVerseContent();
   }
 
+  closeMoreMenu() {
+    if (!this.moreMenu) return;
+    this.moreMenu.classList.add('hidden');
+    this.btnMore?.setAttribute('aria-expanded', 'false');
+  }
+
   close() {
     if (!this.isOpen) return;
     this.isOpen = false;
+    this.closeMoreMenu();
     this.sheet.classList.remove('is-dragging-sheet');
     this.sheet.style.height = '';
     this.sheet.style.transform = '';

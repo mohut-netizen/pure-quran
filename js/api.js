@@ -1,4 +1,4 @@
-import { SEED_PAGES, getSurahMeta } from './meta.js';
+import { SEED_PAGES, getSurahMeta, toArabicIndic } from './meta.js';
 
 const ALQURAN_BASE = 'https://api.alquran.cloud/v1';
 const QURAN_COM_BASE = 'https://api.quran.com/api/v4';
@@ -10,6 +10,8 @@ const pageInflight = new Map();    // pageNum -> Promise<ayahs[]>
 const pageWordsCache = new Map();  // pageNum -> { words, firstVerse }
 const pageWordsInflight = new Map();
 let v4LayoutPromise = null;        // cached QUL 1441H 15-line layout JSON
+const surahCache = new Map();      // surahNum -> ayahs[]
+const surahInflight = new Map();   // surahNum -> Promise<ayahs[]>
 const verseCache = new Map();      // "s:a" -> ayah obj
 const transEntryCache = new Map(); // "s:a:editionId" -> TranslationItem
 const wbwCache = new Map();        // "s:a" -> WordItem[]
@@ -136,6 +138,101 @@ export async function fetchPageWords(pageNum) {
 
 export function getCachedVerse(surah, ayah) {
   return verseCache.get(`${surah}:${ayah}`) || null;
+}
+
+export async function fetchSurah(surahNum) {
+  const s = Math.max(1, Math.min(114, Number(surahNum)));
+  if (surahCache.has(s)) return surahCache.get(s);
+  if (surahInflight.has(s)) return surahInflight.get(s);
+
+  const promise = (async () => {
+    const res = await fetch(`${ALQURAN_BASE}/surah/${s}/quran-uthmani`);
+    if (!res.ok) throw new Error(`Surah ${s} fetch failed (${res.status})`);
+    const json = await res.json();
+    const meta = getSurahMeta(s);
+    const ayahs = (json?.data?.ayahs || []).map((a) => ({
+      number: a.number,
+      text: a.text,
+      numberInSurah: a.numberInSurah,
+      juz: a.juz,
+      page: a.page,
+      hizbQuarter: a.hizbQuarter,
+      sajda: Boolean(a.sajda),
+      surah: {
+        number: meta.n,
+        name: json?.data?.name || meta.ar,
+        englishName: json?.data?.englishName || meta.en,
+        englishNameTranslation: json?.data?.englishNameTranslation || meta.tr,
+        revelationType: json?.data?.revelationType || meta.type,
+        numberOfAyahs: meta.v,
+      },
+    }));
+    surahCache.set(s, ayahs);
+    for (const a of ayahs) {
+      verseCache.set(`${s}:${a.numberInSurah}`, a);
+    }
+    return ayahs;
+  })().finally(() => {
+    surahInflight.delete(s);
+  });
+
+  surahInflight.set(s, promise);
+  return promise;
+}
+
+export function formatCopyArabicVerse(rawText, surahNum, ayahNum) {
+  const cleaned = String(rawText || '').replace(/^\uFEFF/, '').trim();
+  return stripLeadingBismillah(cleaned, surahNum, ayahNum).trim();
+}
+
+export function formatVersesForCopy(ayahList) {
+  if (!Array.isArray(ayahList) || !ayahList.length) return '';
+  if (ayahList.length === 1) {
+    const item = ayahList[0];
+    return formatCopyArabicVerse(item.text, item.surahNum, item.ayahNum);
+  }
+  const groups = [];
+  for (const item of ayahList) {
+    const clean = formatCopyArabicVerse(item.text, item.surahNum, item.ayahNum);
+    if (!clean) continue;
+    const chunk = `${clean} ﴿${toArabicIndic(item.ayahNum)}﴾`;
+    const last = groups[groups.length - 1];
+    if (last && last.surahNum === item.surahNum) {
+      last.chunks.push(chunk);
+    } else {
+      groups.push({ surahNum: item.surahNum, chunks: [chunk] });
+    }
+  }
+  return groups.map((g) => g.chunks.join(' ')).join('\n\n');
+}
+
+export async function copyTextToClipboard(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to legacy textarea fallback
+    }
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  ta.style.top = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(ta);
+  if (!ok) throw new Error('COPY_FAILED');
+  return true;
 }
 
 export async function fetchVerse(surah, ayah) {

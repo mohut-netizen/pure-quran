@@ -192,13 +192,6 @@ export function applyTheme() {
   }
   document.documentElement.style.backgroundColor = THEME_META_COLORS[effective] || '#FBF8F1';
 
-  const label = document.getElementById('hud-theme-label');
-  if (label) {
-    const mode = getState().theme.mode;
-    const cap = formatThemeName(effective);
-    label.textContent = mode === 'auto' ? `${cap} · ${t('themeAutoSuffix')}` : cap;
-  }
-
   if (onChangeCallback) onChangeCallback(effective);
   return effective;
 }

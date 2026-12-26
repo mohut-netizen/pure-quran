@@ -1,4 +1,4 @@
-import { JUZ_LIST, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta } from './meta.js';
+import { JUZ_LIST, RECITERS, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta } from './meta.js';
 import { copyTextToClipboard, escapeHtml, fetchSurah, formatVersesForCopy } from './api.js';
 import {
   applyDefaultTafsirForLanguage,
@@ -44,16 +44,21 @@ function getPageSummary(pageNum) {
 }
 
 export class ModalsController {
-  constructor({ onNavigate, onModeChange, onSettingsChange, onReplayOnboarding, onToast }) {
+  constructor({ onNavigate, onModeChange, onSettingsChange, onReplayOnboarding, onAudioMode, onAudioReciter, onAudioSpeed, onAudioPlayRange, onToast }) {
     this.onNavigate = onNavigate;
     this.onModeChange = onModeChange;
     this.onSettingsChange = onSettingsChange;
     this.onReplayOnboarding = onReplayOnboarding;
+    this.onAudioMode = onAudioMode;
+    this.onAudioReciter = onAudioReciter;
+    this.onAudioSpeed = onAudioSpeed;
+    this.onAudioPlayRange = onAudioPlayRange;
     this.onToast = onToast;
 
     this.navModal = document.getElementById('nav-modal');
     this.settingsModal = document.getElementById('settings-modal');
     this.copyRangeModal = document.getElementById('copy-range-modal');
+    this.audioSettingsModal = document.getElementById('audio-settings-modal');
 
     this.surahSearch = document.getElementById('surah-search-input');
     this.surahList = document.getElementById('surah-list');
@@ -73,6 +78,7 @@ export class ModalsController {
     this.initNavigationModal();
     this.initSettingsModal();
     this.initCopyRangeModal();
+    this.initAudioSettingsModal();
   }
 
   bindModalChrome() {
@@ -83,7 +89,7 @@ export class ModalsController {
       });
     });
 
-    [this.navModal, this.settingsModal, this.copyRangeModal].forEach((overlay) => {
+    [this.navModal, this.settingsModal, this.copyRangeModal, this.audioSettingsModal].forEach((overlay) => {
       if (!overlay) return;
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeOverlay(overlay);
@@ -361,6 +367,8 @@ export class ModalsController {
         this.renderSurahList(this.surahSearch.value.trim());
         this.renderJuzGrid();
         this.populateCopyRangeSurahs();
+        this.populateAudioRangeSurahs();
+        this.renderAudioReciterList();
         this.pageJumpPreview.textContent = getPageSummary(Number(this.pageJumpInput.value) || 1);
         this.syncSettingsUI();
         this.onSettingsChange('language');
@@ -1116,5 +1124,178 @@ export class ModalsController {
     this.copyToAyah.value = String(a);
     this.updateCopyRangeMeta();
     this.openOverlay(this.copyRangeModal);
+  }
+
+  initAudioSettingsModal() {
+    if (!this.audioSettingsModal) return;
+    this.audioRangeSection = document.getElementById('audio-range-section');
+    this.audioRangeSurah = document.getElementById('audio-range-surah');
+    this.audioFromAyah = document.getElementById('audio-from-ayah');
+    this.audioToAyah = document.getElementById('audio-to-ayah');
+    this.audioRangeMeta = document.getElementById('audio-range-meta');
+    this.btnAudioPlayRange = document.getElementById('btn-audio-play-range');
+    this.audioReciterList = document.getElementById('audio-reciter-list');
+
+    this.populateAudioRangeSurahs();
+    this.renderAudioReciterList();
+
+    this.audioSettingsModal.querySelectorAll('[data-audio-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.audioMode;
+        this.audioRangeSection?.classList.toggle('hidden', mode !== 'range');
+        this.audioSettingsModal.querySelectorAll('[data-audio-mode]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.audioMode === mode);
+        });
+        if (mode !== 'range' && this.onAudioMode) {
+          this.onAudioMode(mode);
+        }
+      });
+    });
+
+    this.audioSettingsModal.querySelectorAll('[data-audio-speed]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const speed = Number(btn.dataset.audioSpeed) || 1;
+        if (this.onAudioSpeed) this.onAudioSpeed(speed);
+        this.audioSettingsModal.querySelectorAll('[data-audio-speed]').forEach((b) => {
+          const act = Number(b.dataset.audioSpeed) === speed;
+          b.classList.toggle('active', act);
+          b.setAttribute('aria-checked', String(act));
+        });
+      });
+    });
+
+    const syncRangeBounds = () => {
+      const meta = getSurahMeta(Number(this.audioRangeSurah.value) || 1);
+      this.audioFromAyah.max = String(meta.v);
+      this.audioToAyah.max = String(meta.v);
+      const a1 = Math.max(1, Math.min(meta.v, Number(this.audioFromAyah.value) || 1));
+      const a2 = Math.max(1, Math.min(meta.v, Number(this.audioToAyah.value) || meta.v));
+      this.audioFromAyah.value = String(a1);
+      this.audioToAyah.value = String(a2);
+    };
+
+    this.audioRangeSurah?.addEventListener('change', () => {
+      const meta = getSurahMeta(Number(this.audioRangeSurah.value) || 1);
+      this.audioFromAyah.value = '1';
+      this.audioToAyah.value = String(meta.v);
+      syncRangeBounds();
+      this.updateAudioRangeMeta();
+    });
+    this.audioFromAyah?.addEventListener('input', () => this.updateAudioRangeMeta());
+    this.audioToAyah?.addEventListener('input', () => this.updateAudioRangeMeta());
+
+    this.btnAudioPlayRange?.addEventListener('click', () => {
+      const { surah, a1, a2, error } = this.getAudioRangeSelection();
+      if (error) {
+        this.updateAudioRangeMeta();
+        return;
+      }
+      if (this.onAudioPlayRange) {
+        this.onAudioPlayRange({ surah, fromAyah: a1, toAyah: a2 });
+      }
+      this.closeOverlay(this.audioSettingsModal);
+    });
+  }
+
+  populateAudioRangeSurahs() {
+    if (!this.audioRangeSurah) return;
+    const prev = this.audioRangeSurah.value || '1';
+    this.audioRangeSurah.innerHTML = SURAHS.map(
+      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(formatSurahName(s))}</option>`
+    ).join('');
+    this.audioRangeSurah.value = prev;
+  }
+
+  renderAudioReciterList() {
+    if (!this.audioReciterList) return;
+    const activeId = getState().audio?.reciter || 'ar.alafasy';
+    const rtl = isRtl();
+    this.audioReciterList.innerHTML = RECITERS.map((r) => {
+      const isAct = r.id === activeId;
+      const name = rtl ? r.ar : r.en;
+      const sub = rtl ? r.en : r.ar;
+      return `
+        <button type="button" class="audio-reciter-row${isAct ? ' active' : ''}" data-reciter-id="${r.id}" role="radio" aria-checked="${isAct}">
+          <span class="audio-reciter-info">
+            <span class="audio-reciter-name">${escapeHtml(name)}</span>
+            <span class="audio-reciter-sub" dir="${rtl ? 'ltr' : 'rtl'}">${escapeHtml(sub)}</span>
+          </span>
+          <svg class="audio-reciter-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+      `;
+    }).join('');
+
+    this.audioReciterList.querySelectorAll('[data-reciter-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.reciterId;
+        if (this.onAudioReciter) this.onAudioReciter(id);
+        this.renderAudioReciterList();
+      });
+    });
+  }
+
+  getAudioRangeSelection() {
+    const surah = Math.max(1, Math.min(114, Number(this.audioRangeSurah?.value) || 1));
+    const meta = getSurahMeta(surah);
+    const a1 = Math.max(1, Math.min(meta.v, Number(this.audioFromAyah?.value) || 1));
+    const a2 = Math.max(1, Math.min(meta.v, Number(this.audioToAyah?.value) || 1));
+    if (a1 > a2) {
+      return { surah, a1, a2, count: 0, error: t('copyRangeErrorOrder') };
+    }
+    return { surah, a1, a2, count: a2 - a1 + 1, error: null };
+  }
+
+  updateAudioRangeMeta() {
+    if (!this.audioRangeMeta || !this.btnAudioPlayRange) return;
+    const { count, error } = this.getAudioRangeSelection();
+    if (error) {
+      this.audioRangeMeta.textContent = error;
+      this.audioRangeMeta.classList.add('is-error');
+      this.btnAudioPlayRange.disabled = true;
+    } else {
+      this.audioRangeMeta.textContent =
+        count === 1 ? t('copyRangeCountOne') : t('copyRangeCount', { count });
+      this.audioRangeMeta.classList.remove('is-error');
+      this.btnAudioPlayRange.disabled = false;
+    }
+  }
+
+  syncAudioSettingsUI(snapshot) {
+    if (!this.audioSettingsModal) return;
+    const mode = snapshot?.mode || 'continuous';
+    const speed = snapshot?.speed || getState().audio?.speed || 1;
+    this.audioRangeSection?.classList.toggle('hidden', mode !== 'range');
+    this.audioSettingsModal.querySelectorAll('[data-audio-mode]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.audioMode === mode);
+    });
+    this.audioSettingsModal.querySelectorAll('[data-audio-speed]').forEach((b) => {
+      const act = Number(b.dataset.audioSpeed) === speed;
+      b.classList.toggle('active', act);
+      b.setAttribute('aria-checked', String(act));
+    });
+    this.renderAudioReciterList();
+  }
+
+  openAudioSettings({ snapshot, defaultSurah, defaultAyah }) {
+    if (!this.audioSettingsModal) return;
+    this.populateAudioRangeSurahs();
+    const s = Math.max(1, Math.min(114, Number(snapshot?.range?.surah || defaultSurah || 1)));
+    const m = getSurahMeta(s);
+    const a1 =
+      snapshot?.mode === 'range' && snapshot?.range?.fromAyah
+        ? snapshot.range.fromAyah
+        : Math.max(1, Math.min(m.v, Number(defaultAyah || 1)));
+    const a2 =
+      snapshot?.mode === 'range' && snapshot?.range?.toAyah
+        ? snapshot.range.toAyah
+        : m.v;
+    this.audioRangeSurah.value = String(s);
+    this.audioFromAyah.max = String(m.v);
+    this.audioToAyah.max = String(m.v);
+    this.audioFromAyah.value = String(a1);
+    this.audioToAyah.value = String(a2);
+    this.updateAudioRangeMeta();
+    this.syncAudioSettingsUI(snapshot);
+    this.openOverlay(this.audioSettingsModal);
   }
 }

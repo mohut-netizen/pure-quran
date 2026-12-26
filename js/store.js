@@ -57,6 +57,10 @@ const DEFAULT_STATE = {
   },
   hintDismissed: false,
   onboardingCompleted: false,
+  audio: {
+    reciter: 'ar.alafasy',
+    speed: 1,
+  },
 };
 
 function mergeState(saved) {
@@ -145,7 +149,17 @@ function mergeState(saved) {
     },
     hintDismissed: Boolean(saved.hintDismissed),
     onboardingCompleted: Boolean(saved.onboardingCompleted),
+    audio: {
+      reciter: typeof saved.audio?.reciter === 'string' ? saved.audio.reciter : 'ar.alafasy',
+      speed: clampAudioSpeed(saved.audio?.speed),
+    },
   };
+}
+
+function clampAudioSpeed(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return 1;
+  return Math.max(0.5, Math.min(1.5, Math.round(n * 100) / 100));
 }
 
 function clampInt(val, min, max, fallback) {
@@ -412,6 +426,13 @@ export function dismissHint() {
   if (state.hintDismissed) return;
   state.hintDismissed = true;
   persist();
+}
+
+export function updateAudioPrefs(partial) {
+  const next = { ...state.audio, ...partial };
+  next.speed = clampAudioSpeed(next.speed);
+  state.audio = next;
+  emit('audio');
 }
 
 export function getEnabledTranslations() {

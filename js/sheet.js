@@ -28,11 +28,14 @@ import { formatSurahName, formatTab, isRtl, t } from './i18n.js';
 import { attachHorizontalDragReorder } from './drag.js';
 
 export class VerseSheet {
-  constructor({ onClose, onBookmarkChange, onEditTabs, onOpenCopyRange, onToast }) {
+  constructor({ onClose, onBookmarkChange, onEditTabs, onOpenCopyRange, onPlayFrom, onPlaySingle, onOpenAudioSettings, onToast }) {
     this.onClose = onClose;
     this.onBookmarkChange = onBookmarkChange;
     this.onEditTabs = onEditTabs;
     this.onOpenCopyRange = onOpenCopyRange;
+    this.onPlayFrom = onPlayFrom;
+    this.onPlaySingle = onPlaySingle;
+    this.onOpenAudioSettings = onOpenAudioSettings;
     this.onToast = onToast;
 
     this.backdrop = document.getElementById('sheet-backdrop');
@@ -46,10 +49,13 @@ export class VerseSheet {
     this.swipeViewport = document.getElementById('sheet-swipe-viewport');
     this.swipeTrack = document.getElementById('sheet-swipe-track');
 
+    this.btnPlay = document.getElementById('btn-sheet-play');
     this.btnCopy = document.getElementById('btn-sheet-copy');
     this.btnBookmark = document.getElementById('btn-sheet-bookmark');
     this.btnMore = document.getElementById('btn-sheet-more');
     this.moreMenu = document.getElementById('sheet-more-menu');
+    this.btnMorePlaySingle = document.getElementById('btn-more-play-single');
+    this.btnMoreAudioSettings = document.getElementById('btn-more-audio-settings');
     this.btnMoreCopyRange = document.getElementById('btn-more-copy-range');
     this.btnMoreCopyPage = document.getElementById('btn-more-copy-page');
     this.btnMoreEditTabs = document.getElementById('btn-more-edit-tabs');
@@ -105,6 +111,28 @@ export class VerseSheet {
       this.onBookmarkChange({ surah: this.surah, ayah: this.ayah, page: this.page });
       const meta = getSurahMeta(this.surah);
       this.onToast(t('toastBookmarkMoved', { surah: formatSurahName(meta), ref: `${this.surah}:${this.ayah}` }));
+    });
+
+    // 1-tap Play from this verse (continuous)
+    this.btnPlay?.addEventListener('click', () => {
+      this.closeMoreMenu();
+      if (this.onPlayFrom) {
+        this.onPlayFrom({ surah: this.surah, ayah: this.ayah });
+      }
+    });
+
+    this.btnMorePlaySingle?.addEventListener('click', () => {
+      this.closeMoreMenu();
+      if (this.onPlaySingle) {
+        this.onPlaySingle({ surah: this.surah, ayah: this.ayah });
+      }
+    });
+
+    this.btnMoreAudioSettings?.addEventListener('click', () => {
+      this.closeMoreMenu();
+      if (this.onOpenAudioSettings) {
+        this.onOpenAudioSettings({ surah: this.surah, ayah: this.ayah });
+      }
     });
 
     // 1-tap Copy Verse (pure Arabic text only)
@@ -345,6 +373,16 @@ export class VerseSheet {
     });
 
     this.loadVerseContent();
+  }
+
+  syncAudioState(snapshot) {
+    if (!this.btnPlay) return;
+    const isCurrentPlaying =
+      snapshot?.active &&
+      snapshot.isPlaying &&
+      snapshot.surah === this.surah &&
+      snapshot.ayah === this.ayah;
+    this.btnPlay.classList.toggle('is-playing', Boolean(isCurrentPlaying));
   }
 
   closeMoreMenu() {

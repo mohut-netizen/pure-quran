@@ -1,5 +1,5 @@
 import { TOTAL_PAGES, getSurahMeta, renderAyahOrb } from './meta.js';
-import { fetchPage, fetchV4Layout, fetchPageWords, stripLeadingBismillah, normalizeForKfgqpc, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
+import { fetchPage, fetchV4Layout, fetchPageWords, fetchVerse, stripLeadingBismillah, normalizeForKfgqpc, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
 import { getState, setLastPosition, setReadingMode } from './store.js';
 import { formatHizbLocalized, formatSurahName, t } from './i18n.js';
 
@@ -90,6 +90,7 @@ export class QuranReader {
     this.isTurningPage = false;
 
     this.selectedVerseKey = null;
+    this.playingVerseKey = null;
     this.bindEvents();
     this.initObservers();
   }
@@ -491,9 +492,11 @@ export class QuranReader {
       const displayTxt = normalizeForKfgqpc(stripLeadingBismillah(a.text, s.number, a.numberInSurah));
       const isBm = bm.surah === s.number && bm.ayah === a.numberInSurah;
       const isSel = this.selectedVerseKey === `${s.number}:${a.numberInSurah}`;
+      const isPlay = this.playingVerseKey === `${s.number}:${a.numberInSurah}`;
       const classes = ['ayah-span'];
       if (isBm) classes.push('is-bookmarked');
       if (isSel) classes.push('is-selected');
+      if (isPlay) classes.push('is-playing');
 
       html += `<span class="${classes.join(' ')}" tabindex="0" role="button" aria-label="${escapeHtml(t('ariaAyahLabel', { surah: formatSurahName(getSurahMeta(s.number)), ayah: a.numberInSurah }))}" data-surah="${s.number}" data-ayah="${a.numberInSurah}" data-page="${pageNum}" data-juz="${a.juz}">${escapeHtml(displayTxt)}${renderAyahOrb(a.numberInSurah)}</span> `;
     }
@@ -864,6 +867,42 @@ export class QuranReader {
     document
       .querySelectorAll(`.ayah-span[data-surah="${surah}"][data-ayah="${ayah}"]`)
       .forEach((el) => el.classList.add('is-selected'));
+  }
+
+  async setPlayingVerse(surah, ayah) {
+    document.querySelectorAll('.ayah-span.is-playing').forEach((el) => el.classList.remove('is-playing'));
+    if (!surah || !ayah) {
+      this.playingVerseKey = null;
+      return;
+    }
+    const key = `${surah}:${ayah}`;
+    this.playingVerseKey = key;
+    const selector = `.ayah-span[data-surah="${surah}"][data-ayah="${ayah}"]`;
+    const mode = getState().readingMode;
+    const container = mode === 'page' ? this.pageBody : this.contPages;
+    let target = container?.querySelector(selector);
+
+    if (!target) {
+      try {
+        const v = await fetchVerse(surah, ayah);
+        if (this.playingVerseKey !== key) return;
+        await this.jumpTo({ page: v.page, surah, ayah, highlight: false, instant: false });
+        target = container?.querySelector(selector);
+      } catch {
+        // Ignore if offline
+      }
+    }
+
+    if (this.playingVerseKey !== key) return;
+    document.querySelectorAll(selector).forEach((el) => el.classList.add('is-playing'));
+
+    if (target && mode === 'scroll') {
+      const rect = target.getBoundingClientRect();
+      const vh = window.innerHeight || 700;
+      if (rect.top < 84 || rect.bottom > vh - 130) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
   }
 
   refreshBookmarkHighlights() {

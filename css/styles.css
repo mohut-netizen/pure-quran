@@ -409,6 +409,23 @@ body.mode-page .reader-root {
   cursor: pointer;
 }
 
+.theme-icon-chip {
+  width: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.theme-icon-chip svg {
+  width: 15px;
+  height: 15px;
+}
+
+.theme-icon-chip .icon-sun { display: none; }
+html[data-theme="dark"] .theme-icon-chip .icon-moon { display: none; }
+html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
+
 /* Segmented Controls */
 .segmented {
   display: flex;
@@ -631,6 +648,11 @@ body.mode-page .reader-root {
 
 .ayah-span.is-selected {
   background: var(--accent-soft);
+}
+
+.ayah-span.is-playing {
+  background: var(--gold-soft);
+  box-shadow: 0 0 0 2px var(--gold-border);
 }
 
 .ayah-span.flash-highlight {
@@ -1239,14 +1261,41 @@ html[lang="ar"] .gesture-hint {
   display: block;
 }
 
-@media (max-width: 420px) {
+.sheet-play-btn .icon-pause,
+.audio-quick-chip .icon-pause,
+.audio-mini-play-btn .icon-pause {
+  display: none;
+}
+
+.sheet-play-btn.is-playing .icon-play,
+.audio-quick-chip.is-playing .icon-play,
+.audio-mini-play-btn.is-playing .icon-play {
+  display: none;
+}
+
+.sheet-play-btn.is-playing .icon-pause,
+.audio-quick-chip.is-playing .icon-pause,
+.audio-mini-play-btn.is-playing .icon-pause {
+  display: block;
+}
+
+.sheet-play-btn.is-playing {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+@media (max-width: 430px) {
   .sheet-header-actions {
     gap: 2px;
   }
   .sheet-header-actions .icon-btn,
   .sheet-header-actions .sheet-action-btn {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
+  }
+  .sheet-header-actions .icon {
+    width: 14px;
+    height: 14px;
   }
   .sheet-verse-ref {
     font-size: 14px;
@@ -1512,6 +1561,217 @@ html[lang="ar"] .tafsir-info-row {
 
 .tafsir-info-val {
   color: var(--text-secondary);
+}
+
+/* ============================================================
+   Audio Recitation Mini-Player & Audio Settings Modal
+   ============================================================ */
+.audio-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.audio-quick-chip svg {
+  width: 12px;
+  height: 12px;
+}
+
+.audio-quick-chip.is-playing {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.audio-mini-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(92px + var(--safe-bottom));
+  transform: translateX(-50%);
+  z-index: 46;
+  width: min(560px, calc(100vw - 20px));
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: bottom 0.25s var(--ease-out), opacity 0.2s ease, transform 0.2s ease;
+}
+
+body.chrome-hidden .audio-mini-bar {
+  bottom: calc(14px + var(--safe-bottom));
+}
+
+.audio-mini-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.audio-mini-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.audio-mini-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+html[dir="rtl"] .audio-mini-controls {
+  direction: ltr;
+}
+
+.audio-mini-play-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.audio-mini-play-btn:active {
+  transform: scale(0.94);
+}
+
+.audio-mini-play-btn.is-loading {
+  opacity: 0.72;
+}
+
+.audio-mini-play-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.audio-mini-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.audio-mini-ref {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.audio-mini-sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.audio-mini-right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.audio-range-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.audio-speed-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.audio-speed-pill {
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.audio-speed-pill.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.audio-reciter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.audio-reciter-row {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.audio-reciter-row.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.audio-reciter-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.audio-reciter-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.audio-reciter-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.audio-reciter-check {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+  opacity: 0;
+  flex-shrink: 0;
+}
+
+.audio-reciter-row.active .audio-reciter-check {
+  opacity: 1;
 }
 
 /* Verse Panel (2-line scrollable Arabic ayah, no ellipsis or fade) */

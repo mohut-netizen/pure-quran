@@ -6,6 +6,7 @@ import { QuranReader } from './reader.js';
 import { VerseSheet } from './sheet.js';
 import { ModalsController } from './modals.js';
 import { OnboardingController } from './onboarding.js';
+import { AudioPlayer } from './audio.js';
 
 let toastTimer = null;
 function showToast(message) {
@@ -55,6 +56,59 @@ async function boot() {
   let sheet;
   let modals;
   let onboarding;
+  let audio;
+
+  const miniBar = document.getElementById('audio-mini-bar');
+  const miniRef = document.getElementById('audio-mini-ref');
+  const miniSub = document.getElementById('audio-mini-sub');
+  const btnAudioQuick = document.getElementById('btn-audio-quick');
+  const btnAudioToggle = document.getElementById('btn-audio-toggle');
+  const btnAudioPrev = document.getElementById('btn-audio-prev');
+  const btnAudioNext = document.getElementById('btn-audio-next');
+  const btnAudioSettings = document.getElementById('btn-audio-settings');
+  const btnAudioClose = document.getElementById('btn-audio-close');
+
+  const syncAudioUI = (snap) => {
+    if (miniBar) {
+      miniBar.classList.toggle('hidden', !snap.active);
+      document.body.classList.toggle('audio-active', snap.active);
+    }
+    if (btnAudioToggle) {
+      btnAudioToggle.classList.toggle('is-playing', snap.isPlaying);
+      btnAudioToggle.classList.toggle('is-loading', snap.isLoading);
+    }
+    if (btnAudioPrev) btnAudioPrev.disabled = !snap.hasPrev;
+    if (btnAudioNext) btnAudioNext.disabled = !snap.hasNext;
+    if (btnAudioQuick) {
+      btnAudioQuick.classList.toggle('is-playing', snap.active && snap.isPlaying);
+    }
+    if (miniRef && snap.active) {
+      const meta = getSurahMeta(snap.surah);
+      miniRef.textContent = `${formatSurahName(meta)} ${snap.surah}:${snap.ayah}`;
+    }
+    if (miniSub && snap.active) {
+      const reciterName = isRtl() ? snap.reciter.shortAr : snap.reciter.shortEn;
+      miniSub.textContent = `${reciterName} · ${snap.speed}x`;
+    }
+    if (reader) {
+      if (snap.active) {
+        reader.setPlayingVerse(snap.surah, snap.ayah);
+      } else {
+        reader.setPlayingVerse(null, null);
+      }
+    }
+    if (sheet?.isOpen) {
+      sheet.syncAudioState(snap);
+    }
+    if (modals) {
+      modals.syncAudioSettingsUI(snap);
+    }
+  };
+
+  audio = new AudioPlayer({
+    onStateChange: syncAudioUI,
+    onError: () => showToast(t('toastAudioError')),
+  });
 
   const scheduleGestureHint = () => {
     const hint = document.getElementById('gesture-hint');
@@ -124,11 +178,33 @@ async function boot() {
     onOpenCopyRange: ({ surah, ayah }) => {
       modals.openCopyRange({ surah, ayah });
     },
+    onPlayFrom: ({ surah, ayah }) => {
+      const snap = audio.getSnapshot();
+      if (snap.active && snap.surah === surah && snap.ayah === ayah && snap.isPlaying) {
+        audio.togglePlayPause();
+      } else {
+        if (sheet.isOpen) sheet.close();
+        audio.playFrom({ surah, ayah });
+      }
+    },
+    onPlaySingle: ({ surah, ayah }) => {
+      audio.playSingle({ surah, ayah });
+    },
+    onOpenAudioSettings: ({ surah, ayah }) => {
+      modals.openAudioSettings({
+        snapshot: audio.getSnapshot(),
+        defaultSurah: surah,
+        defaultAyah: ayah,
+      });
+    },
     onToast: showToast,
   });
 
   reader = new QuranReader({
-    onOpenVerse: (ref) => sheet.open(ref),
+    onOpenVerse: (ref) => {
+      sheet.open(ref);
+      sheet.syncAudioState(audio.getSnapshot());
+    },
     onToast: showToast,
     onHudUpdate: updateHud,
   });
@@ -165,7 +241,35 @@ async function boot() {
     onReplayOnboarding: () => {
       onboarding.open({ replay: true });
     },
+    onAudioMode: (mode) => audio.setMode(mode),
+    onAudioReciter: (id) => audio.setReciter(id),
+    onAudioSpeed: (speed) => audio.setSpeed(speed),
+    onAudioPlayRange: ({ surah, fromAyah, toAyah }) => {
+      if (sheet.isOpen) sheet.close();
+      audio.playRange({ surah, fromAyah, toAyah });
+    },
     onToast: showToast,
+  });
+
+  btnAudioQuick?.addEventListener('click', () => {
+    const snap = audio.getSnapshot();
+    if (snap.active) {
+      audio.togglePlayPause();
+    } else {
+      audio.playFrom({ surah: reader.currentSurah || 1, ayah: reader.currentAyah || 1 });
+    }
+  });
+  btnAudioToggle?.addEventListener('click', () => audio.togglePlayPause());
+  btnAudioPrev?.addEventListener('click', () => audio.prevVerse());
+  btnAudioNext?.addEventListener('click', () => audio.nextVerse());
+  btnAudioClose?.addEventListener('click', () => audio.stop());
+  btnAudioSettings?.addEventListener('click', () => {
+    const snap = audio.getSnapshot();
+    modals.openAudioSettings({
+      snapshot: snap,
+      defaultSurah: snap.active ? snap.surah : reader.currentSurah,
+      defaultAyah: snap.active ? snap.ayah : reader.currentAyah,
+    });
   });
 
   // Top & bottom chrome controls
@@ -225,7 +329,10 @@ async function boot() {
       const settingsEl = document.getElementById('settings-modal');
       const navEl = document.getElementById('nav-modal');
       const copyEl = document.getElementById('copy-range-modal');
-      if (copyEl && !copyEl.classList.contains('hidden')) {
+      const audioEl = document.getElementById('audio-settings-modal');
+      if (audioEl && !audioEl.classList.contains('hidden')) {
+        modals.closeOverlay(audioEl);
+      } else if (copyEl && !copyEl.classList.contains('hidden')) {
         modals.closeOverlay(copyEl);
       } else if (!settingsEl.classList.contains('hidden')) {
         modals.closeOverlay(settingsEl);

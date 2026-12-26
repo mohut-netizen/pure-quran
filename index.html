@@ -143,8 +143,19 @@
           <button type="button" class="seg-btn active" data-mode-pick="scroll" data-i18n="modeScrollShort">Scroll</button>
           <button type="button" class="seg-btn" data-mode-pick="page" data-i18n="modePageShort">Page View</button>
         </div>
-        <button id="btn-theme-quick" class="text-chip" type="button" title="Toggle Light / Dark" data-i18n-title="titleThemeQuick">
-          <span id="hud-theme-label">Light</span>
+        <button id="btn-audio-quick" class="text-chip audio-quick-chip" type="button" title="Listen to recitation" data-i18n-title="titleListenQuick" aria-label="Listen to recitation" data-i18n-aria-label="ariaListenQuick">
+          <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <span data-i18n="audioListen">Listen</span>
+        </button>
+        <button id="btn-theme-quick" class="text-chip theme-icon-chip" type="button" title="Toggle Light / Dark" data-i18n-title="titleThemeQuick" aria-label="Toggle Light / Dark" data-i18n-aria-label="titleThemeQuick">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
         </button>
       </div>
     </div>
@@ -167,6 +178,10 @@
           <span id="sheet-verse-meta" class="sheet-verse-meta">Page 1 · Juz 1</span>
         </div>
         <div class="sheet-header-actions">
+          <button id="btn-sheet-play" class="icon-btn icon-btn-subtle sheet-play-btn" type="button" title="Play from this verse" data-i18n-title="titlePlayFromVerse" aria-label="Play recitation from this verse" data-i18n-aria-label="ariaPlayFromVerse">
+            <svg class="icon icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <svg class="icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          </button>
           <button id="btn-sheet-copy" class="icon-btn icon-btn-subtle sheet-copy-btn" type="button" title="Copy verse" data-i18n-title="titleCopyVerse" aria-label="Copy verse" data-i18n-aria-label="ariaCopyVerse">
             <svg class="icon icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
@@ -190,6 +205,15 @@
               </svg>
             </button>
             <div id="sheet-more-menu" class="sheet-more-menu hidden" role="menu">
+              <button id="btn-more-play-single" class="sheet-more-item" type="button" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                <span data-i18n="menuPlaySingle">Play This Verse Only</span>
+              </button>
+              <button id="btn-more-audio-settings" class="sheet-more-item" type="button" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                <span data-i18n="menuAudioSettings">Audio Settings…</span>
+              </button>
+              <div class="sheet-more-sep" aria-hidden="true"></div>
               <button id="btn-more-copy-range" class="sheet-more-item" type="button" role="menuitem">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 <span data-i18n="menuCopyRange">Copy Range (A–B)…</span>
@@ -634,6 +658,92 @@
         </div>
         <div id="copy-range-meta" class="copy-range-meta"></div>
         <button id="btn-copy-range-go" type="button" class="primary-btn copy-range-btn" data-i18n="btnCopy">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Audio Recitation Mini-Player (shown only while active) -->
+  <div id="audio-mini-bar" class="audio-mini-bar hidden" role="region" aria-label="Audio recitation player" data-i18n-aria-label="ariaAudioPlayer">
+    <div class="audio-mini-controls">
+      <button id="btn-audio-prev" class="icon-btn icon-btn-subtle audio-mini-btn" type="button" aria-label="Previous verse" data-i18n-aria-label="ariaPrevVerse">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+      </button>
+      <button id="btn-audio-toggle" class="audio-mini-play-btn" type="button" aria-label="Play or pause recitation" data-i18n-aria-label="ariaPlayPause">
+        <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      </button>
+      <button id="btn-audio-next" class="icon-btn icon-btn-subtle audio-mini-btn" type="button" aria-label="Next verse" data-i18n-aria-label="ariaNextVerse">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m6 18 8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      </button>
+    </div>
+
+    <div class="audio-mini-info">
+      <div id="audio-mini-ref" class="audio-mini-ref">Al-Faatiha 1:1</div>
+      <div id="audio-mini-sub" class="audio-mini-sub">Alafasy · 1x</div>
+    </div>
+
+    <div class="audio-mini-right">
+      <button id="btn-audio-settings" class="icon-btn icon-btn-subtle audio-mini-btn" type="button" title="Audio settings" data-i18n-title="audioSettingsTitle" aria-label="Audio settings" data-i18n-aria-label="audioSettingsTitle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+      </button>
+      <button id="btn-audio-close" class="icon-btn icon-btn-subtle audio-mini-btn" type="button" aria-label="Stop recitation" data-i18n-aria-label="ariaStopAudio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Audio Settings Modal (Advanced options tucked cleanly away) -->
+  <div id="audio-settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="audio-settings-title">
+    <div class="modal-card modal-card-tall">
+      <div class="modal-header">
+        <h2 id="audio-settings-title" data-i18n="audioSettingsTitle">Audio Settings</h2>
+        <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="audio-settings-modal" aria-label="Close" data-i18n-aria-label="ariaCloseAudioSettings">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body settings-body">
+        <section class="settings-section">
+          <h3 class="settings-heading" data-i18n="audioPlayModeHeading">Playback Mode</h3>
+          <div class="segmented" role="group" aria-label="Playback mode" data-i18n-aria-label="audioPlayModeHeading">
+            <button type="button" class="seg-btn" data-audio-mode="continuous" data-i18n="audioModeContinuous">Continuous</button>
+            <button type="button" class="seg-btn" data-audio-mode="single" data-i18n="audioModeSingle">This Verse</button>
+            <button type="button" class="seg-btn" data-audio-mode="range" data-i18n="audioModeRange">Range (A–B)</button>
+          </div>
+          <div id="audio-range-section" class="audio-range-section hidden">
+            <div class="copy-range-group">
+              <label for="audio-range-surah" class="copy-range-label" data-i18n="navSurah">Surah</label>
+              <select id="audio-range-surah" class="copy-range-select" aria-label="Surah" data-i18n-aria-label="navSurah"></select>
+            </div>
+            <div class="copy-range-pair">
+              <div class="copy-range-group">
+                <label for="audio-from-ayah" class="copy-range-label" data-i18n="copyFromLabel">From</label>
+                <input id="audio-from-ayah" class="copy-range-ayah" type="number" min="1" max="7" value="1" inputmode="numeric" aria-label="Start verse" data-i18n-aria-label="copyFromAyahAria" />
+              </div>
+              <div class="copy-range-group">
+                <label for="audio-to-ayah" class="copy-range-label" data-i18n="copyToLabel">To</label>
+                <input id="audio-to-ayah" class="copy-range-ayah" type="number" min="1" max="7" value="7" inputmode="numeric" aria-label="End verse" data-i18n-aria-label="copyToAyahAria" />
+              </div>
+            </div>
+            <div id="audio-range-meta" class="copy-range-meta"></div>
+            <button id="btn-audio-play-range" type="button" class="primary-btn copy-range-btn" data-i18n="audioPlayRangeBtn">Play Range</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3 class="settings-heading" data-i18n="audioSpeedHeading">Playback Speed</h3>
+          <div class="audio-speed-row" dir="ltr" role="radiogroup" aria-label="Playback speed" data-i18n-aria-label="audioSpeedHeading">
+            <button type="button" class="audio-speed-pill" data-audio-speed="0.5">0.5x</button>
+            <button type="button" class="audio-speed-pill" data-audio-speed="0.75">0.75x</button>
+            <button type="button" class="audio-speed-pill" data-audio-speed="1">1x</button>
+            <button type="button" class="audio-speed-pill" data-audio-speed="1.25">1.25x</button>
+            <button type="button" class="audio-speed-pill" data-audio-speed="1.5">1.5x</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3 class="settings-heading" data-i18n="audioReciterHeading">Reciter</h3>
+          <div id="audio-reciter-list" class="audio-reciter-list" role="radiogroup" aria-label="Reciter" data-i18n-aria-label="audioReciterHeading"></div>
+        </section>
       </div>
     </div>
   </div>

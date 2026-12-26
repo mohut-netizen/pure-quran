@@ -279,16 +279,6 @@ async function boot() {
   document.getElementById('btn-settings').addEventListener('click', () => {
     modals.openSettings('general');
   });
-  document.getElementById('btn-mode-toggle').addEventListener('click', () => {
-    const next = getState().readingMode === 'scroll' ? 'page' : 'scroll';
-    reader.switchMode(next);
-    showToast(next === 'page' ? t('toastModePage') : t('toastModeScroll'));
-  });
-  document.querySelectorAll('[data-mode-pick]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      reader.switchMode(btn.dataset.modePick);
-    });
-  });
 
   // Single "Currently Reading" bookmark quick resume
   document.getElementById('btn-bookmark-resume').addEventListener('click', () => {

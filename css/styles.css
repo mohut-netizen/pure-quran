@@ -301,9 +301,6 @@ body.chrome-hidden .chrome-bottom {
   height: 34px;
 }
 
-body.mode-scroll .icon-mode-scroll { display: none; }
-body.mode-page .icon-mode-page { display: none; }
-
 /* Lock viewport scrolling/rubber-banding completely in Classic Page View */
 body.mode-page {
   overflow: hidden;

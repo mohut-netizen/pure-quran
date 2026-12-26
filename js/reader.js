@@ -112,10 +112,6 @@ export class QuranReader {
     if (mode === 'page') {
       window.scrollTo(0, 0);
     }
-
-    document.querySelectorAll('[data-mode-pick]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.modePick === mode);
-    });
   }
 
   initObservers() {

@@ -1,0 +1,39 @@
+# Pure Quran — UI Terminology
+
+Shared terms for referring to the app's screens, bars, and controls.
+
+## Reader & Chrome
+
+| Term | What it refers to |
+|---|---|
+| **Reader Surface** | Main Quran reading area (**Continuous Scroll** or **Classic Page View** / 15-line Mushaf) |
+| **Top Bar** | Auto-hiding top bar (Surah/Juz/Page navigation pill · Bookmark pill · Settings) |
+| **Bottom Bar** | Auto-hiding bottom bar (Page scrubber · **Listen** chip · **Sun/Moon** theme toggle) |
+| **Audio Mini-Player** | Floating playback bar shown while reciting (Prev · Play/Pause · Next · Ref/Reciter · **Audio Settings** · Stop) |
+| **Audio Settings** | Modal for **Playback Mode** (`Continuous` / `This Verse` / `Range (A–B)`), **Playback Speed** (`0.5x`–`1.5x`), and **Reciter** |
+
+## Verse Study Sheet
+
+| Term | What it refers to |
+|---|---|
+| **Verse Study Sheet** | Popup opened by holding or double-tapping a verse (`Standard` `76dvh`, `Expanded` `100dvh`, or `Full-Screen Mode`) |
+| **Grab Bar** | Top handle + verse ref/title + action icons (`Play`, `Copy`, `Bookmark`, `⋯` More, `Expand`, `Close`) |
+| **More (`⋯`) Menu** | Overflow popover in the Grab Bar (`Play This Verse Only`, `Audio Settings…`, `Copy Range (A–B)…`, `Copy Full Page`, `Customize study tabs`) |
+| **Copy Range Modal** | Single-Surah `From` / `To` verse range copier |
+| **Verse Panel** | Scrollable 2-line Arabic ayah strip right below the Grab Bar |
+| **Study Tabs** | Horizontal pill strip (`Tafsir`, `Word-by-Word`, `Arabic Dictionary`, `Cause of Revelation`, `Translation`) |
+| **Edit Tabs Pill** | Pencil icon at the very end of the **Study Tabs** strip |
+| **Study Panel** | Scrollable area beneath the **Study Tabs** |
+| **Study Card** | Each individual Translation or Tafsir entry inside the **Study Panel** |
+| **Sheet Footer** | Pinned `Previous` / verse ref / `Next` bar at the bottom of the sheet |
+
+## Settings & Onboarding
+
+| Term | What it refers to |
+|---|---|
+| **Settings Pills** | `General` · `Study Tabs` · `About` |
+| **Active Tabs** | Top drag-reorderable list of visible **Study Tabs** (`#1` opens by default) |
+| **Add a Reference** | Bottom section inside `Study Tabs` for hidden tabs and book libraries |
+| **Translations Manager** | Drill-down library for enabling and reordering translation editions (`Enabled` + `Available by Language`) |
+| **Tafsir Books** | Drill-down library for enabling, reordering, and inspecting (`ⓘ`) tafsir commentaries (`Enabled` + `Available Books`) |
+| **About Tab** | Holds **Send Feedback** and **Welcome Guide** (2-step language + reading setup replay) |

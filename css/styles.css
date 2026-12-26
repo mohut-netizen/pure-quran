@@ -1771,6 +1771,32 @@ html[dir="rtl"] .audio-mini-controls {
   opacity: 1;
 }
 
+/* Mobile-only compact bottom bar (keeps desktop spacing untouched) */
+@media (max-width: 639px), (pointer: coarse) {
+  .chrome-bottom {
+    padding-bottom: max(2px, calc(var(--safe-bottom) * 0.4));
+  }
+  .chrome-bottom-inner {
+    padding: 5px max(12px, var(--safe-left)) 4px max(12px, var(--safe-right));
+    gap: 4px;
+  }
+  .text-chip {
+    height: 26px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+  .theme-icon-chip {
+    width: 26px;
+    padding: 0;
+  }
+  .page-view {
+    padding-bottom: calc(68px + var(--safe-bottom) * 0.4);
+  }
+  .audio-mini-bar {
+    bottom: calc(68px + var(--safe-bottom) * 0.4);
+  }
+}
+
 /* Verse Panel (2-line scrollable Arabic ayah, no ellipsis or fade) */
 .sheet-sticky-verse {
   position: relative;

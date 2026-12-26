@@ -1461,6 +1461,38 @@ html[lang="ar"] .gesture-hint {
   gap: 12px;
 }
 
+.share-range-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.share-full-surah-chip {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.share-full-surah-chip:hover {
+  color: var(--text-primary);
+  border-color: var(--accent);
+}
+
+.share-full-surah-chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .share-actions {
   display: flex;
   flex-direction: column;

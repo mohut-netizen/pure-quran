@@ -1,6 +1,6 @@
 import { JUZ_LIST, RECITERS, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta } from './meta.js';
 import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchVerse, formatVersesForCopy } from './api.js';
-import { buildAudioFile, canShareAudioFiles, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
+import { buildAudioFile, canShareAudioFiles, canShareText, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
   applyDefaultTafsirForLanguage,
   getHiddenTabs,
@@ -1027,6 +1027,7 @@ export class ModalsController {
     this.textNeedsTapKey = null;
     this.shareRangeSection = document.getElementById('share-range-section');
     this.shareRangeSurah = document.getElementById('share-range-surah');
+    this.btnShareFullSurah = document.getElementById('btn-share-full-surah');
     this.shareFromAyah = document.getElementById('share-from-ayah');
     this.shareToAyah = document.getElementById('share-to-ayah');
     this.shareSummary = document.getElementById('share-summary');
@@ -1181,6 +1182,14 @@ export class ModalsController {
 
     this.shareRangeSurah?.addEventListener('change', () => {
       syncBounds();
+      onSelectionChanged();
+    });
+    this.btnShareFullSurah?.addEventListener('click', () => {
+      const meta = getSurahMeta(Number(this.shareRangeSurah?.value) || 1);
+      this.shareFromAyah.max = String(meta.v);
+      this.shareToAyah.max = String(meta.v);
+      this.shareFromAyah.value = '1';
+      this.shareToAyah.value = String(meta.v);
       onSelectionChanged();
     });
     this.shareFromAyah?.addEventListener('input', onSelectionChanged);
@@ -1427,6 +1436,24 @@ export class ModalsController {
     if (!this.shareSummary) return;
     const sel = this.getShareSelection();
     this.shareRangeSection?.classList.toggle('hidden', sel.scope !== 'range');
+
+    if (this.btnShareFullSurah) {
+      const surahNum = Number(this.shareRangeSurah?.value) || 1;
+      const meta = getSurahMeta(surahNum);
+      this.btnShareFullSurah.textContent = t('shareFullSurahRange', { count: meta.v });
+      const isFull = sel.scope === 'range' && !sel.error && sel.a1 === 1 && sel.a2 === meta.v;
+      this.btnShareFullSurah.classList.toggle('active', isFull);
+      this.btnShareFullSurah.setAttribute('aria-pressed', String(isFull));
+    }
+
+    const supportsNativeTextShare = canShareText();
+    if (this.btnShareText) {
+      this.btnShareText.classList.toggle('hidden', !supportsNativeTextShare);
+    }
+    if (this.btnShareCopy) {
+      this.btnShareCopy.classList.toggle('primary-btn', !supportsNativeTextShare);
+      this.btnShareCopy.classList.toggle('secondary-btn', supportsNativeTextShare);
+    }
 
     const supportsNativeAudioShare = canShareAudioFiles();
     const selKey = this.getShareSelectionKey ? this.getShareSelectionKey(sel) : null;

@@ -74,16 +74,39 @@ export async function buildAudioFile({ reciter, items, fileName, onProgress }) {
 }
 
 /**
- * Opens native Share Sheet for text when available; otherwise copies to clipboard.
- * Returns 'shared' | 'copied' | 'cancelled'.
+ * Returns true on iOS / iPadOS (including iPadOS desktop UA mode).
  */
-export async function shareTextOrCopy({ title, text }) {
-  if (navigator.share) {
+export function isIosDevice() {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+    (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1)
+  );
+}
+
+/**
+ * Returns true when the browser supports native Share Sheet for text.
+ */
+export function canShareText() {
+  return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+}
+
+/**
+ * Opens native Share Sheet for text when available; otherwise copies to clipboard.
+ * IMPORTANT: Call synchronously inside a click/tap handler (no prior await) so iOS
+ * Safari preserves transient user activation.
+ * Returns 'shared' | 'copied' | 'cancelled' | 'needs-tap'.
+ */
+export async function shareTextOrCopy({ title, text, allowCopyFallback = true }) {
+  if (canShareText()) {
     try {
       await navigator.share({ title, text });
       return 'shared';
     } catch (err) {
       if (err?.name === 'AbortError') return 'cancelled';
+      if (err?.name === 'NotAllowedError' && !allowCopyFallback) {
+        return 'needs-tap';
+      }
     }
   }
   await copyTextToClipboard(text);
@@ -94,30 +117,52 @@ export async function shareTextOrCopy({ title, text }) {
  * Returns true when the browser supports sharing audio File objects via the native Share Sheet.
  */
 export function canShareAudioFiles() {
-  if (typeof navigator === 'undefined' || !navigator.share || !navigator.canShare) {
+  if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
     return false;
   }
-  try {
-    const probe = new File([new Uint8Array(0)], 'probe.mp3', { type: 'audio/mpeg' });
-    return navigator.canShare({ files: [probe] });
-  } catch {
-    return false;
+  if (typeof navigator.canShare === 'function') {
+    try {
+      // Non-empty minimal MP3 frame header (0-byte probes can return false on iOS WebKit).
+      const probe = new File([new Uint8Array([0xff, 0xfb, 0x90, 0x00])], 'probe.mp3', {
+        type: 'audio/mpeg',
+      });
+      if (navigator.canShare({ files: [probe] })) return true;
+    } catch {
+      // Fall through to iOS capability check below
+    }
   }
+  // iOS 15+ supports native MP3 sharing via navigator.share({ files }) even if a tiny probe fails.
+  return isIosDevice();
 }
 
 /**
  * Shares an audio File via native Share Sheet when supported; otherwise downloads it.
- * Returns 'shared' | 'downloaded' | 'cancelled'.
+ * When allowDownloadFallback is false (native share devices like iOS), NotAllowedError
+ * returns 'needs-tap' instead of triggering an unwanted download.
+ * Returns 'shared' | 'downloaded' | 'cancelled' | 'needs-tap'.
  */
-export async function shareAudioFileOrDownload({ file, title }) {
-  if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+export async function shareAudioFileOrDownload({
+  file,
+  title,
+  allowDownloadFallback = true,
+}) {
+  const canTryShare =
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    (isIosDevice() || (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })));
+
+  if (canTryShare) {
     try {
       await navigator.share({ files: [file], title });
       return 'shared';
     } catch (err) {
       if (err?.name === 'AbortError') return 'cancelled';
+      if (err?.name === 'NotAllowedError' && !allowDownloadFallback) {
+        return 'needs-tap';
+      }
     }
   }
+
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;

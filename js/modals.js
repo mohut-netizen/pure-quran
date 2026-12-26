@@ -1,6 +1,6 @@
 import { JUZ_LIST, RECITERS, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta } from './meta.js';
 import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchVerse, formatVersesForCopy } from './api.js';
-import { buildAudioFile, canShareAudioFiles, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
+import { buildAudioFile, canShareAudioFiles, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
   applyDefaultTafsirForLanguage,
   getHiddenTabs,
@@ -1020,6 +1020,11 @@ export class ModalsController {
     if (!this.shareModal) return;
     this.shareScope = 'verse'; // 'verse' | 'range' | 'page'
     this.shareContext = { surah: 1, ayah: 1, page: 1 };
+    this.preparedShare = null; // { key, sel, items, refLine, payload }
+    this.preparedAudio = null; // { key, file, title }
+    this.sharePrepSeq = 0;
+    this.audioNeedsTapKey = null;
+    this.textNeedsTapKey = null;
     this.shareRangeSection = document.getElementById('share-range-section');
     this.shareRangeSurah = document.getElementById('share-range-surah');
     this.shareFromAyah = document.getElementById('share-from-ayah');
@@ -1052,38 +1057,30 @@ export class ModalsController {
       });
     };
 
-    this.shareModal.querySelectorAll('[data-share-scope]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.shareScope = btn.dataset.shareScope;
-        this.shareModal.querySelectorAll('[data-share-scope]').forEach((b) => {
-          b.classList.toggle('active', b === btn);
-        });
-        setStatus('');
-        this.updateShareSummary();
-      });
-    });
-
-    const syncBounds = () => {
-      const meta = getSurahMeta(Number(this.shareRangeSurah.value) || 1);
-      this.shareFromAyah.max = String(meta.v);
-      this.shareToAyah.max = String(meta.v);
-      this.shareFromAyah.value = String(Math.max(1, Math.min(meta.v, Number(this.shareFromAyah.value) || 1)));
-      this.shareToAyah.value = String(Math.max(1, Math.min(meta.v, Number(this.shareToAyah.value) || 1)));
+    const getSelectionKey = (sel) => {
+      if (!sel || sel.error) return null;
+      const activeId = getState().audio?.reciter || 'ar.alafasy';
+      if (sel.scope === 'verse') return `v:${sel.surah}:${sel.ayah}:${activeId}`;
+      if (sel.scope === 'page') return `p:${sel.page}:${activeId}`;
+      return `r:${sel.surah}:${sel.a1}-${sel.a2}:${activeId}`;
     };
+    this.getShareSelectionKey = getSelectionKey;
 
-    this.shareRangeSurah?.addEventListener('change', () => {
-      syncBounds();
-      setStatus('');
-      this.updateShareSummary();
-    });
-    this.shareFromAyah?.addEventListener('input', () => {
-      setStatus('');
-      this.updateShareSummary();
-    });
-    this.shareToAyah?.addEventListener('input', () => {
-      setStatus('');
-      this.updateShareSummary();
-    });
+    const getTextKey = (sel) => {
+      if (!sel || sel.error) return null;
+      if (sel.scope === 'verse') return `v:${sel.surah}:${sel.ayah}`;
+      if (sel.scope === 'page') return `p:${sel.page}`;
+      return `r:${sel.surah}:${sel.a1}-${sel.a2}`;
+    };
+    this.getShareTextKey = getTextKey;
+
+    const invalidatePrepared = () => {
+      this.preparedShare = null;
+      this.preparedAudio = null;
+      this.audioNeedsTapKey = null;
+      this.textNeedsTapKey = null;
+    };
+    this.invalidateSharePrepared = invalidatePrepared;
 
     const resolveItems = async () => {
       const sel = this.getShareSelection();
@@ -1131,12 +1128,97 @@ export class ModalsController {
       return `pure-quran-${sel.surah}-${a}.mp3`;
     };
 
+    const preloadShareText = () => {
+      const sel = this.getShareSelection();
+      const key = getTextKey(sel);
+      if (!key) return;
+      if (this.preparedShare?.key === key) return;
+      const seq = ++this.sharePrepSeq;
+      resolveItems()
+        .then(({ sel: resolvedSel, items }) => {
+          if (seq !== this.sharePrepSeq) return;
+          const pureArabic = formatVersesForCopy(items);
+          const refLine = formatRefLine(resolvedSel);
+          this.preparedShare = {
+            key: getTextKey(resolvedSel),
+            sel: resolvedSel,
+            items,
+            pureArabic,
+            refLine,
+            payload: `${pureArabic}\n\n— ${refLine}`,
+          };
+        })
+        .catch(() => {
+          // Will retry on button click
+        });
+    };
+    this.preloadShareText = preloadShareText;
+
+    const onSelectionChanged = () => {
+      invalidatePrepared();
+      setStatus('');
+      this.updateShareSummary();
+      preloadShareText();
+    };
+
+    this.shareModal.querySelectorAll('[data-share-scope]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.shareScope = btn.dataset.shareScope;
+        this.shareModal.querySelectorAll('[data-share-scope]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        onSelectionChanged();
+      });
+    });
+
+    const syncBounds = () => {
+      const meta = getSurahMeta(Number(this.shareRangeSurah.value) || 1);
+      this.shareFromAyah.max = String(meta.v);
+      this.shareToAyah.max = String(meta.v);
+      this.shareFromAyah.value = String(Math.max(1, Math.min(meta.v, Number(this.shareFromAyah.value) || 1)));
+      this.shareToAyah.value = String(Math.max(1, Math.min(meta.v, Number(this.shareToAyah.value) || 1)));
+    };
+
+    this.shareRangeSurah?.addEventListener('change', () => {
+      syncBounds();
+      onSelectionChanged();
+    });
+    this.shareFromAyah?.addEventListener('input', onSelectionChanged);
+    this.shareToAyah?.addEventListener('input', onSelectionChanged);
+
     this.btnShareText?.addEventListener('click', async () => {
       const check = this.getShareSelection();
       if (check.error) {
         this.updateShareSummary();
         return;
       }
+      const textKey = getTextKey(check);
+      const cached = this.preparedShare?.key === textKey ? this.preparedShare : null;
+
+      // Fast path: invoke navigator.share synchronously before any await so iOS Safari
+      // keeps transient user gesture activation and opens the native Share Sheet.
+      if (cached) {
+        const outcome = await shareTextOrCopy({
+          title: cached.refLine,
+          text: cached.payload,
+          allowCopyFallback: !isIosDevice(),
+        });
+        if (outcome === 'needs-tap') {
+          this.textNeedsTapKey = textKey;
+          setStatus(t('shareTextReadyTap'));
+          return;
+        }
+        this.textNeedsTapKey = null;
+        if (outcome === 'copied') {
+          this.closeOverlay(this.shareModal);
+          this.onToast(t('toastShareTextCopied'));
+        } else if (outcome === 'shared') {
+          this.closeOverlay(this.shareModal);
+        }
+        return;
+      }
+
+      // Fallback when tapped before preload finished: fetch & cache first, then share.
       setBusy(true);
       setStatus('');
       try {
@@ -1144,11 +1226,28 @@ export class ModalsController {
         const pureArabic = formatVersesForCopy(items);
         const refLine = formatRefLine(sel);
         const payload = `${pureArabic}\n\n— ${refLine}`;
-        const outcome = await shareTextOrCopy({ title: refLine, text: payload });
-        if (outcome === 'copied') {
+        this.preparedShare = {
+          key: getTextKey(sel),
+          sel,
+          items,
+          pureArabic,
+          refLine,
+          payload,
+        };
+        const outcome = await shareTextOrCopy({
+          title: refLine,
+          text: payload,
+          allowCopyFallback: false,
+        });
+        if (outcome === 'needs-tap') {
+          this.textNeedsTapKey = getTextKey(sel);
+          setStatus(t('shareTextReadyTap'));
+        } else if (outcome === 'copied') {
+          this.textNeedsTapKey = null;
           this.closeOverlay(this.shareModal);
           this.onToast(t('toastShareTextCopied'));
         } else if (outcome === 'shared') {
+          this.textNeedsTapKey = null;
           this.closeOverlay(this.shareModal);
         }
       } catch {
@@ -1168,8 +1267,16 @@ export class ModalsController {
       setBusy(true);
       setStatus('');
       try {
-        const { sel, items } = await resolveItems();
-        const pureArabic = formatVersesForCopy(items);
+        const textKey = getTextKey(check);
+        let sel = check;
+        let items = null;
+        let pureArabic = '';
+        if (this.preparedShare?.key === textKey) {
+          ({ sel, items, pureArabic } = this.preparedShare);
+        } else {
+          ({ sel, items } = await resolveItems());
+          pureArabic = formatVersesForCopy(items);
+        }
         await copyTextToClipboard(pureArabic);
         this.closeOverlay(this.shareModal);
         if (sel.scope === 'page') {
@@ -1197,6 +1304,37 @@ export class ModalsController {
         setStatus(t('shareAudioMaxError'), 'is-error');
         return;
       }
+
+      const audioKey = getSelectionKey(check);
+      const nativeAudio = canShareAudioFiles();
+
+      // Fast path: audio already built — call navigator.share synchronously inside this tap!
+      if (this.preparedAudio?.key === audioKey) {
+        const outcome = await shareAudioFileOrDownload({
+          file: this.preparedAudio.file,
+          title: this.preparedAudio.title,
+          allowDownloadFallback: !nativeAudio,
+        });
+        if (outcome === 'downloaded') {
+          this.audioNeedsTapKey = null;
+          setStatus('');
+          this.closeOverlay(this.shareModal);
+          this.onToast(t('toastAudioDownloaded'));
+        } else if (outcome === 'shared') {
+          this.audioNeedsTapKey = null;
+          setStatus('');
+          this.closeOverlay(this.shareModal);
+        } else if (outcome === 'needs-tap') {
+          this.audioNeedsTapKey = audioKey;
+          setStatus(t('shareAudioReadyTap'));
+        } else {
+          this.audioNeedsTapKey = null;
+          setStatus('');
+        }
+        this.updateShareSummary();
+        return;
+      }
+
       setBusy(true);
       try {
         const { sel, items } = await resolveItems();
@@ -1215,13 +1353,28 @@ export class ModalsController {
             setStatus(t('shareAudioPreparing', { done, total }));
           },
         });
-        const outcome = await shareAudioFileOrDownload({ file, title: formatRefLine(sel) });
-        setStatus('');
-        if (outcome === 'downloaded') {
+        const title = formatRefLine(sel);
+        this.preparedAudio = { key: audioKey, file, title };
+        const outcome = await shareAudioFileOrDownload({
+          file,
+          title,
+          allowDownloadFallback: !nativeAudio,
+        });
+        if (outcome === 'needs-tap') {
+          this.audioNeedsTapKey = audioKey;
+          setStatus(t('shareAudioReadyTap'));
+        } else if (outcome === 'downloaded') {
+          this.audioNeedsTapKey = null;
+          setStatus('');
           this.closeOverlay(this.shareModal);
           this.onToast(t('toastAudioDownloaded'));
         } else if (outcome === 'shared') {
+          this.audioNeedsTapKey = null;
+          setStatus('');
           this.closeOverlay(this.shareModal);
+        } else {
+          this.audioNeedsTapKey = null;
+          setStatus('');
         }
       } catch {
         setStatus(t('shareAudioError'), 'is-error');
@@ -1276,13 +1429,23 @@ export class ModalsController {
     this.shareRangeSection?.classList.toggle('hidden', sel.scope !== 'range');
 
     const supportsNativeAudioShare = canShareAudioFiles();
+    const selKey = this.getShareSelectionKey ? this.getShareSelectionKey(sel) : null;
+    const isAudioReadyToTap = Boolean(
+      supportsNativeAudioShare && selKey && this.audioNeedsTapKey === selKey && this.preparedAudio?.key === selKey
+    );
     if (this.btnShareAudio) {
       this.btnShareAudio.classList.toggle('is-download-mode', !supportsNativeAudioShare);
+      this.btnShareAudio.classList.toggle('primary-btn', isAudioReadyToTap);
+      this.btnShareAudio.classList.toggle('secondary-btn', !isAudioReadyToTap);
     }
     if (this.btnShareAudioLabel) {
-      this.btnShareAudioLabel.textContent = supportsNativeAudioShare
-        ? t('btnShareAudio')
-        : t('btnDownloadAudio');
+      if (isAudioReadyToTap) {
+        this.btnShareAudioLabel.textContent = t('btnTapToShareAudio');
+      } else {
+        this.btnShareAudioLabel.textContent = supportsNativeAudioShare
+          ? t('btnShareAudio')
+          : t('btnDownloadAudio');
+      }
     }
 
     const activeId = getState().audio?.reciter || 'ar.alafasy';
@@ -1331,8 +1494,10 @@ export class ModalsController {
     this.shareToAyah.max = String(m.v);
     this.shareFromAyah.value = String(a);
     this.shareToAyah.value = String(a);
+    if (this.invalidateSharePrepared) this.invalidateSharePrepared();
     if (this.setShareStatus) this.setShareStatus('');
     this.updateShareSummary();
+    if (this.preloadShareText) this.preloadShareText();
     this.openOverlay(this.shareModal);
   }
 

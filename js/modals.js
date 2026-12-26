@@ -67,6 +67,7 @@ export class ModalsController {
     this.detachTabDrag = null;
     this.detachTransDrag = null;
     this.detachTafsirDrag = null;
+    this.expandedTafsirInfoId = null;
 
     this.bindModalChrome();
     this.initNavigationModal();
@@ -793,13 +794,40 @@ export class ModalsController {
       disabledSection.classList.toggle('hidden', disabledEntries.length === 0);
     }
 
-    // Enabled books at top: [ ⋮⋮ ] drag handle on left, Book/Author middle, [ switch checked ] on right
-    enabledList.innerHTML = enabledEntries
-      .map((entry) => {
-        const book = byId.get(entry.id);
-        return `
-          <div class="reorder-item" data-drag-id="${book.id}">
-            ${this.dragHandleMarkup()}
+    const renderBookCard = (book, { enabled }) => {
+      const isOpen = this.expandedTafsirInfoId === book.id;
+      const info = book.info?.[currentLang] || book.info?.en;
+      const infoBtn = info
+        ? `<button type="button" class="tafsir-info-btn${isOpen ? ' active' : ''}" data-tafsir-info="${book.id}" aria-expanded="${isOpen}" aria-label="${escapeHtml(t('tafsirInfoAria', { name: book.name }))}" title="${escapeHtml(t('tafsirInfoAria', { name: book.name }))}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5"/>
+              <line x1="12" y1="11" x2="12" y2="16"/>
+              <circle cx="12" cy="7.5" r="0.7" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>`
+        : '';
+      const drawer = info
+        ? `<div class="tafsir-info-drawer${isOpen ? ' open' : ''}" data-tafsir-drawer="${book.id}" aria-hidden="${!isOpen}">
+            <div class="tafsir-info-inner">
+              <p class="tafsir-info-overview">${escapeHtml(info.overview)}</p>
+              <div class="tafsir-info-meta">
+                <div class="tafsir-info-row">
+                  <span class="tafsir-info-key">${escapeHtml(t('tafsirStyleLabel'))}</span>
+                  <span class="tafsir-info-val">${escapeHtml(info.style)}</span>
+                </div>
+                <div class="tafsir-info-row">
+                  <span class="tafsir-info-key">${escapeHtml(t('tafsirBestForLabel'))}</span>
+                  <span class="tafsir-info-val">${escapeHtml(info.bestFor)}</span>
+                </div>
+              </div>
+            </div>
+          </div>`
+        : '';
+
+      return `
+        <div class="tafsir-entry"${enabled ? ` data-drag-id="${book.id}"` : ''}>
+          <div class="reorder-item${enabled ? '' : ' disabled-item'}">
+            ${enabled ? this.dragHandleMarkup() : ''}
             <div class="reorder-info">
               <div class="reorder-title">
                 <bdi dir="${book.dir}" lang="${book.lang}">${escapeHtml(book.name)}</bdi>
@@ -807,30 +835,42 @@ export class ModalsController {
               </div>
               <div class="reorder-sub"><bdi dir="${book.dir}" lang="${book.lang}">${escapeHtml(book.author)}</bdi></div>
             </div>
-            <input type="checkbox" class="ios-switch" data-tafsir-toggle="${book.id}" checked aria-label="${escapeHtml(t('ariaEnableBook', { name: book.name }))}" />
+            ${infoBtn}
+            <input type="checkbox" class="ios-switch" data-tafsir-toggle="${book.id}" ${enabled ? 'checked' : ''} aria-label="${escapeHtml(t('ariaEnableBook', { name: book.name }))}" />
           </div>
-        `;
-      })
+          ${drawer}
+        </div>
+      `;
+    };
+
+    // Enabled books at top: [ ⋮⋮ ] drag handle on left, Book/Author middle, [ ⓘ ] [ switch checked ] on right
+    enabledList.innerHTML = enabledEntries
+      .map((entry) => renderBookCard(byId.get(entry.id), { enabled: true }))
       .join('');
 
     // Disabled books cleanly below (same-language books shown first)
     disabledList.innerHTML = disabledEntries
-      .map((entry) => {
-        const book = byId.get(entry.id);
-        return `
-          <div class="reorder-item disabled-item">
-            <div class="reorder-info">
-              <div class="reorder-title">
-                <bdi dir="${book.dir}" lang="${book.lang}">${escapeHtml(book.name)}</bdi>
-                <span class="lang-badge ${book.lang === 'ar' ? 'ar' : ''}">${book.lang.toUpperCase()}</span>
-              </div>
-              <div class="reorder-sub"><bdi dir="${book.dir}" lang="${book.lang}">${escapeHtml(book.author)}</bdi></div>
-            </div>
-            <input type="checkbox" class="ios-switch" data-tafsir-toggle="${book.id}" aria-label="${escapeHtml(t('ariaEnableBook', { name: book.name }))}" />
-          </div>
-        `;
-      })
+      .map((entry) => renderBookCard(byId.get(entry.id), { enabled: false }))
       .join('');
+
+    const bindInfoToggle = (btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.tafsirInfo;
+        const willOpen = this.expandedTafsirInfoId !== id;
+        this.expandedTafsirInfoId = willOpen ? id : null;
+        document.querySelectorAll('[data-tafsir-info]').forEach((b) => {
+          const act = b.dataset.tafsirInfo === this.expandedTafsirInfoId;
+          b.classList.toggle('active', act);
+          b.setAttribute('aria-expanded', String(act));
+        });
+        document.querySelectorAll('[data-tafsir-drawer]').forEach((d) => {
+          const act = d.dataset.tafsirDrawer === this.expandedTafsirInfoId;
+          d.classList.toggle('open', act);
+          d.setAttribute('aria-hidden', String(!act));
+        });
+      });
+    };
 
     const bindToggle = (cb) => {
       cb.addEventListener('change', () => {
@@ -854,11 +894,14 @@ export class ModalsController {
       });
     };
 
+    enabledList.querySelectorAll('[data-tafsir-info]').forEach(bindInfoToggle);
+    disabledList.querySelectorAll('[data-tafsir-info]').forEach(bindInfoToggle);
     enabledList.querySelectorAll('[data-tafsir-toggle]').forEach(bindToggle);
     disabledList.querySelectorAll('[data-tafsir-toggle]').forEach(bindToggle);
 
     if (this.detachTafsirDrag) this.detachTafsirDrag();
     this.detachTafsirDrag = attachVerticalDragReorder(enabledList, {
+      itemSelector: '.tafsir-entry',
       onReorder: (newEnabledIds) => {
         const enabledSet = new Set(newEnabledIds);
         const disabled = getState().tafsirOrder.filter((item) => !enabledSet.has(item.id));

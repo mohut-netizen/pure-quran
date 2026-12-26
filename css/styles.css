@@ -1409,6 +1409,111 @@ html[lang="ar"] .gesture-hint {
   justify-content: center;
 }
 
+/* Tafsir Books Manager — Inline Book Info Accordion */
+.tafsir-entry {
+  display: flex;
+  flex-direction: column;
+}
+
+.tafsir-info-btn {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.tafsir-info-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+
+.tafsir-info-btn.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tafsir-info-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tafsir-info-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.24s var(--ease-out), opacity 0.18s ease;
+}
+
+.tafsir-info-drawer.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.tafsir-info-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 12px;
+  transition: padding 0.24s var(--ease-out);
+}
+
+.tafsir-info-drawer.open .tafsir-info-inner {
+  padding: 10px 12px 12px;
+  margin-top: 4px;
+  border-radius: 12px;
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+}
+
+.tafsir-info-overview {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+html[lang="ar"] .tafsir-info-overview {
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.tafsir-info-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tafsir-info-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+html[lang="ar"] .tafsir-info-row {
+  font-size: 13.5px;
+}
+
+.tafsir-info-key {
+  flex-shrink: 0;
+  min-width: 56px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.tafsir-info-val {
+  color: var(--text-secondary);
+}
+
 /* Verse Panel (2-line scrollable Arabic ayah, no ellipsis or fade) */
 .sheet-sticky-verse {
   position: relative;

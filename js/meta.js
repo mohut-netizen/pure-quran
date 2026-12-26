@@ -184,7 +184,19 @@ export const TAFSIR_CATALOG = [
     "author": "Hafiz Ibn Kathir",
     "lang": "en",
     "dir": "ltr",
-    "defaultEnabled": true
+    "defaultEnabled": false,
+    "info": {
+      "en": {
+        "overview": "A classic commentary explaining the Quran through other verses, authentic hadith, and statements of the Companions.",
+        "style": "Detailed · Narration-based (Tafsir bil-Ma'thur)",
+        "bestFor": "Readers wanting prophetic context and classical depth"
+      },
+      "ar": {
+        "overview": "تفسير كلاسيكي مشهور يشرح القرآن بالقرآن والأحاديث الصحيحة وأقوال الصحابة (نسخة إنجليزية مختصرة).",
+        "style": "مفصّل · بالمأثور",
+        "bestFor": "القراء الباحثين عن السياق النبوي والعمق العلمي"
+      }
+    }
   },
   {
     "id": "en-tafsir-maarif-ul-quran",
@@ -193,7 +205,19 @@ export const TAFSIR_CATALOG = [
     "author": "Mufti Muhammad Shafi",
     "lang": "en",
     "dir": "ltr",
-    "defaultEnabled": true
+    "defaultEnabled": true,
+    "info": {
+      "en": {
+        "overview": "Originally written in Urdu and translated under Mufti Taqi Usmani, combining verse meanings, practical rulings, and spiritual reflections.",
+        "style": "Comprehensive · Fiqh & practical guidance",
+        "bestFor": "Everyday learners seeking thorough explanations and rulings"
+      },
+      "ar": {
+        "overview": "تفسير معاصر أُلّف بالأردية وتُرجم للإنجليزية بإشراف المفتي تقي العثماني، يجمع معاني الآيات والأحكام الفقهية واللطائف التربوية.",
+        "style": "شامل · فقهي وتوجيهي",
+        "bestFor": "القرّاء الراغبين في شرح وافٍ وأحكام عملية"
+      }
+    }
   },
   {
     "id": "ar-tafsir-muyassar",
@@ -202,7 +226,19 @@ export const TAFSIR_CATALOG = [
     "author": "مجمع الملك فهد",
     "lang": "ar",
     "dir": "rtl",
-    "defaultEnabled": false
+    "defaultEnabled": false,
+    "info": {
+      "en": {
+        "overview": "Produced by scholars at the King Fahd Complex to give direct, plain-Arabic explanations without lengthy scholarly digressions.",
+        "style": "Very concise · Clear modern Arabic",
+        "bestFor": "Daily reading and quick understanding of each verse"
+      },
+      "ar": {
+        "overview": "أعدّه نخبة من علماء مجمع الملك فهد لتقديم معنى الآيات مباشرةً بعبارة عربية سهلة دون إطالة.",
+        "style": "مختصر جداً · عبارة سهلة وواضحة",
+        "bestFor": "القراءة اليومية والفهم السريع لمعاني الآيات"
+      }
+    }
   },
   {
     "id": "ar-tafseer-al-saddi",
@@ -211,7 +247,19 @@ export const TAFSIR_CATALOG = [
     "author": "عبد الرحمن السعدي",
     "lang": "ar",
     "dir": "rtl",
-    "defaultEnabled": false
+    "defaultEnabled": false,
+    "info": {
+      "en": {
+        "overview": "Beloved modern Arabic tafsir focused on the clear meaning, wisdom, and faith-building lessons of each passage.",
+        "style": "Moderate · Reflective & accessible",
+        "bestFor": "Readers seeking spiritual benefit and easy-flowing Arabic"
+      },
+      "ar": {
+        "overview": "تفسير معاصر محبّب يركّز على إيضاح المعنى المقصود وإبراز الحكم والفوائد الإيمانية والتربوية بأسلوب سلس.",
+        "style": "متوسط · تربوي وإيماني",
+        "bestFor": "القراء الباحثين عن التدبر والعمل بالآيات بأسلوب ميسّر"
+      }
+    }
   },
   {
     "id": "en-al-jalalayn",
@@ -220,7 +268,19 @@ export const TAFSIR_CATALOG = [
     "author": "Al-Mahalli & Al-Suyuti",
     "lang": "en",
     "dir": "ltr",
-    "defaultEnabled": false
+    "defaultEnabled": false,
+    "info": {
+      "en": {
+        "overview": "A concise classical gloss explaining key words, grammar, and direct verse meaning phrase by phrase.",
+        "style": "Concise · Linguistic & classical",
+        "bestFor": "Quick reference while reading through a surah"
+      },
+      "ar": {
+        "overview": "تفسير كلاسيكي وجيز يوضّح معاني المفردات والتراكيب اللغوية عبارةً بعبارة (ترجمة إنجليزية).",
+        "style": "موجز · لغوي وكلاسيكي",
+        "bestFor": "المراجعة السريعة أثناء تلاوة السورة"
+      }
+    }
   },
   {
     "id": "en-tazkirul-quran",
@@ -229,7 +289,40 @@ export const TAFSIR_CATALOG = [
     "author": "Wahiduddin Khan",
     "lang": "en",
     "dir": "ltr",
-    "defaultEnabled": false
+    "defaultEnabled": false,
+    "info": {
+      "en": {
+        "overview": "A reflective modern commentary highlighting the Quran's moral themes, self-reflection, and relevance to contemporary life.",
+        "style": "Concise · Thematic & reflective",
+        "bestFor": "Readers looking for concise modern reflections"
+      },
+      "ar": {
+        "overview": "تفسير تأمّلي معاصر يسلّط الضوء على المقاصد الإيمانية والأخلاقية وربط الآيات بواقع الحياة المعاصرة.",
+        "style": "موجز · تأمّلي ومعاصر",
+        "bestFor": "القراء الباحثين عن تأملات قصيرة بلغة عصرية"
+      }
+    }
+  },
+  {
+    "id": "en-tafsir-al-mukhtasar",
+    "name": "A Brief Explanation (Al-Mukhtasar)",
+    "shortName": "Al-Mukhtasar",
+    "author": "Tafsir Center for Quranic Studies",
+    "lang": "en",
+    "dir": "ltr",
+    "defaultEnabled": true,
+    "info": {
+      "en": {
+        "overview": "Official English translation of Al-Mukhtasar fi Tafsir al-Quran, giving brief, reliable summaries for every verse.",
+        "style": "Concise · Clear & beginner-friendly",
+        "bestFor": "Everyday readers wanting accurate, bite-sized explanations"
+      },
+      "ar": {
+        "overview": "الترجمة الإنجليزية المعتمدة لكتاب المختصر في تفسير القرآن الكريم الصادر عن مركز تفسير.",
+        "style": "مختصر · واضح وموثوق",
+        "bestFor": "القراءة اليومية وفهم خلاصة الآيات بإيجاز"
+      }
+    }
   },
   {
     "id": "ar-tafsir-ibn-kathir",
@@ -238,7 +331,19 @@ export const TAFSIR_CATALOG = [
     "author": "الحافظ ابن كثير",
     "lang": "ar",
     "dir": "rtl",
-    "defaultEnabled": false
+    "defaultEnabled": false,
+    "info": {
+      "en": {
+        "overview": "The full Arabic landmark work interpreting verses through other Quranic passages, hadith, and early scholarly reports.",
+        "style": "Detailed · Narration-based (Tafsir bil-Ma'thur)",
+        "bestFor": "Intermediate to advanced Arabic readers studying hadith context"
+      },
+      "ar": {
+        "overview": "من أشهر كتب التفسير بالمأثور، يفسّر الآيات بالقرآن والسنة النبوية وآثار الصحابة والتابعين.",
+        "style": "مفصّل · بالمأثور",
+        "bestFor": "القرّاء والطلاب المهتمين بالحديث والأثر"
+      }
+    }
   },
   {
     "id": "ar-tafseer-al-qurtubi",
@@ -247,7 +352,19 @@ export const TAFSIR_CATALOG = [
     "author": "الإمام القرطبي",
     "lang": "ar",
     "dir": "rtl",
-    "defaultEnabled": false
+    "defaultEnabled": false,
+    "info": {
+      "en": {
+        "overview": "An encyclopedic Arabic commentary especially known for extracting legal rulings (fiqh), ethics, and linguistic notes.",
+        "style": "In-depth · Fiqh & jurisprudence",
+        "bestFor": "Students and readers interested in Islamic rulings and law"
+      },
+      "ar": {
+        "overview": "موسوعة تفسيرية تُعنى باستنباط الأحكام الفقهية والآداب والقواعد اللغوية والقراءات.",
+        "style": "موسوعي · فقهي واستنباطي",
+        "bestFor": "طلبة العلم والمهتمين بأحكام القرآن والفقه"
+      }
+    }
   },
   {
     "id": "ar-tafsir-al-tabari",
@@ -256,7 +373,19 @@ export const TAFSIR_CATALOG = [
     "author": "الإمام الطبري",
     "lang": "ar",
     "dir": "rtl",
-    "defaultEnabled": false
+    "defaultEnabled": false,
+    "info": {
+      "en": {
+        "overview": "The foundational early Arabic tafsir compiling chains of narration from the Companions and Successors with analytical weighing.",
+        "style": "Very detailed · Historical & analytical",
+        "bestFor": "Researchers and deep students of classical Arabic tafsir"
+      },
+      "ar": {
+        "overview": "أصل كتب التفسير بالمأثور، يجمع أقوال السلف بأسانيدها مع الترجيح اللغوي والعلمي بين الأقوال.",
+        "style": "مطوّل · أثري وتحليلي",
+        "bestFor": "الباحثين وطلاب التفسير الكلاسيكي المتعمّق"
+      }
+    }
   },
   {
     "id": "ar-tafsir-al-baghawi",
@@ -265,7 +394,19 @@ export const TAFSIR_CATALOG = [
     "author": "الإمام البغوي",
     "lang": "ar",
     "dir": "rtl",
-    "defaultEnabled": false
+    "defaultEnabled": false,
+    "info": {
+      "en": {
+        "overview": "A balanced classical commentary (Ma'alim at-Tanzil) that filters out fabricated and weak reports into a clear, reliable intermediate work.",
+        "style": "Moderate · Classical narration-based",
+        "bestFor": "Readers wanting traditional tafsir without heavy length"
+      },
+      "ar": {
+        "overview": "تفسير كلاسيكي معتدل (معالم التنزيل) ينقّي الروايات ويستبعد الموضوعات والأقوال الواهية بأسلوب صافٍ وميسّر.",
+        "style": "متوسط · أثري ومعتدل",
+        "bestFor": "القراء الباحثين عن تفسير تراثي صافٍ وغير مطوّل"
+      }
+    }
   }
 ];
 

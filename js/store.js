@@ -3,7 +3,7 @@ import { REFERENCE_TABS, TAFSIR_CATALOG, TRANSLATION_CATALOG } from './meta.js';
 const STORAGE_KEY = 'noor-quran-state-v1';
 
 const DEFAULT_TAFSIR_BY_LANG = {
-  en: ['en-tafisr-ibn-kathir', 'en-tafsir-maarif-ul-quran'],
+  en: ['en-tafsir-al-mukhtasar', 'en-tafsir-maarif-ul-quran'],
   ar: ['ar-tafsir-muyassar', 'ar-tafseer-al-saddi'],
 };
 

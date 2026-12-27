@@ -17,6 +17,7 @@ const surahCache = new Map();      // surahNum -> ayahs[]
 const surahInflight = new Map();   // surahNum -> Promise<ayahs[]>
 const verseCache = new Map();      // "s:a" -> ayah obj
 const transEntryCache = new Map(); // "s:a:editionId" -> TranslationItem
+const WORD_AUDIO_BASE = 'https://audio.qurancdn.com';
 const wbwCache = new Map();        // "s:a" -> WordItem[]
 const arDictSurahCache = new Map(); // surah -> Map<ayahNum, Array<{word, meaning}>>
 const arDictInflight = new Map();   // surah -> Promise<Map>
@@ -543,13 +544,13 @@ export async function fetchTranslations(surah, ayah, editionIds = ['en.sahih']) 
 }
 
 /**
- * Fetches Word-by-Word Arabic dictionary (text + transliteration + English meaning) from Quran.com v4
+ * Fetches Word-by-Word Arabic dictionary (text + English meaning + pronunciation audio) from Quran.com v4
  */
 export async function fetchWordByWord(surah, ayah) {
   const key = `${surah}:${ayah}`;
   if (wbwCache.has(key)) return wbwCache.get(key);
 
-  const url = `${QURAN_COM_BASE}/verses/by_key/${surah}:${ayah}?words=true&word_fields=text_uthmani,transliteration,translation`;
+  const url = `${QURAN_COM_BASE}/verses/by_key/${surah}:${ayah}?words=true&word_fields=text_uthmani,translation,audio_url`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Word-by-word fetch failed (${res.status})`);
   const json = await res.json();
@@ -559,7 +560,7 @@ export async function fetchWordByWord(surah, ayah) {
     .map((w) => ({
       position: w.position,
       arabic: w.text_uthmani || w.text || '',
-      transliteration: w.transliteration?.text || '',
+      audioUrl: w.audio_url ? `${WORD_AUDIO_BASE}/${w.audio_url}` : '',
       translation: w.translation?.text || '',
     }));
   wbwCache.set(key, words);

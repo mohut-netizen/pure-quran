@@ -184,7 +184,9 @@ async function boot() {
     onOpenShare: ({ surah, ayah, page }) => {
       modals.openShare({ surah, ayah, page });
     },
+    onPlayWord: () => audio.pause(),
     onPlayFrom: ({ surah, ayah }) => {
+      sheet.stopWord();
       const snap = audio.getSnapshot();
       if (snap.active && snap.surah === surah && snap.ayah === ayah && snap.isPlaying) {
         audio.togglePlayPause();
@@ -194,6 +196,7 @@ async function boot() {
       }
     },
     onPlaySingle: ({ surah, ayah }) => {
+      sheet.stopWord();
       audio.playSingle({ surah, ayah });
     },
     onOpenAudioSettings: ({ surah, ayah }) => {
@@ -337,7 +340,10 @@ async function boot() {
       const shareEl = document.getElementById('share-modal');
       const audioEl = document.getElementById('audio-settings-modal');
       const tajweedEl = document.getElementById('tajweed-guide-modal');
-      if (tajweedEl && !tajweedEl.classList.contains('hidden')) {
+      const resetEl = document.getElementById('reset-app-modal');
+      if (!resetEl.classList.contains('hidden')) {
+        modals.closeOverlay(resetEl);
+      } else if (tajweedEl && !tajweedEl.classList.contains('hidden')) {
         modals.closeOverlay(tajweedEl);
       } else if (audioEl && !audioEl.classList.contains('hidden')) {
         modals.closeOverlay(audioEl);

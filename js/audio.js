@@ -1,3 +1,4 @@
+import { buildEveryAyahUrl } from './share.js';
 import { RECITERS, getGlobalAyahNumber, getSurahMeta } from './meta.js';
 import { getState, updateAudioPrefs } from './store.js';
 
@@ -35,8 +36,9 @@ export class AudioPlayer {
   }
 
   buildUrl(surah, ayah) {
-    const globalNum = getGlobalAyahNumber(surah, ayah);
-    return `${AUDIO_CDN}/${this.getReciter().id}/${globalNum}.mp3`;
+    const reciter = this.getReciter();
+    if (reciter.everyAyahOnly) return buildEveryAyahUrl(reciter, surah, ayah);
+    return `${AUDIO_CDN}/${reciter.id}/${getGlobalAyahNumber(surah, ayah)}.mp3`;
   }
 
   bindAudioEvents() {

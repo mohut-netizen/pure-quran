@@ -57,6 +57,7 @@ const DEFAULT_STATE = {
     overrideUntil: null, // epoch ms | null
   },
   hintDismissed: false,
+  wordHintSeen: false,
   onboardingCompleted: false,
   audio: {
     reciter: 'ar.alafasy',
@@ -151,6 +152,7 @@ function mergeState(saved) {
           : 'light',
     },
     hintDismissed: Boolean(saved.hintDismissed),
+    wordHintSeen: Boolean(saved.wordHintSeen),
     onboardingCompleted: Boolean(saved.onboardingCompleted),
     audio: {
       reciter: typeof saved.audio?.reciter === 'string' ? saved.audio.reciter : 'ar.alafasy',
@@ -191,7 +193,10 @@ function clampOffset(value) {
   return Number.isFinite(n) ? Math.max(-10, Math.min(10, n)) : 0;
 }
 
+let isErased = false; // stops the closing page from saving its state again after a reset
+
 function persist() {
+  if (isErased) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
@@ -442,6 +447,25 @@ export function updateThemePrefs(partial) {
 export function dismissHint() {
   if (state.hintDismissed) return;
   state.hintDismissed = true;
+  persist();
+}
+
+/** Erases everything this app saved. Other sites on the same address keep their data. */
+export async function eraseSavedData() {
+  isErased = true;
+  localStorage.removeItem(STORAGE_KEY);
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    await registration?.unregister();
+    const names = (await window.caches?.keys()) || [];
+    await Promise.all(names.filter((name) => name.startsWith('noor-quran-')).map((name) => caches.delete(name)));
+  } catch {
+    // The saved settings are already gone; offline copies refresh by themselves
+  }
+}
+
+export function markWordHintSeen() {
+  state.wordHintSeen = true;
   persist();
 }
 

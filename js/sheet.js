@@ -22,6 +22,7 @@ import {
   getEnabledTranslations,
   getState,
   getVisibleTabs,
+  markWordHintSeen,
   setBookmark,
   setVisibleTabOrder,
 } from './store.js';
@@ -29,13 +30,14 @@ import { formatSurahName, formatTab, isRtl, t } from './i18n.js';
 import { attachHorizontalDragReorder } from './drag.js';
 
 export class VerseSheet {
-  constructor({ onClose, onBookmarkChange, onEditTabs, onOpenShare, onPlayFrom, onPlaySingle, onOpenAudioSettings, onToast }) {
+  constructor({ onClose, onBookmarkChange, onEditTabs, onOpenShare, onPlayFrom, onPlaySingle, onPlayWord, onOpenAudioSettings, onToast }) {
     this.onClose = onClose;
     this.onBookmarkChange = onBookmarkChange;
     this.onEditTabs = onEditTabs;
     this.onOpenShare = onOpenShare;
     this.onPlayFrom = onPlayFrom;
     this.onPlaySingle = onPlaySingle;
+    this.onPlayWord = onPlayWord;
     this.onOpenAudioSettings = onOpenAudioSettings;
     this.onToast = onToast;
 
@@ -49,6 +51,14 @@ export class VerseSheet {
     this.tabsEl = document.getElementById('sheet-tabs');
     this.swipeViewport = document.getElementById('sheet-swipe-viewport');
     this.swipeTrack = document.getElementById('sheet-swipe-track');
+    this.wordHint = document.getElementById('word-hint');
+    document.getElementById('btn-dismiss-word-hint').addEventListener('click', () => this.hideWordHint());
+    this.wordAudio = new Audio();
+    this.wordAudio.addEventListener('ended', () => this.stopWord());
+    this.swipeTrack.addEventListener('click', (e) => {
+      const chip = e.target.closest('.wbw-chip');
+      if (chip) this.playWord(chip);
+    });
 
     this.btnPlay = document.getElementById('btn-sheet-play');
     this.btnCopy = document.getElementById('btn-sheet-copy');
@@ -395,6 +405,8 @@ export class VerseSheet {
     if (!this.isOpen) return;
     this.isOpen = false;
     document.body.classList.remove('sheet-open');
+    this.stopWord();
+    this.hideWordHint();
     this.closeMoreMenu();
     this.clearDragStyles();
     const lastStudied = { surah: this.surah, ayah: this.ayah, page: this.page };
@@ -563,6 +575,7 @@ export class VerseSheet {
     });
     this.footerTab.textContent = activeTab?.label || '';
     this.applyTrackTransform();
+    this.syncWordHint();
   }
 
   applyTrackTransform() {
@@ -723,6 +736,43 @@ export class VerseSheet {
     }
   }
 
+  /** Shown once, the first time the reader is on Word-by-Word with its words loaded. */
+  syncWordHint() {
+    if (!this.isOpen || getVisibleTabs()[this.activeTabIndex]?.id !== 'wbw') {
+      this.hideWordHint();
+      return;
+    }
+    if (getState().wordHintSeen || !this.swipeTrack.querySelector('.wbw-chip')) return;
+    markWordHintSeen();
+    this.wordHint.classList.remove('hidden');
+    this.wordHintTimer = setTimeout(() => this.hideWordHint(), 10000);
+  }
+
+  hideWordHint() {
+    clearTimeout(this.wordHintTimer);
+    this.wordHint.classList.add('hidden');
+  }
+
+  /** Pronounces one word; tapping it again repeats it. */
+  playWord(chip) {
+    this.stopWord();
+    this.hideWordHint();
+    if (!chip.dataset.wordAudio) return;
+    this.onPlayWord();
+    chip.classList.add('is-playing');
+    this.wordAudio.src = chip.dataset.wordAudio;
+    this.wordAudio.play().catch((err) => {
+      if (err?.name === 'AbortError') return; // another word was tapped
+      this.stopWord();
+      this.onToast(t('toastAudioError'));
+    });
+  }
+
+  stopWord() {
+    this.wordAudio.pause();
+    this.swipeTrack.querySelector('.wbw-chip.is-playing')?.classList.remove('is-playing');
+  }
+
   async populateWordByWord(s, a, token) {
     const inner = this.swipeTrack.querySelector('.sheet-panel[data-panel-id="wbw"] .sheet-panel-inner');
     if (!inner) return;
@@ -739,16 +789,16 @@ export class VerseSheet {
           ${words
             .map(
               (w) => `
-              <div class="wbw-chip">
-                <div class="wbw-ar" lang="ar">${escapeHtml(normalizeForKfgqpc(w.arabic))}</div>
-                ${w.transliteration ? `<div class="wbw-tr">${escapeHtml(w.transliteration)}</div>` : ''}
-                <div class="wbw-en">${escapeHtml(w.translation || '—')}</div>
-              </div>
+              <button type="button" class="wbw-chip" data-word-audio="${escapeHtml(w.audioUrl)}">
+                <span class="wbw-ar" lang="ar">${escapeHtml(normalizeForKfgqpc(w.arabic))}</span>
+                <span class="wbw-en">${escapeHtml(w.translation || '—')}</span>
+              </button>
             `
             )
             .join('')}
         </div>
       `;
+      this.syncWordHint();
     } catch {
       if (token !== this.renderToken) return;
       inner.innerHTML = `<div class="empty-state">${escapeHtml(t('errorWbw'))}</div>`;

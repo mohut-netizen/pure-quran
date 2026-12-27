@@ -2,6 +2,7 @@ import { JUZ_LIST, RECITERS, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_
 import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchVerse, formatVersesForCopy } from './api.js';
 import { buildAudioFile, canShareAudioFiles, canShareText, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
+  eraseSavedData,
   applyDefaultTafsirForLanguage,
   getHiddenTabs,
   getState,
@@ -103,6 +104,7 @@ export class ModalsController {
     this.shareModal = document.getElementById('share-modal');
     this.audioSettingsModal = document.getElementById('audio-settings-modal');
     this.tajweedGuideModal = document.getElementById('tajweed-guide-modal');
+    this.resetAppModal = document.getElementById('reset-app-modal');
 
     this.surahSearch = document.getElementById('surah-search-input');
     this.surahList = document.getElementById('surah-list');
@@ -136,7 +138,7 @@ export class ModalsController {
       });
     });
 
-    [this.navModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal].forEach((overlay) => {
+    [this.navModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.resetAppModal].forEach((overlay) => {
       if (!overlay) return;
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeOverlay(overlay);
@@ -483,6 +485,18 @@ export class ModalsController {
         if (this.onReplayOnboarding) this.onReplayOnboarding();
       });
     }
+
+    // Advanced: erase everything after a warning
+    document.getElementById('btn-reset-app').addEventListener('click', () => {
+      this.openOverlay(this.resetAppModal);
+      document.getElementById('btn-reset-app-cancel').focus({ preventScroll: true });
+    });
+    const confirmResetBtn = document.getElementById('btn-reset-app-confirm');
+    confirmResetBtn.addEventListener('click', async () => {
+      confirmResetBtn.disabled = true;
+      await eraseSavedData();
+      window.location.reload();
+    });
 
     // About -> Feedback form (submits to Google Forms /formResponse)
     this.initFeedbackForm();
@@ -1730,6 +1744,7 @@ export class ModalsController {
       const name = rtl ? r.ar : r.en;
       return `
         <button type="button" class="audio-reciter-row${isAct ? ' active' : ''}" data-reciter-id="${r.id}" role="radio" aria-checked="${isAct}">
+          <span class="audio-reciter-portrait" aria-hidden="true">${escapeHtml(name[0])}${r.photo ? `<img src="./icons/reciters/${r.photo}.jpg" alt="" width="44" height="44" loading="lazy">` : ''}</span>
           <span class="audio-reciter-info">
             <span class="audio-reciter-name">${escapeHtml(name)}</span>
             ${rtl ? '' : `<span class="audio-reciter-sub" dir="rtl" lang="ar">${escapeHtml(r.ar)}</span>`}

@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'noor-quran-shell-v104';
+const SHELL_CACHE = 'noor-quran-shell-v105';
 const DATA_CACHE = 'noor-quran-data-v2';
 
 const SHELL_ASSETS = [
@@ -25,6 +25,18 @@ const SHELL_ASSETS = [
   './js/feedback.js',
   './js/onboarding.js',
   './js/app.js',
+  './icons/reciters/abdulbasit.jpg',
+  './icons/reciters/alafasy.jpg',
+  './icons/reciters/dosari.jpg',
+  './icons/reciters/ghamdi.jpg',
+  './icons/reciters/hudhaify.jpg',
+  './icons/reciters/husary.jpg',
+  './icons/reciters/juhany.jpg',
+  './icons/reciters/minshawi.jpg',
+  './icons/reciters/muaiqly.jpg',
+  './icons/reciters/qatami.jpg',
+  './icons/reciters/shuraym.jpg',
+  './icons/reciters/sudais.jpg',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -101,12 +113,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Audio streams straight from its host
+  if (url.origin !== self.location.origin) return;
+
   // Same-origin app shell: network-first so updates apply immediately, falling back to cache offline.
   // 'no-cache' checks every file with the server, so an update never runs mixed with older files
   event.respondWith(
     fetch(req, { cache: 'no-cache' })
       .then((res) => {
-        if (res && res.ok && url.origin === self.location.origin) {
+        if (res && res.ok) {
           const copy = res.clone();
           caches.open(SHELL_CACHE).then((cache) => cache.put(req, copy));
         }

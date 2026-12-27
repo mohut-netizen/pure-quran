@@ -61,15 +61,15 @@ export class VerseSheet {
     });
 
     this.btnPlay = document.getElementById('btn-sheet-play');
-    this.btnCopy = document.getElementById('btn-sheet-copy');
+    this.btnCopy = document.getElementById('btn-more-copy');
     this.btnBookmark = document.getElementById('btn-sheet-bookmark');
     this.btnMore = document.getElementById('btn-sheet-more');
     this.moreMenu = document.getElementById('sheet-more-menu');
     this.btnMorePlaySingle = document.getElementById('btn-more-play-single');
     this.btnMoreAudioSettings = document.getElementById('btn-more-audio-settings');
-    this.btnMoreShare = document.getElementById('btn-more-share');
+    this.btnShare = document.getElementById('btn-sheet-share');
     this.btnMoreEditTabs = document.getElementById('btn-more-edit-tabs');
-    this.btnExpand = document.getElementById('btn-sheet-expand');
+    this.btnExpand = document.getElementById('btn-more-fullscreen');
     this.btnClose = document.getElementById('btn-sheet-close');
     this.btnEditTabs = document.getElementById('btn-sheet-edit-tabs');
     this.btnPrev = document.getElementById('btn-verse-prev');
@@ -77,7 +77,6 @@ export class VerseSheet {
     this.footerRef = document.getElementById('sheet-footer-ref');
     this.footerTab = document.getElementById('sheet-footer-tab');
     this.detachTabStripDrag = null;
-    this.copyCheckTimer = null;
 
     this.isOpen = false;
     this.isFullscreen = false;
@@ -112,7 +111,10 @@ export class VerseSheet {
   bindEvents() {
     this.backdrop.addEventListener('click', () => this.close());
     this.btnClose.addEventListener('click', () => this.close());
-    this.btnExpand.addEventListener('click', () => this.setFullscreen(!this.isFullscreen));
+    this.btnExpand.addEventListener('click', () => {
+      this.closeMoreMenu();
+      this.setFullscreen(!this.isFullscreen);
+    });
     this.btnEditTabs?.addEventListener('click', () => {
       if (this.onEditTabs) this.onEditTabs();
     });
@@ -147,25 +149,20 @@ export class VerseSheet {
       }
     });
 
-    // 1-tap Copy Verse (pure Arabic text only)
+    // Copy Verse (pure Arabic text only)
     this.btnCopy?.addEventListener('click', async () => {
       this.closeMoreMenu();
       try {
         const v = getCachedVerse(this.surah, this.ayah) || (await fetchVerse(this.surah, this.ayah));
         const pure = formatCopyArabicVerse(v.text, this.surah, this.ayah);
         await copyTextToClipboard(pure);
-        this.btnCopy.classList.add('is-copied');
-        if (this.copyCheckTimer) clearTimeout(this.copyCheckTimer);
-        this.copyCheckTimer = setTimeout(() => {
-          this.btnCopy?.classList.remove('is-copied');
-        }, 1400);
         this.onToast(t('toastVerseCopied'));
       } catch {
         this.onToast(t('toastCopyError'));
       }
     });
 
-    // More (⋯) overflow menu for Copy Range, Copy Full Page, and Customize Study Tabs
+    // More (⋯) overflow menu
     this.btnMore?.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!this.moreMenu) return;
@@ -173,7 +170,7 @@ export class VerseSheet {
       this.btnMore.setAttribute('aria-expanded', String(!open));
     });
 
-    this.btnMoreShare?.addEventListener('click', () => {
+    this.btnShare?.addEventListener('click', () => {
       this.closeMoreMenu();
       if (this.onOpenShare) {
         this.onOpenShare({ surah: this.surah, ayah: this.ayah, page: this.page });
@@ -395,6 +392,10 @@ export class VerseSheet {
     this.btnPlay.classList.toggle('is-playing', Boolean(isCurrentPlaying));
   }
 
+  syncFullscreenLabel() {
+    document.getElementById('more-fullscreen-label').textContent = t(this.isFullscreen ? 'menuExitFullscreen' : 'menuFullscreen');
+  }
+
   closeMoreMenu() {
     if (!this.moreMenu) return;
     this.moreMenu.classList.add('hidden');
@@ -436,7 +437,7 @@ export class VerseSheet {
     this.scrollLockUntil = Date.now() + 320;
     this.sheet.classList.toggle('fullscreen', full);
     this.sheet.classList.toggle('is-auto', this.isAutoFullscreen);
-    this.btnExpand.title = full ? t('titleCollapseSheet') : t('titleExpandSheet');
+    this.syncFullscreenLabel();
   }
 
   /** The reader's own choice, by dragging or with the button. */
@@ -545,7 +546,7 @@ export class VerseSheet {
 
   refreshLanguage() {
     if (!this.isOpen) return;
-    this.btnExpand.title = this.isFullscreen ? t('titleCollapseSheet') : t('titleExpandSheet');
+    this.syncFullscreenLabel();
     this.refreshTabsIfOrderChanged();
   }
 

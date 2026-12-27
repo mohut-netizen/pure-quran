@@ -411,6 +411,24 @@ body.mode-page .reader-root {
   grid-template-columns: 1fr auto 1fr; /* keeps the page number centered */
   align-items: center;
   gap: 10px;
+  direction: ltr; /* theme and layout stay left, Listen right, in every language */
+}
+
+html[dir="rtl"] .bottom-page-label,
+html[dir="rtl"] .audio-quick-chip {
+  direction: rtl;
+}
+
+.bottom-quick-start {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Like the theme chip, shows the layout it switches to */
+body.mode-page .icon-layout-page,
+body:not(.mode-page) .icon-layout-scroll {
+  display: none;
 }
 
 .bottom-quick-row > :first-child {

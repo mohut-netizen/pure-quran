@@ -137,20 +137,26 @@
     </button>
     <div class="chrome-bottom-inner">
       <div class="bottom-quick-row">
+        <div class="bottom-quick-start">
+          <button id="btn-theme-quick" class="text-chip theme-icon-chip" type="button" title="Toggle Light / Dark" data-i18n-title="titleThemeQuick" aria-label="Toggle Light / Dark" data-i18n-aria-label="titleThemeQuick">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+          </button>
+          <button id="btn-layout-quick" class="text-chip theme-icon-chip" type="button" title="Switch reading layout" data-i18n-title="titleLayoutQuick" aria-label="Switch reading layout" data-i18n-aria-label="titleLayoutQuick">
+            <svg class="icon-layout-page" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h6"/></svg>
+            <svg class="icon-layout-scroll" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M4 12h9M4 18h9M19 5v14M16 16l3 3 3-3"/></svg>
+          </button>
+        </div>
+        <span class="bottom-page-label" id="bottom-page-label">Page 1 of 604</span>
         <button id="btn-audio-quick" class="text-chip audio-quick-chip" type="button" title="Listen to recitation" data-i18n-title="titleListenQuick" aria-label="Listen to recitation" data-i18n-aria-label="ariaListenQuick">
           <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
           <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
           <span data-i18n="audioListen">Listen</span>
-        </button>
-        <span class="bottom-page-label" id="bottom-page-label">Page 1 of 604</span>
-        <button id="btn-theme-quick" class="text-chip theme-icon-chip" type="button" title="Toggle Light / Dark" data-i18n-title="titleThemeQuick" aria-label="Toggle Light / Dark" data-i18n-aria-label="titleThemeQuick">
-          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-          </svg>
-          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"/>
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-          </svg>
         </button>
       </div>
     </div>

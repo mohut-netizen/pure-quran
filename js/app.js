@@ -40,15 +40,11 @@ function updateHud({ surah, page, juz }) {
   document.getElementById('hud-surah').textContent = formatSurahName(meta);
   document.getElementById('hud-meta').textContent = t('hudMeta', { juz, page });
 
+  document.getElementById('bottom-page-label').textContent = t('pageOfTotal', { page, total: TOTAL_PAGES });
+
   // Named only on the pages where a new hizb or quarter begins
   const start = getState().readingMode === 'page' ? hizbQuarterOnPage(page) : null;
   const hizb = start ? t(start.quarter ? `hizbQuarter${start.quarter}` : 'hizbFull', { hizb: start.hizb }) : '';
-  const pageLabel = t('pageOfTotal', { page, total: TOTAL_PAGES });
-  // Narrow screens may break this into two lines, but only between the page and the hizb
-  document.getElementById('bottom-page-label').textContent = hizb
-    ? `${pageLabel.replaceAll(' ', '\u00A0')} · ${hizb.replaceAll(' ', '\u00A0')}`
-    : pageLabel;
-
   // Page view keeps these on screen while the bars are hidden
   document.getElementById('page-info-surah').textContent = formatSurahName(meta);
   document.getElementById('page-info-juz').textContent = t('juzOnly', { juz });
@@ -304,6 +300,13 @@ async function boot() {
     const meta = getSurahMeta(bm.surah);
     reader.jumpTo({ page: bm.page, surah: bm.surah, ayah: bm.ayah, highlight: true });
     showToast(t('toastResumedBookmark', { surah: formatSurahName(meta), ref: `${bm.surah}:${bm.ayah}` }));
+  });
+
+  // Bottom quick layout chip (toggles Continuous Scroll <-> Classic Page View)
+  document.getElementById('btn-layout-quick').addEventListener('click', () => {
+    const mode = getState().readingMode === 'page' ? 'scroll' : 'page';
+    reader.switchMode(mode);
+    showToast(t(mode === 'page' ? 'toastModePage' : 'toastModeScroll'));
   });
 
   // Bottom quick theme chip (toggles Dark <-> preferred daytime theme: Light or Sepia)

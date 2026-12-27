@@ -927,10 +927,10 @@ export class QuranReader {
     };
     setReadingMode(nextMode);
     this.applyModeClasses(nextMode);
-    await this.jumpTo({ page: saved.page, surah: saved.surah, ayah: saved.ayah, highlight: true });
+    await this.jumpTo({ page: saved.page, surah: saved.surah, ayah: saved.ayah, highlight: true, smooth: false });
   }
 
-  async jumpTo({ page, surah = null, ayah = null, offset = 0, highlight = true }) {
+  async jumpTo({ page, surah = null, ayah = null, offset = 0, highlight = true, smooth = true }) {
     // Saved positions may hold a page number from the APIs' different page breaks
     if (surah && ayah) page = pageOfVerse(surah, ayah);
     const mode = getState().readingMode;
@@ -942,7 +942,7 @@ export class QuranReader {
         : this.contPages.querySelector(`.scroll-page-block[data-page="${page}"]`);
 
       if (existingEl && this.loadedPages.includes(page)) {
-        this.startJump({ page, verse: verseRef, smooth: true });
+        this.startJump({ page, verse: verseRef, smooth });
         if (verseRef && highlight) this.flashVerse(verseRef.surah, verseRef.ayah);
         this.currentPage = page;
         if (verseRef) {

@@ -7,11 +7,14 @@ import {
   fetchTafsirVerse,
   fetchTranslations,
   fetchVerse,
+  fetchVerseTajweed,
   fetchWordByWord,
   formatCopyArabicVerse,
   formatStudyTextToHtml,
   getCachedVerse,
+  getCachedVerseTajweed,
   normalizeForKfgqpc,
+  renderTajweedHtml,
   stripLeadingBismillah,
 } from './api.js';
 import {
@@ -593,22 +596,38 @@ export class VerseSheet {
     const activeTab = formatTab(getVisibleTabs()[this.activeTabIndex]);
     this.footerTab.textContent = activeTab?.label || '';
 
-    // Show cached Arabic text right away if available
+    // Show cached Arabic text right away if available (with Tajweed when enabled)
+    const useTajweed = getState().tajweedEnabled;
+    const renderVersePanelHtml = (plainText, rawTajweed) => {
+      const displayTxt = normalizeForKfgqpc(stripLeadingBismillah(plainText, s, a));
+      return `${renderTajweedHtml(displayTxt, useTajweed ? rawTajweed : null)} ${renderAyahOrb(a)}`;
+    };
+
     const cached = getCachedVerse(s, a);
+    const cachedTj = useTajweed ? getCachedVerseTajweed(s, a) : null;
     if (cached) {
       this.page = cached.page;
       this.metaEl.textContent = `${t('pageLabel', { page: cached.page })} · ${t('juzLabel', { juz: cached.juz })}`;
-      const clean = normalizeForKfgqpc(stripLeadingBismillah(cached.text, s, a));
-      this.arabicEl.innerHTML = `${escapeHtml(clean)} ${renderAyahOrb(a)}`;
+      this.arabicEl.innerHTML = renderVersePanelHtml(cached.text, cachedTj);
+      if (useTajweed && !cachedTj) {
+        fetchVerseTajweed(s, a)
+          .then((raw) => {
+            if (token !== this.renderToken || !raw) return;
+            this.arabicEl.innerHTML = renderVersePanelHtml(cached.text, raw);
+          })
+          .catch(() => {});
+      }
     } else {
       this.arabicEl.textContent = '…';
-      fetchVerse(s, a)
-        .then((v) => {
+      Promise.all([
+        fetchVerse(s, a),
+        useTajweed ? fetchVerseTajweed(s, a).catch(() => null) : Promise.resolve(null),
+      ])
+        .then(([v, rawTj]) => {
           if (token !== this.renderToken) return;
           this.page = v.page;
           this.metaEl.textContent = `${t('pageLabel', { page: v.page })} · ${t('juzLabel', { juz: v.juz })}`;
-          const clean = normalizeForKfgqpc(stripLeadingBismillah(v.text, s, a));
-          this.arabicEl.innerHTML = `${escapeHtml(clean)} ${renderAyahOrb(a)}`;
+          this.arabicEl.innerHTML = renderVersePanelHtml(v.text, rawTj);
           this.syncBookmarkButton();
         })
         .catch(() => {});

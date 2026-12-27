@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'noor-quran-shell-v84';
+const SHELL_CACHE = 'noor-quran-shell-v100';
 const DATA_CACHE = 'noor-quran-data-v2';
 
 const SHELL_ASSETS = [
@@ -17,6 +17,7 @@ const SHELL_ASSETS = [
   './js/api.js',
   './js/audio.js',
   './js/share.js',
+  './js/print-font.js',
   './js/reader.js',
   './js/drag.js',
   './js/sheet.js',
@@ -54,6 +55,7 @@ function isExternalData(url) {
   return (
     url.hostname.includes('alquran.cloud') ||
     url.hostname.includes('quran.com') ||
+    url.hostname.includes('quran.foundation') ||
     url.hostname.includes('quranenc.com') ||
     url.hostname.includes('jsdelivr.net') ||
     url.hostname.includes('fonts.googleapis.com') ||
@@ -73,6 +75,8 @@ self.addEventListener('fetch', (event) => {
       caches.open(DATA_CACHE).then(async (cache) => {
         const cached = await cache.match(req);
         if (cached) {
+          // Mushaf page fonts never change
+          if (url.pathname.endsWith('.woff2')) return cached;
           fetch(req)
             .then((res) => {
               if (res && res.ok) cache.put(req, res.clone());

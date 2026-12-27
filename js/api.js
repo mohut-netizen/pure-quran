@@ -1,4 +1,4 @@
-import { SEED_PAGES, getSurahMeta, toArabicIndic } from './meta.js';
+import { SEED_PAGES, getSurahMeta, pageGaps, pageOfVerse, toArabicIndic } from './meta.js';
 
 const ALQURAN_BASE = 'https://api.alquran.cloud/v1';
 const QURAN_COM_BASE = 'https://api.quran.com/api/v4';
@@ -9,6 +9,9 @@ const pageCache = new Map();       // pageNum -> ayahs[]
 const pageInflight = new Map();    // pageNum -> Promise<ayahs[]>
 const pageWordsCache = new Map();  // pageNum -> { words, firstVerse }
 const pageWordsInflight = new Map();
+const pageTajweedCache = new Map(); // pageNum -> Map<"s:a", rawTajweed>
+const pageTajweedInflight = new Map();
+const verseTajweedCache = new Map(); // "s:a" -> rawTajweed
 let v4LayoutPromise = null;        // cached QUL 1441H 15-line layout JSON
 const surahCache = new Map();      // surahNum -> ayahs[]
 const surahInflight = new Map();   // surahNum -> Promise<ayahs[]>
@@ -29,6 +32,59 @@ for (const [pageStr, ayahs] of Object.entries(SEED_PAGES)) {
   }
 }
 
+/**
+ * The APIs break some pages at other verses than the 1441H print. Collects exactly the
+ * print's verses for a page, reading the page before or after only when some are missing.
+ */
+async function collectPageVerses(p, load, refOf) {
+  let verses = await load(p);
+  if (!verses.length) return verses;
+  const gaps = pageGaps(p, refOf(verses[0]), refOf(verses[verses.length - 1]));
+  const [before, after] = await Promise.all([
+    gaps.before && p > 1 ? load(p - 1) : [],
+    gaps.after && p < 604 ? load(p + 1) : [],
+  ]);
+  verses = [...before, ...verses, ...after];
+  return verses.filter((v) => pageOfVerse(...refOf(v)) === p);
+}
+
+/** Remembers each page's request, so neighboring pages can share it. */
+function memoPageLoader(loader) {
+  const requests = new Map();
+  return (p) => {
+    if (!requests.has(p)) {
+      requests.set(p, loader(p).catch((err) => {
+        requests.delete(p);
+        throw err;
+      }));
+    }
+    return requests.get(p);
+  };
+}
+
+const verseKeyRef = (v) => String(v.verse_key || '').split(':').map(Number);
+
+const loadAlquranPage = memoPageLoader(async (p) => {
+  const res = await fetch(`${ALQURAN_BASE}/page/${p}/quran-uthmani`);
+  if (!res.ok) throw new Error(`Page ${p} fetch failed (${res.status})`);
+  return (await res.json())?.data?.ayahs || [];
+});
+
+const loadWordsPage = memoPageLoader(async (p) => {
+  const url = `${QURAN_COM_BASE}/verses/by_page/${p}?words=true&per_page=50&word_fields=text_uthmani,text_uthmani_tajweed`;
+  let res = await fetch(`${url},code_v2`).catch(() => null);
+  // Offline, a page saved before print lettering existed is still there without its glyph codes
+  if (!res?.ok) res = await fetch(url);
+  if (!res.ok) throw new Error(`Page ${p} words fetch failed (${res.status})`);
+  return (await res.json())?.verses || [];
+});
+
+const loadTajweedPage = memoPageLoader(async (p) => {
+  const res = await fetch(`${QURAN_COM_BASE}/quran/verses/uthmani_tajweed?page_number=${p}`);
+  if (!res.ok) throw new Error(`Page ${p} tajweed fetch failed (${res.status})`);
+  return (await res.json())?.verses || [];
+});
+
 export async function fetchPage(pageNum) {
   const p = Math.max(1, Math.min(604, Number(pageNum)));
   if (pageCache.has(p)) {
@@ -39,15 +95,13 @@ export async function fetchPage(pageNum) {
   }
 
   const promise = (async () => {
-    const res = await fetch(`${ALQURAN_BASE}/page/${p}/quran-uthmani`);
-    if (!res.ok) throw new Error(`Page ${p} fetch failed (${res.status})`);
-    const json = await res.json();
-    const ayahs = (json?.data?.ayahs || []).map((a) => ({
+    const raw = await collectPageVerses(p, loadAlquranPage, (a) => [a.surah.number, a.numberInSurah]);
+    const ayahs = raw.map((a) => ({
       number: a.number,
       text: a.text,
       numberInSurah: a.numberInSurah,
       juz: a.juz,
-      page: a.page,
+      page: pageOfVerse(a.surah.number, a.numberInSurah),
       hizbQuarter: a.hizbQuarter,
       sajda: Boolean(a.sajda),
       surah: {
@@ -99,11 +153,7 @@ export async function fetchPageWords(pageNum) {
   if (pageWordsInflight.has(p)) return pageWordsInflight.get(p);
 
   const promise = (async () => {
-    const url = `${QURAN_COM_BASE}/verses/by_page/${p}?words=true&per_page=50&word_fields=text_uthmani`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Page ${p} words fetch failed (${res.status})`);
-    const json = await res.json();
-    const verses = Array.isArray(json?.verses) ? json.verses : [];
+    const verses = await collectPageVerses(p, loadWordsPage, verseKeyRef);
     const words = [];
 
     for (const v of verses) {
@@ -112,11 +162,30 @@ export async function fetchPageWords(pageNum) {
       const ayah = Number(aStr);
       const juz = Number(v.juz_number || 1);
       const hizbQuarter = Number(v.rub_el_hizb_number || v.hizb_number || 0);
-      for (const w of v.words || []) {
+      const verseWords = v.words || [];
+      // In 8:6 the markup after the pair below sits one word late, spilling onto the verse number
+      const markupIsLate = /[\u0621-\u064A]/.test(verseWords[verseWords.length - 1]?.text_uthmani_tajweed || '');
+      let pastPair = false;
+      for (const [i, w] of verseWords.entries()) {
+        // The layout counts this pair as two words (2:181, 8:6, 13:37)
+        const pair = (w.text_uthmani || '').match(/^(بَعْدَ) (مَا)$/);
+        if (pair) {
+          const base = { id: w.id, isEnd: false, surah, ayah, juz, hizbQuarter };
+          const markup = (w.text_uthmani_tajweed || '').replace(/مَا$/, '');
+          const glyphs = [...(w.code_v2 || '').replace(/\s/g, '')];
+          words.push(
+            { ...base, text: pair[1], tajweedHtml: markup, glyphs: glyphs[0] || '' },
+            { ...base, text: pair[2], tajweedHtml: '', glyphs: glyphs.slice(1).join('') }
+          );
+          pastPair = true;
+          continue;
+        }
         words.push({
           id: w.id,
           isEnd: w.char_type_name === 'end',
           text: w.text_uthmani || w.text || '',
+          glyphs: w.code_v2 || '',
+          tajweedHtml: (pastPair && markupIsLate ? verseWords[i + 1] : w)?.text_uthmani_tajweed || '',
           surah,
           ayah,
           juz,
@@ -134,6 +203,185 @@ export async function fetchPageWords(pageNum) {
 
   pageWordsInflight.set(p, promise);
   return promise;
+}
+
+const TAJWEED_CLASS_MAP = {
+  ham_wasl: 'tj-silent',
+  laam_shamsiyah: 'tj-silent',
+  slnt: 'tj-silent',
+  idgham_wo_ghunnah: 'tj-silent',
+  idgham_mutajanisayn: 'tj-silent',
+  idgham_mutaqaribayn: 'tj-silent',
+  ghunnah: 'tj-ghunnah',
+  idgham_ghunnah: 'tj-ghunnah',
+  idgham_shafawi: 'tj-ghunnah',
+  ikhafa: 'tj-ikhfa',
+  ikhafa_shafawi: 'tj-ikhfa',
+  iqlab: 'tj-iqlab',
+  qalaqah: 'tj-qalqalah',
+  madda_normal: 'tj-madd-normal',
+  madda_permissible: 'tj-madd-normal',
+  madda_obligatory: 'tj-madd-obligatory',
+  madda_obligatory_monfasel: 'tj-madd-obligatory',
+  madda_obligatory_mottasel: 'tj-madd-obligatory',
+  madda_necessary: 'tj-madd-necessary',
+};
+
+// Letters/marks that Quran.com's Tajweed text spells differently from our Madani text
+const TAJWEED_EQUIV = {
+  '\u0671': '\u0627', '\u0622': '\u0627', '\u0623': '\u0627', '\u0625': '\u0627',
+  '\u0649': '\u064A', '\u0626': '\u064A', '\u066E': '\u064A', '\u06CC': '\u064A',
+  '\u0624': '\u0648',
+  '\u0657': '\u064B', '\u065E': '\u064C', '\u0656': '\u064D',
+  '\u06E1': '\u0652', '\u06DF': '\u0652',
+  '\u0672': '\u0670',
+};
+const COMBINING_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]/;
+// Marks that carry their own Tajweed colour instead of following their base letter
+const OWN_COLOR_MARK_RE = /[\u0670\u06E2\u06ED]/;
+const JOINS_NEXT_RE = /[\u0626\u0628\u062A-\u062E\u0633-\u063A\u0641-\u0647\u064A]/;
+
+function parseTajweedMarkup(rawMarkup) {
+  const src = rawMarkup
+    .replace(/<span\s+class=["']?end["']?[^>]*>[\s\S]*?<\/span>/gi, '')
+    .replace(/\u0622/g, '\u0627\u0653')
+    .trim();
+  const chars = [];
+  const classes = [];
+  const stack = [];
+  for (const [token, ruleName] of src.matchAll(/<[a-z]+\s+class=["']?([a-z_]+)["']?[^>]*>|<[^>]*>|[^<]/gi)) {
+    if (token.startsWith('</')) {
+      stack.pop();
+    } else if (token.startsWith('<')) {
+      // Nested helper tags (e.g. custom-alef-maksora) keep the colour of the rule around them
+      stack.push(TAJWEED_CLASS_MAP[ruleName] || stack[stack.length - 1] || '');
+    } else {
+      chars.push(TAJWEED_EQUIV[token] || token);
+      classes.push(stack[stack.length - 1] || '');
+    }
+  }
+  return { chars, classes };
+}
+
+/**
+ * Colours `plainText` (our own, already normalized Quran text) using Quran.com Tajweed markup.
+ * The markup's spelling differs from the Madani text, so it only decides which letters get a
+ * colour: the visible text is always `plainText`. The only addition is a tatweel (joining line,
+ * not a letter) under a coloured dagger alef, as in Classic Page View's own text, because
+ * browsers cannot colour a mark separately from the letter it sits on.
+ */
+export function renderTajweedHtml(plainText, rawMarkup) {
+  if (!plainText) return '';
+  if (!rawMarkup || typeof rawMarkup !== 'string') return escapeHtml(plainText);
+
+  const { chars: ref, classes: refClasses } = parseTajweedMarkup(rawMarkup);
+  const out = Array.from(plainText);
+  const keys = out.map((c) => TAJWEED_EQUIV[c] || c);
+  const n = keys.length;
+  const m = ref.length;
+
+  // Longest common subsequence, weighted so letters anchor the alignment rather than marks
+  const w = m + 1;
+  const score = new Uint16Array((n + 1) * w);
+  const weights = keys.map((c) => (COMBINING_RE.test(c) || c === '\u0640' || c === ' ' ? 1 : 4));
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = m - 1; j >= 0; j -= 1) {
+      let best = Math.max(score[(i + 1) * w + j], score[i * w + j + 1]);
+      if (keys[i] === ref[j]) best = Math.max(best, score[(i + 1) * w + j + 1] + weights[i]);
+      score[i * w + j] = best;
+    }
+  }
+
+  const total = weights.reduce((a, b) => a + b, 0);
+  if (score[0] < total * 0.7) return escapeHtml(plainText); // not the same text: show it uncoloured
+
+  const matched = new Array(n).fill('');
+  for (let i = 0, j = 0; i < n && j < m;) {
+    if (keys[i] === ref[j] && score[i * w + j] === score[(i + 1) * w + j + 1] + weights[i]) {
+      matched[i] = refClasses[j];
+      i += 1;
+      j += 1;
+    } else if (score[(i + 1) * w + j] >= score[i * w + j + 1]) {
+      i += 1;
+    } else {
+      j += 1;
+    }
+  }
+
+  let html = '';
+  let open = '';
+  let baseChar = '';
+  let baseClass = '';
+  let prevClass = '';
+  for (let i = 0; i < n; i += 1) {
+    const c = out[i];
+    let cls;
+    if (!COMBINING_RE.test(c)) {
+      cls = matched[i];
+      baseChar = c;
+      baseClass = cls;
+    } else if (OWN_COLOR_MARK_RE.test(c)) {
+      cls = matched[i] || baseClass;
+    } else if (c === '\u0653') {
+      cls = prevClass; // maddah follows the alef (or dagger alef) it sits on
+    } else {
+      cls = baseClass;
+    }
+    if (cls !== open) {
+      if (open) html += '</span>';
+      if (cls) html += `<span class="${cls}">`;
+      open = cls;
+    }
+    if (c === '\u0670' && cls !== baseClass && JOINS_NEXT_RE.test(baseChar)) html += '\u0640';
+    html += escapeHtml(c);
+    prevClass = cls;
+  }
+  return open ? `${html}</span>` : html;
+}
+
+/**
+ * Fetches page-level Tajweed markup from Quran.com v4 for Continuous Scroll.
+ * Returns Map<"surah:ayah", rawTajweedMarkup>.
+ */
+export async function fetchPageTajweed(pageNum) {
+  const p = Math.max(1, Math.min(604, Number(pageNum)));
+  if (pageTajweedCache.has(p)) return pageTajweedCache.get(p);
+  if (pageTajweedInflight.has(p)) return pageTajweedInflight.get(p);
+
+  const promise = (async () => {
+    const verses = await collectPageVerses(p, loadTajweedPage, verseKeyRef);
+    const map = new Map();
+    for (const v of verses) {
+      const key = String(v.verse_key || '');
+      const raw = v.text_uthmani_tajweed || '';
+      if (key && raw) {
+        map.set(key, raw);
+        verseTajweedCache.set(key, raw);
+      }
+    }
+    pageTajweedCache.set(p, map);
+    return map;
+  })().finally(() => {
+    pageTajweedInflight.delete(p);
+  });
+
+  pageTajweedInflight.set(p, promise);
+  return promise;
+}
+
+export function getCachedVerseTajweed(surah, ayah) {
+  return verseTajweedCache.get(`${surah}:${ayah}`) || null;
+}
+
+export async function fetchVerseTajweed(surah, ayah) {
+  const key = `${surah}:${ayah}`;
+  if (verseTajweedCache.has(key)) return verseTajweedCache.get(key);
+  const res = await fetch(`${QURAN_COM_BASE}/quran/verses/uthmani_tajweed?verse_key=${key}`);
+  if (!res.ok) throw new Error(`Verse ${key} tajweed fetch failed (${res.status})`);
+  const json = await res.json();
+  const raw = json?.verses?.[0]?.text_uthmani_tajweed || '';
+  if (raw) verseTajweedCache.set(key, raw);
+  return raw;
 }
 
 export function getCachedVerse(surah, ayah) {
@@ -155,7 +403,7 @@ export async function fetchSurah(surahNum) {
       text: a.text,
       numberInSurah: a.numberInSurah,
       juz: a.juz,
-      page: a.page,
+      page: pageOfVerse(s, a.numberInSurah),
       hizbQuarter: a.hizbQuarter,
       sajda: Boolean(a.sajda),
       surah: {
@@ -249,7 +497,7 @@ export async function fetchVerse(surah, ayah) {
     text: a.text,
     numberInSurah: a.numberInSurah,
     juz: a.juz,
-    page: a.page,
+    page: pageOfVerse(a.surah.number, a.numberInSurah),
     hizbQuarter: a.hizbQuarter,
     sajda: Boolean(a.sajda),
     surah: {

@@ -1,4 +1,4 @@
-import { JUZ_LIST, RECITERS, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta } from './meta.js';
+import { JUZ_LIST, RECITERS, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta, pageOfVerse } from './meta.js';
 import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchVerse, formatVersesForCopy } from './api.js';
 import { buildAudioFile, canShareAudioFiles, canShareText, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
@@ -11,6 +11,7 @@ import {
   setLanguage,
   setTafsirOrder,
   setTabVisibility,
+  setTajweedEnabled,
   setTranslationOrder,
   setTypography,
   setVisibleTabOrder,
@@ -28,6 +29,47 @@ import {
   isRtl,
   t,
 } from './i18n.js';
+
+/** Loosely normalizes a surah name so "baqarah", "Al-Baqara" and unvowelled Arabic all match. */
+function normalizeSurahName(text) {
+  return text
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[\u0671\u0622\u0623\u0625]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/[^a-z\u0621-\u064A]/g, '')
+    .replace(/([a-z])\1+/g, '$1')
+    .replace(/ah$/, 'a');
+}
+
+function toWesternDigits(text) {
+  return text
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
+}
+
+function matchSurahs(query) {
+  const q = toWesternDigits(query).trim().toLowerCase();
+  if (!q) return SURAHS;
+  if (/^\d+$/.test(q)) return SURAHS.filter((s) => String(s.n) === q);
+  const name = normalizeSurahName(q);
+  return SURAHS.filter(
+    (s) =>
+      s.tr.toLowerCase().includes(q) ||
+      (name.length >= Math.min(2, q.length) && (normalizeSurahName(s.en).includes(name) || normalizeSurahName(s.ar).includes(name)))
+  );
+}
+
+/** Reads "2:255", "2 255" or "baqarah 255" as verse references. */
+function matchVerses(query) {
+  const m = toWesternDigits(query).trim().match(/^(.*?)[\s:.]+(\d{1,3})$/);
+  if (!m || !m[1].trim()) return [];
+  const ayah = Number(m[2]);
+  return matchSurahs(m[1])
+    .filter((s) => ayah >= 1 && ayah <= s.v)
+    .slice(0, 5)
+    .map((s) => ({ surah: s, ayah }));
+}
 
 function getPageSummary(pageNum) {
   const p = Math.max(1, Math.min(TOTAL_PAGES, Number(pageNum)));
@@ -60,12 +102,16 @@ export class ModalsController {
     this.settingsModal = document.getElementById('settings-modal');
     this.shareModal = document.getElementById('share-modal');
     this.audioSettingsModal = document.getElementById('audio-settings-modal');
+    this.tajweedGuideModal = document.getElementById('tajweed-guide-modal');
 
     this.surahSearch = document.getElementById('surah-search-input');
     this.surahList = document.getElementById('surah-list');
     this.juzGrid = document.getElementById('juz-grid');
     this.pageJumpInput = document.getElementById('page-jump-input');
-    this.pageJumpSlider = document.getElementById('page-jump-slider');
+    this.verseJumpSurah = document.getElementById('verse-jump-surah');
+    this.verseJumpAyah = document.getElementById('verse-jump-ayah');
+    this.verseJumpMeta = document.getElementById('verse-jump-meta');
+    this.btnVerseJumpGo = document.getElementById('btn-verse-jump-go');
     this.pageJumpPreview = document.getElementById('page-jump-preview');
     this.btnPageJumpGo = document.getElementById('btn-page-jump-go');
     this.solarStatusKey = 'solarLocal';
@@ -90,7 +136,7 @@ export class ModalsController {
       });
     });
 
-    [this.navModal, this.settingsModal, this.shareModal, this.audioSettingsModal].forEach((overlay) => {
+    [this.navModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal].forEach((overlay) => {
       if (!overlay) return;
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeOverlay(overlay);
@@ -116,10 +162,12 @@ export class ModalsController {
     }, 260);
   }
 
-  openNav(currentPage = 1) {
+  openNav({ page: currentPage = 1, surah = 1, ayah = 1 } = {}) {
     this.pageJumpInput.value = String(currentPage);
-    this.pageJumpSlider.value = String(currentPage);
     this.pageJumpPreview.textContent = getPageSummary(currentPage);
+    this.verseJumpSurah.value = String(surah);
+    this.verseJumpAyah.value = String(ayah);
+    this.syncVerseJump();
     this.openOverlay(this.navModal);
   }
 
@@ -182,6 +230,7 @@ export class ModalsController {
         const target = tab.dataset.navTab;
         document.querySelectorAll('[data-nav-tab]').forEach((t) => t.classList.toggle('active', t === tab));
         document.getElementById('nav-panel-surah').classList.toggle('hidden', target !== 'surah');
+        document.getElementById('nav-panel-verse').classList.toggle('hidden', target !== 'verse');
         document.getElementById('nav-panel-juz').classList.toggle('hidden', target !== 'juz');
         document.getElementById('nav-panel-page').classList.toggle('hidden', target !== 'page');
       });
@@ -196,21 +245,30 @@ export class ModalsController {
     // Juz grid
     this.renderJuzGrid();
 
-    // Page jump input & slider
-    const syncPreview = (val) => {
-      const p = Math.max(1, Math.min(TOTAL_PAGES, Number(val) || 1));
-      this.pageJumpInput.value = String(p);
-      this.pageJumpSlider.value = String(p);
-      this.pageJumpPreview.textContent = getPageSummary(p);
-    };
+    // Verse jump (surah + verse number)
+    this.renderVerseJumpSurahs();
+    this.verseJumpSurah.addEventListener('change', () => {
+      this.verseJumpAyah.value = '1';
+      this.syncVerseJump();
+    });
+    this.verseJumpAyah.addEventListener('input', () => this.syncVerseJump());
+    this.verseJumpAyah.addEventListener('focus', () => this.verseJumpAyah.select());
+    document.getElementById('verse-jump-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!this.syncVerseJump()) return;
+      this.goToVerse(Number(this.verseJumpSurah.value), Number(this.verseJumpAyah.value));
+    });
+
+    // Page jump input
     this.pageJumpInput.addEventListener('input', () => {
       const p = Number(this.pageJumpInput.value);
       if (p >= 1 && p <= TOTAL_PAGES) {
-        this.pageJumpSlider.value = String(p);
         this.pageJumpPreview.textContent = getPageSummary(p);
       }
     });
-    this.pageJumpSlider.addEventListener('input', () => syncPreview(this.pageJumpSlider.value));
+    this.pageJumpInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') this.btnPageJumpGo.click();
+    });
 
     this.btnPageJumpGo.addEventListener('click', () => {
       const p = Math.max(1, Math.min(TOTAL_PAGES, Number(this.pageJumpInput.value) || 1));
@@ -225,6 +283,32 @@ export class ModalsController {
         this.onNavigate({ page: p });
       });
     });
+  }
+
+  renderVerseJumpSurahs() {
+    const current = this.verseJumpSurah.value || '1';
+    this.verseJumpSurah.innerHTML = SURAHS.map(
+      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(formatSurahName(s))}</option>`
+    ).join('');
+    this.verseJumpSurah.value = current;
+    this.syncVerseJump();
+  }
+
+  /** Updates the verse limit and hint for the chosen surah; returns whether the verse exists. */
+  syncVerseJump() {
+    const { v: count } = getSurahMeta(Number(this.verseJumpSurah.value) || 1);
+    const ayah = Number(this.verseJumpAyah.value);
+    const valid = Number.isInteger(ayah) && ayah >= 1 && ayah <= count;
+    this.verseJumpAyah.max = String(count);
+    this.verseJumpMeta.textContent = t(valid ? 'verseJumpRange' : 'verseJumpInvalid', { count });
+    this.verseJumpMeta.classList.toggle('is-error', !valid);
+    this.btnVerseJumpGo.disabled = !valid;
+    return valid;
+  }
+
+  goToVerse(surah, ayah) {
+    this.closeOverlay(this.navModal);
+    this.onNavigate({ page: pageOfVerse(surah, ayah), surah, ayah });
   }
 
   renderJuzGrid() {
@@ -251,19 +335,23 @@ export class ModalsController {
   }
 
   renderSurahList(query) {
-    const q = query.toLowerCase();
     const rtl = isRtl();
-    const matches = SURAHS.filter((s) => {
-      if (!q) return true;
-      return (
-        String(s.n) === q ||
-        s.en.toLowerCase().includes(q) ||
-        s.tr.toLowerCase().includes(q) ||
-        s.ar.includes(query)
-      );
-    });
+    const matches = matchSurahs(query);
+    const verses = matchVerses(query);
+    const verseRows = verses
+      .map(
+        ({ surah: s, ayah }) => `
+          <button type="button" class="surah-row" data-verse-surah="${s.n}" data-verse-ayah="${ayah}">
+            <span class="surah-num-badge surah-num-badge-verse">${s.n}:${ayah}</span>
+            <span class="surah-row-info">
+              <div class="surah-row-name">${escapeHtml(formatSurahName(s))}</div>
+              <div class="surah-row-sub">${escapeHtml(t('verseJumpRow', { ayah }))}</div>
+            </span>
+          </button>`
+      )
+      .join('');
 
-    this.surahList.innerHTML = matches.length
+    this.surahList.innerHTML = verseRows || (matches.length
       ? matches
           .map(
             (s) => `
@@ -281,9 +369,14 @@ export class ModalsController {
         `
           )
           .join('')
-      : `<div class="empty-state">${escapeHtml(t('noSurahMatch', { query }))}</div>`;
+      : `<div class="empty-state">${escapeHtml(t('noSurahMatch', { query }))}</div>`);
 
-    this.surahList.querySelectorAll('.surah-row').forEach((row) => {
+    this.surahList.querySelectorAll('[data-verse-surah]').forEach((row) => {
+      row.addEventListener('click', () => {
+        this.goToVerse(Number(row.dataset.verseSurah), Number(row.dataset.verseAyah));
+      });
+    });
+    this.surahList.querySelectorAll('[data-surah-num]').forEach((row) => {
       row.addEventListener('click', () => {
         this.closeOverlay(this.navModal);
         this.onNavigate({
@@ -366,6 +459,7 @@ export class ModalsController {
           fbStatus.textContent = '';
         }
         this.renderSurahList(this.surahSearch.value.trim());
+        this.renderVerseJumpSurahs();
         this.renderJuzGrid();
         this.populateShareRangeSurahs();
         this.populateAudioRangeSurahs();
@@ -392,6 +486,16 @@ export class ModalsController {
 
     // About -> Feedback form (submits to Google Forms /formResponse)
     this.initFeedbackForm();
+
+    // Tajweed Color Coding toggle & Reference Sheet trigger
+    document.getElementById('toggle-tajweed')?.addEventListener('change', (e) => {
+      setTajweedEnabled(Boolean(e.target.checked));
+      this.syncSettingsUI();
+      this.onSettingsChange('tajweed');
+    });
+    document.getElementById('btn-open-tajweed-guide')?.addEventListener('click', () => {
+      this.openTajweedGuide();
+    });
 
     // Reading Mode buttons
     document.querySelectorAll('[data-setting-mode]').forEach((btn) => {
@@ -521,6 +625,15 @@ export class ModalsController {
     document.getElementById('val-quran-size').textContent = t('sizePx', { size: state.quranFontSize });
     document.getElementById('slider-study-size').value = String(state.studyFontSize);
     document.getElementById('val-study-size').textContent = t('sizePx', { size: state.studyFontSize });
+
+    // Tajweed colors toggle + Reference Sheet shortcut visibility
+    const tjEnabled = Boolean(state.tajweedEnabled);
+    const tjToggle = document.getElementById('toggle-tajweed');
+    if (tjToggle) tjToggle.checked = tjEnabled;
+    document.body.classList.toggle('tajweed-enabled', tjEnabled);
+    document.getElementById('btn-open-tajweed-guide')?.classList.toggle('hidden', !tjEnabled);
+    document.getElementById('tajweed-mini-legend')?.classList.toggle('hidden', !tjEnabled);
+    this.renderTajweedLegend();
 
     // Theme controls
     document.querySelectorAll('[data-theme-choice]').forEach((b) => {
@@ -1699,5 +1812,90 @@ export class ModalsController {
     this.updateAudioRangeMeta();
     this.syncAudioSettingsUI(snapshot);
     this.openOverlay(this.audioSettingsModal);
+  }
+
+  renderTajweedLegend() {
+    const list = document.getElementById('tajweed-legend-list');
+    if (!list) return;
+    const rules = [
+      {
+        varName: '--tj-silent',
+        titleKey: 'tjRuleSilentTitle',
+        badgeKey: 'tjRuleSilentBadge',
+        descKey: 'tjRuleSilentDesc',
+        exampleHtml: '<span class="tj-silent">ٱل</span>رَّحۡمَٰنِ',
+      },
+      {
+        varName: '--tj-ghunnah',
+        titleKey: 'tjRuleGhunnahTitle',
+        badgeKey: 'tjRuleGhunnahBadge',
+        descKey: 'tjRuleGhunnahDesc',
+        exampleHtml: 'إِ<span class="tj-ghunnah">نَّ</span>',
+      },
+      {
+        varName: '--tj-ikhfa',
+        titleKey: 'tjRuleIkhfaTitle',
+        badgeKey: 'tjRuleIkhfaBadge',
+        descKey: 'tjRuleIkhfaDesc',
+        exampleHtml: 'مِ<span class="tj-ikhfa">ن س</span>ِجِّيلٍ',
+      },
+      {
+        varName: '--tj-iqlab',
+        titleKey: 'tjRuleIqlabTitle',
+        badgeKey: 'tjRuleIqlabBadge',
+        descKey: 'tjRuleIqlabDesc',
+        exampleHtml: 'أَلِي<span class="tj-iqlab">مُۢ ب</span>ِمَا',
+      },
+      {
+        varName: '--tj-qalqalah',
+        titleKey: 'tjRuleQalqalahTitle',
+        badgeKey: 'tjRuleQalqalahBadge',
+        descKey: 'tjRuleQalqalahDesc',
+        exampleHtml: 'أَحَ<span class="tj-qalqalah">د</span>ٌ',
+      },
+      {
+        varName: '--tj-madd-normal',
+        titleKey: 'tjRuleMaddNormalTitle',
+        badgeKey: 'tjRuleMaddNormalBadge',
+        descKey: 'tjRuleMaddNormalDesc',
+        exampleHtml: 'ٱلۡعَ<span class="tj-madd-normal">ٰ</span>لَمِ<span class="tj-madd-normal">ي</span>نَ',
+      },
+      {
+        varName: '--tj-madd-obligatory',
+        titleKey: 'tjRuleMaddObligatoryTitle',
+        badgeKey: 'tjRuleMaddObligatoryBadge',
+        descKey: 'tjRuleMaddObligatoryDesc',
+        exampleHtml: 'جَ<span class="tj-madd-obligatory">آ</span>ءَ',
+      },
+      {
+        varName: '--tj-madd-necessary',
+        titleKey: 'tjRuleMaddNecessaryTitle',
+        badgeKey: 'tjRuleMaddNecessaryBadge',
+        descKey: 'tjRuleMaddNecessaryDesc',
+        exampleHtml: 'ٱلضَّ<span class="tj-madd-necessary">آ</span>لِّينَ',
+      },
+    ];
+    list.innerHTML = rules
+      .map(
+        (r) => `
+      <div class="tajweed-legend-card">
+        <span class="tajweed-swatch" style="background: var(${r.varName})" aria-hidden="true"></span>
+        <div class="tajweed-legend-body">
+          <div class="tajweed-legend-head">
+            <span class="tajweed-legend-title">${escapeHtml(t(r.titleKey))}</span>
+            <span class="tajweed-badge">${escapeHtml(t(r.badgeKey))}</span>
+          </div>
+          <p class="tajweed-legend-desc">${escapeHtml(t(r.descKey))}</p>
+        </div>
+        <span class="tajweed-example-ar" dir="rtl" lang="ar">${r.exampleHtml}</span>
+      </div>`
+      )
+      .join('');
+  }
+
+  openTajweedGuide() {
+    if (!this.tajweedGuideModal) return;
+    this.renderTajweedLegend();
+    this.openOverlay(this.tajweedGuideModal);
   }
 }

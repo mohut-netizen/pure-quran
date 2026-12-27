@@ -1,6 +1,7 @@
-import { getSurahMeta, TOTAL_PAGES } from './meta.js';
+import { getSurahMeta, hizbQuarterOnPage, TOTAL_PAGES } from './meta.js';
 import { dismissHint, getState } from './store.js';
 import { initTheme, toggleLightDarkOverride } from './theme.js';
+import { refreshPrintColors } from './print-font.js';
 import { applyLanguageToDocument, formatSurahName, isRtl, t } from './i18n.js';
 import { QuranReader } from './reader.js';
 import { VerseSheet } from './sheet.js';
@@ -38,18 +39,27 @@ function updateHud({ surah, page, juz }) {
   const meta = getSurahMeta(surah);
   document.getElementById('hud-surah').textContent = formatSurahName(meta);
   document.getElementById('hud-meta').textContent = t('hudMeta', { juz, page });
-  document.getElementById('bottom-page-label').textContent = t('pageOfTotal', { page, total: TOTAL_PAGES });
-  document.getElementById('bottom-juz-label').textContent = t('juzLabel', { juz });
-  const scrubber = document.getElementById('page-scrubber');
-  if (scrubber && document.activeElement !== scrubber) {
-    scrubber.value = String(page);
-  }
+
+  // Named only on the pages where a new hizb or quarter begins
+  const start = getState().readingMode === 'page' ? hizbQuarterOnPage(page) : null;
+  const hizb = start ? t(start.quarter ? `hizbQuarter${start.quarter}` : 'hizbFull', { hizb: start.hizb }) : '';
+  const pageLabel = t('pageOfTotal', { page, total: TOTAL_PAGES });
+  // Narrow screens may break this into two lines, but only between the page and the hizb
+  document.getElementById('bottom-page-label').textContent = hizb
+    ? `${pageLabel.replaceAll(' ', '\u00A0')} · ${hizb.replaceAll(' ', '\u00A0')}`
+    : pageLabel;
+
+  // Page view keeps these on screen while the bars are hidden
+  document.getElementById('page-info-surah').textContent = formatSurahName(meta);
+  document.getElementById('page-info-juz').textContent = t('juzOnly', { juz });
+  document.getElementById('page-info-page').textContent = page;
+  document.getElementById('page-info-hizb').textContent = hizb;
 }
 
 async function boot() {
   applyLanguageToDocument();
   applyTypographyVars();
-  initTheme();
+  initTheme(refreshPrintColors);
   updateBookmarkPill();
 
   let reader;
@@ -137,6 +147,7 @@ async function boot() {
       });
       reader.refreshLocalizedContent();
       modals.renderSurahList(modals.surahSearch.value.trim());
+      modals.renderVerseJumpSurahs();
       modals.renderJuzGrid();
       modals.syncSettingsUI();
       if (sheet.isOpen) {
@@ -225,6 +236,14 @@ async function boot() {
         if (sheet.isOpen) {
           sheet.loadVerseContent();
         }
+      } else if (key === 'tajweed') {
+        const tjOn = Boolean(getState().tajweedEnabled);
+        document.body.classList.toggle('tajweed-enabled', tjOn);
+        document.getElementById('tajweed-mini-legend')?.classList.toggle('hidden', !tjOn);
+        reader.refreshTajweedDisplay();
+        if (sheet.isOpen) {
+          sheet.loadVerseContent();
+        }
       } else if (key === 'language') {
         updateHud({
           surah: reader.currentSurah,
@@ -274,10 +293,17 @@ async function boot() {
 
   // Top & bottom chrome controls
   document.getElementById('btn-nav-jump').addEventListener('click', () => {
-    modals.openNav(reader.currentPage);
+    modals.openNav({ page: reader.currentPage, surah: reader.currentSurah, ayah: reader.currentAyah });
   });
   document.getElementById('btn-settings').addEventListener('click', () => {
     modals.openSettings('general');
+  });
+  const initTjOn = Boolean(getState().tajweedEnabled);
+  document.body.classList.toggle('tajweed-enabled', initTjOn);
+  const miniLegend = document.getElementById('tajweed-mini-legend');
+  miniLegend?.classList.toggle('hidden', !initTjOn);
+  miniLegend?.addEventListener('click', () => {
+    modals.openTajweedGuide();
   });
 
   // Single "Currently Reading" bookmark quick resume
@@ -286,12 +312,6 @@ async function boot() {
     const meta = getSurahMeta(bm.surah);
     reader.jumpTo({ page: bm.page, surah: bm.surah, ayah: bm.ayah, highlight: true });
     showToast(t('toastResumedBookmark', { surah: formatSurahName(meta), ref: `${bm.surah}:${bm.ayah}` }));
-  });
-
-  // Bottom quick page scrubber
-  const scrubber = document.getElementById('page-scrubber');
-  scrubber.addEventListener('change', () => {
-    reader.jumpTo({ page: Number(scrubber.value) });
   });
 
   // Bottom quick theme chip (toggles Dark <-> preferred daytime theme: Light or Sepia)
@@ -320,7 +340,10 @@ async function boot() {
       const navEl = document.getElementById('nav-modal');
       const shareEl = document.getElementById('share-modal');
       const audioEl = document.getElementById('audio-settings-modal');
-      if (audioEl && !audioEl.classList.contains('hidden')) {
+      const tajweedEl = document.getElementById('tajweed-guide-modal');
+      if (tajweedEl && !tajweedEl.classList.contains('hidden')) {
+        modals.closeOverlay(tajweedEl);
+      } else if (audioEl && !audioEl.classList.contains('hidden')) {
         modals.closeOverlay(audioEl);
       } else if (shareEl && !shareEl.classList.contains('hidden')) {
         modals.closeOverlay(shareEl);

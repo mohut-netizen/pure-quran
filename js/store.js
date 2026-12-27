@@ -42,6 +42,7 @@ const DEFAULT_STATE = {
   selectedTranslationId: 'en.sahih',
   quranFontSize: 32,
   studyFontSize: 16,
+  tajweedEnabled: false,
   showBreakMeta: true,
   showTafsirPills: true,
   theme: {
@@ -136,6 +137,7 @@ function mergeState(saved) {
     selectedTranslationId: typeof saved.selectedTranslationId === 'string' ? saved.selectedTranslationId : 'en.sahih',
     quranFontSize: clampInt(saved.quranFontSize, 22, 50, 32),
     studyFontSize: clampInt(saved.studyFontSize, 14, 24, 16),
+    tajweedEnabled: Boolean(saved.tajweedEnabled),
     showBreakMeta: saved.showBreakMeta !== false,
     showTafsirPills: saved.showTafsirPills !== false,
     theme: {
@@ -219,6 +221,13 @@ export function setLanguage(lang) {
   if (state.language === next) return;
   state.language = next;
   emit('language');
+}
+
+export function setTajweedEnabled(enabled) {
+  const next = Boolean(enabled);
+  if (state.tajweedEnabled === next) return;
+  state.tajweedEnabled = next;
+  emit('tajweed');
 }
 
 export function setReadingMode(mode) {

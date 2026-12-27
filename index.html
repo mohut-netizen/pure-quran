@@ -58,8 +58,11 @@
   <!-- Subtle Top Reader Chrome (single-tap toggles visibility) -->
   <header id="top-chrome" class="chrome chrome-top" aria-label="Reader controls" data-i18n-aria-label="ariaReaderControls">
     <div class="chrome-top-inner">
-      <button id="btn-nav-jump" class="nav-pill" type="button" aria-label="Open Surah, Juz, or Page navigation" data-i18n-aria-label="ariaNavJump">
-        <span class="nav-pill-surah" id="hud-surah">Al-Fatihah</span>
+      <button id="btn-nav-jump" class="nav-pill" type="button" aria-label="Open Surah, Verse, Juz, or Page navigation" data-i18n-aria-label="ariaNavJump">
+        <span class="nav-pill-title">
+          <span class="nav-pill-surah" id="hud-surah">Al-Fatihah</span>
+          <svg class="nav-pill-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </span>
         <span class="nav-pill-meta" id="hud-meta">Juz 1 · Page 1</span>
       </button>
 
@@ -100,15 +103,16 @@
 
       <div id="page-stage" class="page-stage">
         <article id="mushaf-card" class="mushaf-card">
-          <div class="mushaf-running-head">
-            <span id="page-head-juz" class="mushaf-head-label">Juz 1</span>
-            <span id="page-head-surah" class="mushaf-head-label mushaf-head-arabic" dir="rtl">الفاتحة</span>
-          </div>
           <div id="mushaf-page-body" class="mushaf-page-body" dir="rtl"></div>
-          <div class="mushaf-running-foot">
-            <span id="page-foot-number" class="mushaf-page-num">1</span>
-          </div>
         </article>
+        <div class="page-info page-info-top">
+          <span id="page-info-surah"></span>
+          <span id="page-info-juz"></span>
+        </div>
+        <div class="page-info page-info-bottom">
+          <span id="page-info-page"></span>
+          <span id="page-info-hizb"></span>
+        </div>
       </div>
 
       <button id="btn-next-page" class="page-edge-arrow page-edge-left" type="button" aria-label="Next Mushaf page" data-i18n-aria-label="ariaNextMushafPage" title="Next page" data-i18n-title="titleNextPage">
@@ -119,18 +123,26 @@
 
   <!-- Subtle Bottom Reader Chrome (single-tap toggles visibility) -->
   <footer id="bottom-chrome" class="chrome chrome-bottom" aria-label="Page progress" data-i18n-aria-label="ariaPageProgress">
+    <button id="tajweed-mini-legend" class="tajweed-mini-legend hidden" type="button" aria-label="Open Tajweed color guide" data-i18n-aria-label="ariaTajweedGuideQuick" title="Open Tajweed color guide" data-i18n-title="ariaTajweedGuideQuick">
+      <span class="tj-mini-grid">
+        <span class="tj-mini-item"><span class="tj-dot tj-dot-silent" aria-hidden="true"></span><span class="tj-mini-label" data-i18n="tjShortSilent">Silent</span></span>
+        <span class="tj-mini-item"><span class="tj-dot tj-dot-ghunnah" aria-hidden="true"></span><span class="tj-mini-label" data-i18n="tjShortGhunnah">Ghunnah</span></span>
+        <span class="tj-mini-item tj-mini-simple-only"><span class="tj-dot tj-dot-ikhfa" aria-hidden="true"></span><span class="tj-mini-label" data-i18n="tjShortIkhfa">Ikhfa</span></span>
+        <span class="tj-mini-item tj-mini-simple-only"><span class="tj-dot tj-dot-iqlab" aria-hidden="true"></span><span class="tj-mini-label" data-i18n="tjShortIqlab">Iqlab</span></span>
+        <span class="tj-mini-item"><span class="tj-dot tj-dot-qalqalah" aria-hidden="true"></span><span class="tj-mini-label" data-i18n="tjShortQalqalah">Qalqalah</span></span>
+        <span class="tj-mini-item"><span class="tj-dot tj-dot-madd-normal" aria-hidden="true"></span><span class="tj-mini-label" data-i18n="tjShortMaddNormal">Madd 2–4</span></span>
+        <span class="tj-mini-item"><span class="tj-dot tj-dot-obligatory" aria-hidden="true"></span><span class="tj-mini-label" data-i18n="tjShortMaddObligatory">Madd 4–5</span></span>
+        <span class="tj-mini-item"><span class="tj-dot tj-dot-necessary" aria-hidden="true"></span><span class="tj-mini-label" data-i18n="tjShortMaddNecessary">Madd 6</span></span>
+      </span>
+    </button>
     <div class="chrome-bottom-inner">
-      <div class="progress-row">
-        <span class="progress-page-label" id="bottom-page-label">Page 1 of 604</span>
-        <input id="page-scrubber" class="page-scrubber" type="range" min="1" max="604" value="1" dir="rtl" aria-label="Jump to Mushaf page" data-i18n-aria-label="ariaJumpMushafPage" />
-        <span class="progress-juz-label" id="bottom-juz-label">Juz 1</span>
-      </div>
       <div class="bottom-quick-row">
         <button id="btn-audio-quick" class="text-chip audio-quick-chip" type="button" title="Listen to recitation" data-i18n-title="titleListenQuick" aria-label="Listen to recitation" data-i18n-aria-label="ariaListenQuick">
           <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
           <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
           <span data-i18n="audioListen">Listen</span>
         </button>
+        <span class="bottom-page-label" id="bottom-page-label">Page 1 of 604</span>
         <button id="btn-theme-quick" class="text-chip theme-icon-chip" type="button" title="Toggle Light / Dark" data-i18n-title="titleThemeQuick" aria-label="Toggle Light / Dark" data-i18n-aria-label="titleThemeQuick">
           <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
@@ -280,6 +292,7 @@
       </div>
       <div class="modal-tabs" role="tablist">
         <button class="modal-tab active" type="button" data-nav-tab="surah" data-i18n="navSurah">Surah</button>
+        <button class="modal-tab" type="button" data-nav-tab="verse" data-i18n="navVerse">Verse</button>
         <button class="modal-tab" type="button" data-nav-tab="juz" data-i18n="navJuz">Juz</button>
         <button class="modal-tab" type="button" data-nav-tab="page" data-i18n="navPage">Page</button>
       </div>
@@ -287,9 +300,26 @@
         <div id="nav-panel-surah" class="nav-panel">
           <div class="search-box">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input id="surah-search-input" type="search" placeholder="Search Surah name or number…" data-i18n-placeholder="searchSurahPlaceholder" autocomplete="off" />
+            <input id="surah-search-input" type="search" placeholder="Surah name, number, or 2:255…" data-i18n-placeholder="searchSurahPlaceholder" autocomplete="off" />
           </div>
           <div id="surah-list" class="surah-list"></div>
+        </div>
+
+        <div id="nav-panel-verse" class="nav-panel hidden">
+          <form id="verse-jump-form" class="page-jump-box" novalidate>
+            <div class="verse-jump-row">
+              <div class="copy-range-group">
+                <label for="verse-jump-surah" class="copy-range-label" data-i18n="navSurah">Surah</label>
+                <select id="verse-jump-surah" class="copy-range-select"></select>
+              </div>
+              <div class="copy-range-group">
+                <label for="verse-jump-ayah" class="copy-range-label" data-i18n="navVerse">Verse</label>
+                <input id="verse-jump-ayah" class="copy-range-ayah" type="number" min="1" max="7" value="1" inputmode="numeric" />
+              </div>
+            </div>
+            <div id="verse-jump-meta" class="copy-range-meta" role="status"></div>
+            <button id="btn-verse-jump-go" class="primary-btn copy-range-btn" type="submit" data-i18n="goToVerse">Go to Verse</button>
+          </form>
         </div>
 
         <div id="nav-panel-juz" class="nav-panel hidden">
@@ -303,7 +333,6 @@
               <input id="page-jump-input" type="number" min="1" max="604" value="1" inputmode="numeric" />
               <button id="btn-page-jump-go" class="primary-btn" type="button" data-i18n="goToPage">Go to Page</button>
             </div>
-            <input id="page-jump-slider" class="range-slider" type="range" min="1" max="604" value="1" />
             <div id="page-jump-preview" class="page-jump-preview">Page 1 · Al-Fatihah · Juz 1</div>
             <div class="quick-pages-label" data-i18n="quickLandmarks">Quick Landmarks</div>
             <div class="quick-pages-grid">
@@ -462,6 +491,24 @@
 
               <div class="schedule-summary" id="schedule-summary"></div>
             </div>
+          </section>
+
+          <section class="settings-section">
+            <div class="settings-toggle-row">
+              <div class="settings-toggle-text">
+                <h3 class="settings-heading settings-heading-inline" data-i18n="settingsTajweed">Tajweed Colors</h3>
+                <p class="settings-hint settings-hint-inline" data-i18n="settingsTajweedDesc">Color-code pronunciation rules directly in the Quran text.</p>
+              </div>
+              <input id="toggle-tajweed" type="checkbox" class="ios-switch" aria-label="Tajweed Colors" data-i18n-aria-label="settingsTajweed" />
+            </div>
+            <button id="btn-open-tajweed-guide" type="button" class="secondary-btn tajweed-guide-settings-btn hidden">
+              <span class="tajweed-mini-dots" aria-hidden="true">
+                <span class="tj-dot tj-dot-ghunnah"></span>
+                <span class="tj-dot tj-dot-qalqalah"></span>
+                <span class="tj-dot tj-dot-obligatory"></span>
+              </span>
+              <span data-i18n="btnTajweedGuide">Tajweed Color Guide</span>
+            </button>
           </section>
 
           <section class="settings-section">
@@ -665,6 +712,25 @@
             <span id="btn-share-audio-label" data-i18n="btnShareAudio">Share Audio (MP3)</span>
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tajweed Color Reference Sheet -->
+  <div id="tajweed-guide-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tajweed-guide-title">
+    <div class="modal-card modal-card-tall">
+      <div class="modal-header">
+        <div>
+          <h2 id="tajweed-guide-title" data-i18n="tajweedGuideTitle">Tajweed Color Guide</h2>
+          <p class="tajweed-guide-subtitle" data-i18n="tajweedGuideSubtitle">Quick color reference for Hafs recitation rules.</p>
+        </div>
+        <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="tajweed-guide-modal" aria-label="Close Tajweed guide" data-i18n-aria-label="ariaCloseTajweedGuide">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="settings-hint tajweed-print-note" data-i18n="tajweedPrintNote">In page view, ikhfa and iqlab share the ghunnah color.</p>
+        <div id="tajweed-legend-list" class="tajweed-legend-list"></div>
       </div>
     </div>
   </div>

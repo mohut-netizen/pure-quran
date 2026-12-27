@@ -14,4 +14,4 @@ A personal, distraction-free iOS Progressive Web App designed for reading and un
 
 No build step is required. Serve the project root over HTTP/HTTPS (e.g., `python -m http.server 8765`).
 
-> Note: QUL's companion **QPC V4 Tajweed Font** (`qpc-v4-tajweed-font`, 50.95 MB, Sadaqa-e-Jaria) and **V4 Glyphs - Word by word** (`v4-glyphs-with-tajweed-word-by-word`, 1.13 MB, Sadaqa-e-Jaria) require signing in to QUL to download. This project uses the verified 1441H 15-line layout (`qpc-v4-tajweed-15-lines.db`) together with the bundled KFGQPC Unicode Hafs font and Quran.com v4 word tokens to render every page line-for-line with zero 51 MB font bundle overhead.
+> Note: Classic Page View draws each word with the KFGQPC V4 page fonts (one per page, 30–90 KB), loaded from Quran.com's font server (`verses.quran.foundation`) and cached by the service worker; the font files are marked "King Fahad Complex, All rights reserved", so they are not copied into this repository. Continuous Scroll uses the bundled KFGQPC Unicode Hafs font, which is also the page view fallback when a page font cannot load. Page view follows the 1441H 15-line layout (`qpc-v4-tajweed-15-lines.db`).

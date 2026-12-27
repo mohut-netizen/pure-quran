@@ -1,7 +1,28 @@
-import { TOTAL_PAGES, getSurahMeta, renderAyahOrb } from './meta.js';
-import { fetchPage, fetchV4Layout, fetchPageWords, fetchVerse, stripLeadingBismillah, normalizeForKfgqpc, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
+import { TOTAL_PAGES, getSurahMeta, pageOfVerse, renderAyahOrb } from './meta.js';
+import { fetchPage, fetchPageTajweed, fetchV4Layout, fetchPageWords, fetchVerse, stripLeadingBismillah, normalizeForKfgqpc, renderTajweedHtml, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
 import { getState, setLastPosition, setReadingMode } from './store.js';
-import { formatHizbLocalized, formatSurahName, t } from './i18n.js';
+import { formatSurahName, t } from './i18n.js';
+import { loadPrintFont } from './print-font.js';
+
+// Classic Page View grid, in letter heights (em)
+const PAGE_LINES = 15;
+const SIMPLE_GRID = {
+  column: 18, // half of the print's lines fit in 16em
+  maxColumn: 19,
+  minLine: 1.55,
+  maxLine: 2.4,
+  minWordGap: 0.13,
+  centeredWordGap: 0.28, // both sides of .is-centered .mushaf-word
+};
+// The print's word shapes carry their own spacing and already fill the line (15.3 to 17em)
+const PRINT_GRID = {
+  column: 16.4,
+  maxColumn: 16.6,
+  minLine: 1.6,
+  maxLine: 2.2,
+  minWordGap: 0,
+  centeredWordGap: 0,
+};
 
 // Single-piece continuous Golden Quran-style Surah header SVG (zero splits, zero subpixel seams!)
 const SURAH_HEADER_END_ORNAMENT = `
@@ -25,7 +46,7 @@ const SURAH_HEADER_END_ORNAMENT = `
   </g>
 `;
 
-const SURAH_HEADER_SVG = `<svg viewBox="0 0 640 62" class="surah-header-svg" aria-hidden="true">
+const SURAH_HEADER_SVG = `<svg viewBox="0 0 640 62" preserveAspectRatio="none" class="surah-header-svg" aria-hidden="true">
   <!-- Single continuous outer rounded border background & shaded margin band -->
   <rect x="0.75" y="0.75" width="638.5" height="60.5" rx="7" fill="var(--gold-soft)" stroke="var(--gold)" stroke-width="1.4"/>
   <!-- Single continuous inner clean cartouche cutout spanning left scalloped bracket to right scalloped bracket -->
@@ -52,10 +73,7 @@ export class QuranReader {
     this.pageView = document.getElementById('page-view');
     this.pageStage = document.getElementById('page-stage');
     this.mushafCard = document.getElementById('mushaf-card');
-    this.pageHeadJuz = document.getElementById('page-head-juz');
-    this.pageHeadSurah = document.getElementById('page-head-surah');
     this.pageBody = document.getElementById('mushaf-page-body');
-    this.pageFootNum = document.getElementById('page-foot-number');
     this.btnPrevPage = document.getElementById('btn-prev-page');
     this.btnNextPage = document.getElementById('btn-next-page');
 
@@ -68,7 +86,6 @@ export class QuranReader {
     this.currentSurah = getState().lastPosition.surah || 1;
     this.currentAyah = getState().lastPosition.ayah || 1;
     this.currentJuz = 1;
-    this.currentHizbQuarter = 0;
 
     // Gesture state
     this.longPressTimer = null;
@@ -201,13 +218,14 @@ export class QuranReader {
       if (this.swipeLocked === 'h' && e.cancelable) e.preventDefault();
     }, { passive: false });
 
-    // Re-fit single-screen Classic Page View when viewport resizes or rotates
+    // Re-fit Classic Page View whenever its space changes (window resize, rotation, Tajweed
+    // legend). Hiding the bars does not change its space, so the page stays still.
     this.fitTimer = null;
-    window.addEventListener('resize', () => {
+    new ResizeObserver(() => {
       if (getState().readingMode !== 'page') return;
       clearTimeout(this.fitTimer);
       this.fitTimer = setTimeout(() => this.fitMushafPage(), 60);
-    });
+    }).observe(this.pageBody);
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         if (getState().readingMode === 'page') this.fitMushafPage();
@@ -299,9 +317,6 @@ export class QuranReader {
       this.singleTapTimer = setTimeout(() => {
         document.body.classList.toggle('chrome-hidden');
         this.singleTapTimer = null;
-        if (getState().readingMode === 'page') {
-          setTimeout(() => this.fitMushafPage(), 280);
-        }
       }, 250);
       return;
     }
@@ -314,9 +329,6 @@ export class QuranReader {
       this.singleTapTimer = null;
     }
     document.body.classList.toggle('chrome-hidden');
-    if (getState().readingMode === 'page') {
-      setTimeout(() => this.fitMushafPage(), 280);
-    }
   }
 
   clearSelection() {
@@ -420,8 +432,9 @@ export class QuranReader {
   /**
    * Renders exact 15-line KFGQPC V4 (1441H print) layout from QUL qpc-v4-layout.json + Quran.com v4 words.
    * Returns null if word counts mismatch or network fails, triggering clean fallback.
+   * With printFamily, words are drawn as the print's own shapes from that page's font.
    */
-  buildV4MushafPageHtml(pageNum, pageLines, words) {
+  buildV4MushafPageHtml(pageNum, pageLines, words, printFamily = null) {
     const expectedCount = pageLines.reduce((sum, l) => sum + (l[0] === 'a' ? l[2] : 0), 0);
     if (!expectedCount || words.length !== expectedCount) {
       return null;
@@ -430,6 +443,8 @@ export class QuranReader {
     const bm = getState().bookmark;
     let cursor = 0;
     const rowsHtml = [];
+    // Pages 1 and 2 are set inside a round frame in print, so none of their lines are stretched
+    const isRoundPage = pageLines.length < PAGE_LINES;
 
     for (const [type, isCentered, value] of pageLines) {
       if (type === 's') {
@@ -445,22 +460,33 @@ export class QuranReader {
           const cls = ['ayah-span', 'mushaf-word'];
           if (isBm) cls.push('is-bookmarked');
           if (isSel) cls.push('is-selected');
+          if (this.playingVerseKey === `${w.surah}:${w.ayah}`) cls.push('is-playing');
+          if (idx > 0 && lineWords[idx - 1].isEnd) cls.push('is-verse-start');
+          if (w.isEnd) cls.push('is-verse-end');
           const nextWord = words[cursor - value + idx + 1];
           const nextWordStartsWithBa = nextWord && !nextWord.isEnd ? nextWord.text.trimStart().startsWith('\u0628') : false;
           const content = w.isEnd
-            ? renderAyahOrb(w.ayah)
-            : escapeHtml(normalizeForKfgqpc(w.text, { nextWordStartsWithBa }));
+            ? renderAyahOrb(w.ayah) // the print's own ornament has much smaller numbers
+            : printFamily
+            ? w.glyphs
+            : renderTajweedHtml(
+                normalizeForKfgqpc(w.text, { nextWordStartsWithBa }),
+                getState().tajweedEnabled ? w.tajweedHtml : null
+              );
           return `<span class="${cls.join(' ')}" tabindex="${w.isEnd ? '0' : '-1'}" role="button" aria-label="${escapeHtml(t('ariaAyahLabel', { surah: w.surah, ayah: w.ayah }))}" data-surah="${w.surah}" data-ayah="${w.ayah}" data-page="${pageNum}" data-juz="${w.juz}">${content}</span>`;
         }).join('');
-        rowsHtml.push(`<div class="mushaf-line mushaf-line-ayah${isCentered ? ' is-centered' : ' is-justified'}" dir="rtl" lang="ar">${inner}</div>`);
+        rowsHtml.push(`<div class="mushaf-line mushaf-line-ayah${isCentered || isRoundPage ? ' is-centered' : ' is-justified'}" dir="rtl" lang="ar">${inner}</div>`);
       }
     }
 
-    return `<div class="mushaf-lines" data-line-count="${pageLines.length}">${rowsHtml.join('')}</div>`;
+    return printFamily
+      ? `<div class="mushaf-lines is-print" style="--print-font: ${printFamily}">${rowsHtml.join('')}</div>`
+      : `<div class="mushaf-lines">${rowsHtml.join('')}</div>`;
   }
 
-  buildPageInnerHtml(ayahs, pageNum, { isPageMode = false } = {}) {
+  buildPageInnerHtml(ayahs, pageNum, { isPageMode = false, tajweedMap = null } = {}) {
     const bm = getState().bookmark;
+    const useTajweed = getState().tajweedEnabled;
     let html = '';
 
     let openFlow = false;
@@ -485,7 +511,9 @@ export class QuranReader {
         openFlow = true;
       }
 
+      const rawTajweed = useTajweed ? tajweedMap?.get(`${s.number}:${a.numberInSurah}`) : null;
       const displayTxt = normalizeForKfgqpc(stripLeadingBismillah(a.text, s.number, a.numberInSurah));
+      const ayahHtml = renderTajweedHtml(displayTxt, rawTajweed);
       const isBm = bm.surah === s.number && bm.ayah === a.numberInSurah;
       const isSel = this.selectedVerseKey === `${s.number}:${a.numberInSurah}`;
       const isPlay = this.playingVerseKey === `${s.number}:${a.numberInSurah}`;
@@ -494,7 +522,7 @@ export class QuranReader {
       if (isSel) classes.push('is-selected');
       if (isPlay) classes.push('is-playing');
 
-      html += `<span class="${classes.join(' ')}" tabindex="0" role="button" aria-label="${escapeHtml(t('ariaAyahLabel', { surah: formatSurahName(getSurahMeta(s.number)), ayah: a.numberInSurah }))}" data-surah="${s.number}" data-ayah="${a.numberInSurah}" data-page="${pageNum}" data-juz="${a.juz}">${escapeHtml(displayTxt)}${renderAyahOrb(a.numberInSurah)}</span> `;
+      html += `<span class="${classes.join(' ')}" tabindex="0" role="button" aria-label="${escapeHtml(t('ariaAyahLabel', { surah: formatSurahName(getSurahMeta(s.number)), ayah: a.numberInSurah }))}" data-surah="${s.number}" data-ayah="${a.numberInSurah}" data-page="${pageNum}" data-juz="${a.juz}">${ayahHtml}${renderAyahOrb(a.numberInSurah)}</span> `;
     }
 
     if (openFlow) {
@@ -513,8 +541,11 @@ export class QuranReader {
     this.loadedPages = [];
 
     try {
-      const ayahs = await fetchPage(p);
-      const block = this.createScrollBlock(p, ayahs);
+      const [ayahs, tajweedMap] = await Promise.all([
+        fetchPage(p),
+        getState().tajweedEnabled ? fetchPageTajweed(p).catch(() => null) : Promise.resolve(null),
+      ]);
+      const block = this.createScrollBlock(p, ayahs, tajweedMap);
       this.contPages.appendChild(block);
       this.loadedPages.push(p);
 
@@ -548,11 +579,11 @@ export class QuranReader {
     }
   }
 
-  createScrollBlock(pageNum, ayahs) {
+  createScrollBlock(pageNum, ayahs, tajweedMap = null) {
     const block = document.createElement('div');
     block.className = 'scroll-page-block';
     block.dataset.page = String(pageNum);
-    block.innerHTML = this.buildPageInnerHtml(ayahs, pageNum, { isPageMode: false });
+    block.innerHTML = this.buildPageInnerHtml(ayahs, pageNum, { isPageMode: false, tajweedMap });
     return block;
   }
 
@@ -565,9 +596,12 @@ export class QuranReader {
     this.botLoader.classList.remove('hidden');
     const next = last + 1;
     try {
-      const ayahs = await fetchPage(next);
+      const [ayahs, tajweedMap] = await Promise.all([
+        fetchPage(next),
+        getState().tajweedEnabled ? fetchPageTajweed(next).catch(() => null) : Promise.resolve(null),
+      ]);
       if (!this.loadedPages.includes(next)) {
-        const block = this.createScrollBlock(next, ayahs);
+        const block = this.createScrollBlock(next, ayahs, tajweedMap);
         this.contPages.appendChild(block);
         this.loadedPages.push(next);
       }
@@ -588,10 +622,13 @@ export class QuranReader {
     this.topLoader.classList.remove('hidden');
     const prev = first - 1;
     try {
-      const ayahs = await fetchPage(prev);
+      const [ayahs, tajweedMap] = await Promise.all([
+        fetchPage(prev),
+        getState().tajweedEnabled ? fetchPageTajweed(prev).catch(() => null) : Promise.resolve(null),
+      ]);
       if (!this.loadedPages.includes(prev)) {
         const prevHeight = document.documentElement.scrollHeight;
-        const block = this.createScrollBlock(prev, ayahs);
+        const block = this.createScrollBlock(prev, ayahs, tajweedMap);
         this.contPages.prepend(block);
         this.loadedPages.unshift(prev);
         // Compensate scroll offset so user stays glued to the exact verse they were reading
@@ -609,74 +646,82 @@ export class QuranReader {
   }
 
   /**
-   * Auto-fits Classic Page View so the ENTIRE Mushaf page fits on 1 exact screen
-   * without clipping or scrolling (ignoring the Continuous Scroll font size slider).
+   * Sizes Classic Page View. Every page shares one letter size, column width and line
+   * height, worked out from the screen alone, so turning a page never changes them.
    */
   fitMushafPage() {
     if (getState().readingMode !== 'page') return;
     const body = this.pageBody;
     if (!body) return;
 
-    const availH = body.clientHeight;
-    const availW = body.clientWidth;
+    const style = getComputedStyle(body);
+    const availH = body.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    const availW = body.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     if (availH < 80 || availW < 100) return;
 
-    // On ultra-short landscape phones (< 460px tall), prioritize readable minimum size
-    const isShortLandscape = window.innerWidth > window.innerHeight && window.innerHeight < 500;
-    if (isShortLandscape) {
-      const landSize = Math.max(18, Math.min(26, availW / 24));
-      body.style.setProperty('--mushaf-page-font-size', `${landSize.toFixed(2)}px`);
-      return;
+    // Short landscape phones scroll vertically, so there only the width limits the letter size
+    const canScroll = window.innerWidth > window.innerHeight && window.innerHeight < 500;
+    const grid = body.querySelector('.mushaf-lines.is-print') ? PRINT_GRID : SIMPLE_GRID;
+    const size = canScroll
+      ? Math.min(34, availW / grid.column)
+      : Math.min(availW / grid.column, availH / (PAGE_LINES * grid.minLine));
+    const column = Math.min(availW, size * grid.maxColumn);
+    const lineHeight = canScroll ? size * 1.8 : Math.min(availH / PAGE_LINES, size * grid.maxLine);
+    body.style.setProperty('--mushaf-page-font-size', `${size.toFixed(2)}px`);
+    // The page details around the text line up with its edges, so the stage shares these
+    const stage = body.closest('.page-stage');
+    const inset = Math.max(0, (availH - lineHeight * PAGE_LINES) / 2);
+    stage.style.setProperty('--mushaf-column', `${column.toFixed(2)}px`);
+    stage.style.setProperty('--mushaf-inset', `${inset.toFixed(2)}px`);
+    body.style.setProperty('--mushaf-line-height', `${lineHeight.toFixed(2)}px`);
+
+    // The few lines longer than the column are narrowed slightly instead of shrinking the page
+    const lines = [...body.querySelectorAll('.mushaf-line-ayah')];
+    for (const line of lines) {
+      line.style.width = '';
+      line.style.transform = '';
+      line.classList.add('is-measuring');
     }
-
-    const minSize = 11;
-    // Balanced max so short pages like Al-Fatihah don't appear overly zoomed in
-    const maxSize = Math.min(30, Math.max(18, availW / 15.2));
-
-    let low = minSize;
-    let high = maxSize;
-    let best = minSize;
-
-    // Measure with flex-start so overflow is never clipped at the top edge
-    body.style.justifyContent = 'flex-start';
-    for (let i = 0; i < 11; i++) {
-      const mid = (low + high) / 2;
-      body.style.setProperty('--mushaf-page-font-size', `${mid.toFixed(2)}px`);
-      const fitsH = body.scrollHeight <= availH + 1;
-      const fitsW = body.scrollWidth <= availW + 1;
-      if (fitsH && fitsW) {
-        best = mid;
-        low = mid;
-      } else {
-        high = mid;
-      }
-    }
-
-    // Small breathing margin so lower diacritics never clip on the bottom border
-    const finalSize = Math.max(minSize, best - 0.35);
-    body.style.setProperty('--mushaf-page-font-size', `${finalSize.toFixed(2)}px`);
-    body.style.justifyContent = '';
+    const natural = lines.map((line) => {
+      const gap = line.classList.contains('is-centered') ? grid.centeredWordGap : grid.minWordGap;
+      let width = (line.children.length - 1) * size * gap;
+      for (const word of line.children) width += word.getBoundingClientRect().width;
+      return width;
+    });
+    lines.forEach((line, i) => {
+      line.classList.remove('is-measuring');
+      if (natural[i] <= column) return;
+      line.style.width = `${natural[i].toFixed(2)}px`;
+      line.style.transform = `scaleX(${(column / natural[i]).toFixed(4)})`;
+    });
   }
 
   async renderSinglePage(targetPage, { highlightVerse = null } = {}) {
     const p = Math.max(1, Math.min(TOTAL_PAGES, Number(targetPage)));
+    const request = (this.pageRequest = {});
     try {
       // Load QUL 1441H 15-line layout + exact Quran.com v4 word list in parallel with page metadata
       let renderedHtml = null;
       let headerMeta = null;
+      let printFamily = null;
 
       try {
-        const [layout, wordData] = await Promise.all([fetchV4Layout(), fetchPageWords(p)]);
+        const [layout, wordData, family] = await Promise.all([
+          fetchV4Layout(),
+          fetchPageWords(p),
+          loadPrintFont(p).catch(() => null),
+        ]);
         const pageLines = layout?.[String(p)];
         if (pageLines && wordData?.words?.length) {
-          renderedHtml = this.buildV4MushafPageHtml(p, pageLines, wordData.words);
+          // Without its font or glyph codes, the page is still readable in the simple lettering
+          printFamily = family && wordData.words.every((w) => w.glyphs) ? family : null;
+          renderedHtml = this.buildV4MushafPageHtml(p, pageLines, wordData.words, printFamily);
           const firstWord = wordData.words[0];
           if (firstWord) {
             headerMeta = {
               surah: firstWord.surah,
               ayah: firstWord.ayah,
               juz: firstWord.juz,
-              hizbQuarter: firstWord.hizbQuarter,
             };
           }
         }
@@ -685,29 +730,27 @@ export class QuranReader {
       }
 
       if (!renderedHtml || !headerMeta) {
-        const ayahs = await fetchPage(p);
+        const [ayahs, tajweedMap] = await Promise.all([
+          fetchPage(p),
+          getState().tajweedEnabled ? fetchPageTajweed(p).catch(() => null) : Promise.resolve(null),
+        ]);
         const first = ayahs[0];
-        renderedHtml = this.buildPageInnerHtml(ayahs, p, { isPageMode: true });
+        renderedHtml = this.buildPageInnerHtml(ayahs, p, { isPageMode: true, tajweedMap });
         headerMeta = {
           surah: first.surah.number,
           ayah: first.numberInSurah,
           juz: first.juz,
-          hizbQuarter: first.hizbQuarter,
         };
       }
 
-      const meta = getSurahMeta(headerMeta.surah);
-      this.currentHizbQuarter = headerMeta.hizbQuarter || 0;
-      this.pageHeadJuz.textContent = headerMeta.hizbQuarter
-        ? `${t('juzLabel', { juz: headerMeta.juz })} · ${formatHizbLocalized(headerMeta.hizbQuarter)}`
-        : t('juzLabel', { juz: headerMeta.juz });
-      this.pageHeadSurah.textContent = meta.ar;
-      this.pageFootNum.textContent = String(p);
+      // A newer page turn or setting change has started since
+      if (this.pageRequest !== request) return;
+
       this.pageBody.innerHTML = renderedHtml;
       this.pageBody.scrollTop = 0;
+      document.body.classList.toggle('print-lettering', Boolean(printFamily));
 
-      // Fit entire 15-line page cleanly on 1 exact screen
-      requestAnimationFrame(() => this.fitMushafPage());
+      this.fitMushafPage();
 
       this.currentPage = p;
       this.currentSurah = highlightVerse?.surah || headerMeta.surah;
@@ -726,13 +769,16 @@ export class QuranReader {
       // Quietly prefetch neighbors for instantaneous 15-line page swiping
       if (p < TOTAL_PAGES) {
         fetchPageWords(p + 1).catch(() => {});
+        loadPrintFont(p + 1).catch(() => {});
         fetchPage(p + 1).catch(() => {});
       }
       if (p > 1) {
         fetchPageWords(p - 1).catch(() => {});
+        loadPrintFont(p - 1).catch(() => {});
         fetchPage(p - 1).catch(() => {});
       }
     } catch {
+      if (this.pageRequest !== request) return;
       this.pageBody.innerHTML = `<div class="empty-state">${escapeHtml(t('readerPageNotCached', { page: p }))}</div>`;
     }
   }
@@ -801,6 +847,8 @@ export class QuranReader {
   }
 
   async jumpTo({ page, surah = null, ayah = null, highlight = true }) {
+    // Saved positions may hold a page number from the APIs' different page breaks
+    if (surah && ayah) page = pageOfVerse(surah, ayah);
     const mode = getState().readingMode;
     const verseRef = surah && ayah ? { surah, ayah } : null;
 
@@ -924,10 +972,40 @@ export class QuranReader {
     });
   }
 
+  async refreshTajweedDisplay() {
+    const useTajweed = getState().tajweedEnabled;
+    if (getState().readingMode === 'page') {
+      // Drop hidden scroll blocks so switching modes re-renders them with the new setting
+      this.contPages.innerHTML = '';
+      this.loadedPages = [];
+      await this.renderSinglePage(this.currentPage);
+      return;
+    }
+    const blocks = Array.from(this.contPages.querySelectorAll('.scroll-page-block'));
+    await Promise.all(
+      blocks.map(async (block) => {
+        const p = Number(block.dataset.page);
+        if (!p) return;
+        try {
+          const [ayahs, tajweedMap] = await Promise.all([
+            fetchPage(p),
+            useTajweed ? fetchPageTajweed(p).catch(() => null) : Promise.resolve(null),
+          ]);
+          block.innerHTML = this.buildPageInnerHtml(ayahs, p, { isPageMode: false, tajweedMap });
+        } catch {
+          // Leave existing block untouched if offline
+        }
+      })
+    );
+    if (this.playingVerseKey) {
+      const [ps, pa] = this.playingVerseKey.split(':').map(Number);
+      document
+        .querySelectorAll(`.ayah-span[data-surah="${ps}"][data-ayah="${pa}"]`)
+        .forEach((el) => el.classList.add('is-playing'));
+    }
+  }
+
   refreshLocalizedContent() {
-    this.pageHeadJuz.textContent = this.currentHizbQuarter
-      ? `${t('juzLabel', { juz: this.currentJuz })} · ${formatHizbLocalized(this.currentHizbQuarter)}`
-      : t('juzLabel', { juz: this.currentJuz });
     this.refreshBreakLabels();
     document.querySelectorAll('[data-surah-banner]').forEach((el) => {
       const meta = getSurahMeta(Number(el.dataset.surahBanner));

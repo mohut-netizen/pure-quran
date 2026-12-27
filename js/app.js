@@ -2,7 +2,7 @@ import { getSurahMeta, hizbQuarterOnPage, TOTAL_PAGES } from './meta.js';
 import { dismissHint, getState } from './store.js';
 import { initTheme, toggleLightDarkOverride } from './theme.js';
 import { refreshPrintColors } from './print-font.js';
-import { applyLanguageToDocument, formatHizbStart, formatSurahName, isRtl, t } from './i18n.js';
+import { applyLanguageToDocument, formatHizbStart, formatSurahName, isRtl, setTopBarSurah, t } from './i18n.js';
 import { QuranReader } from './reader.js';
 import { VerseSheet } from './sheet.js';
 import { ModalsController } from './modals.js';
@@ -45,7 +45,7 @@ function applyBottomBar() {
 
 function updateHud({ surah, page, juz }) {
   const meta = getSurahMeta(surah);
-  document.getElementById('hud-surah').textContent = formatSurahName(meta);
+  setTopBarSurah(document.getElementById('hud-surah'), meta);
   document.getElementById('hud-meta').textContent = t('hudMeta', { juz, page });
 
   document.getElementById('bottom-page-label').textContent = t('pageOfTotal', { page, total: TOTAL_PAGES });
@@ -231,6 +231,7 @@ async function boot() {
         reader.refreshBreakLabels();
       } else if (key === 'bottomBar') {
         applyBottomBar();
+        setTopBarSurah(document.getElementById('hud-surah'), getSurahMeta(reader.currentSurah));
       } else if (key === 'tabOrder') {
         sheet.refreshTabsIfOrderChanged();
       } else if (key === 'translationOrder' || key === 'tafsirOrder') {

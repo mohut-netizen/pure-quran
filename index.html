@@ -518,10 +518,10 @@
             <h3 class="settings-heading" data-i18n="settingsAdvanced">Advanced</h3>
             <div class="ref-cat-list advanced-list">
               <div class="ref-cat-row">
-                <button type="button" class="ref-cat-main" data-settings-sub="bottom-bar">
+                <button type="button" class="ref-cat-main" data-settings-sub="customize">
                   <span class="ref-cat-text">
-                    <span class="ref-cat-title" data-i18n="customizeBar">Customize Bottom Bar</span>
-                    <span class="ref-cat-sub" data-i18n="customizeBarHint">Choose what it shows</span>
+                    <span class="ref-cat-title" data-i18n="customizeUi">Customize UI</span>
+                    <span class="ref-cat-sub" data-i18n="customizeUiHint">Choose what the top and bottom bars show</span>
                   </span>
                   <svg class="ref-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
@@ -580,14 +580,14 @@
           </div>
         </div>
 
-        <!-- Sub-View: Customize Bottom Bar -->
-        <div class="settings-page hidden" data-settings-page="bottom-bar">
+        <!-- Sub-View: Customize UI -->
+        <div class="settings-page hidden" data-settings-page="customize">
           <div class="subview-header">
             <button type="button" class="subview-back-btn" data-settings-back="general">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
               <span data-i18n="settingsCatGeneral">General</span>
             </button>
-            <span class="subview-title" data-i18n="customizeBar">Customize Bottom Bar</span>
+            <span class="subview-title" data-i18n="customizeUi">Customize UI</span>
           </div>
 
           <section class="settings-section">
@@ -595,7 +595,18 @@
             <div id="bar-preview" class="bar-preview" aria-hidden="true" inert></div>
           </section>
 
+          <section class="settings-section english-only">
+            <h3 class="settings-heading" data-i18n="barTop">Top Bar</h3>
+            <div class="settings-toggle-row bar-item-row">
+              <div class="settings-toggle-text">
+                <span class="ref-cat-title" data-i18n="barItemArabicSurah">Surah Name in Arabic</span>
+              </div>
+              <input type="checkbox" class="ios-switch" data-bar-toggle="arabicSurah" aria-label="Surah Name in Arabic" data-i18n-aria-label="barItemArabicSurah" />
+            </div>
+          </section>
+
           <section class="settings-section">
+            <h3 class="settings-heading" data-i18n="barBottom">Bottom Bar</h3>
             <div class="settings-toggle-row bar-item-row">
               <div class="settings-toggle-text">
                 <span class="ref-cat-title" data-i18n="barItemTheme">Theme Button</span>

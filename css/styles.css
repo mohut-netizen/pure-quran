@@ -274,6 +274,22 @@ body.chrome-hidden .chrome-bottom {
   max-width: 190px;
 }
 
+.nav-pill-surah.is-calligraphy {
+  font-family: 'SurahNames', var(--font-arabic);
+  font-size: 28px;
+  font-weight: normal;
+  font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
+  letter-spacing: 0;
+  line-height: 22px;
+  direction: ltr;
+  overflow: visible;
+}
+
+/* The glyphs carry blank space on their left; this lines the name up with the text below */
+html:not([dir="rtl"]) .nav-pill-surah.is-calligraphy {
+  margin: 0 3px 0 -5px;
+}
+
 .nav-pill-title {
   display: inline-flex;
   align-items: center;
@@ -429,7 +445,16 @@ html[dir="rtl"] .audio-quick-chip {
   gap: 8px;
 }
 
-/* Settings: Customize Bottom Bar */
+/* Settings: Customize UI */
+html[lang="ar"] .english-only {
+  display: none;
+}
+
+.bar-preview .nav-pill {
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+
 .bar-preview {
   padding: 8px 12px;
   border: 1px solid var(--border);
@@ -2276,11 +2301,14 @@ html[dir="rtl"] .audio-mini-controls {
 
 /* Mobile-only compact bottom bar (keeps desktop spacing untouched) */
 @media (max-width: 639px), (pointer: coarse) {
+  /* Phones with rounded screen corners report a bottom safe area: there the bar sits higher
+     and its buttons further in, clear of the corners. Page view already has room for this. */
   .chrome-bottom {
-    padding-bottom: max(2px, calc(var(--safe-bottom) * 0.4));
+    padding-bottom: max(2px, calc(var(--safe-bottom) * 0.55));
   }
   .chrome-bottom-inner {
-    padding: 5px max(12px, var(--safe-left)) 4px max(12px, var(--safe-right));
+    --bar-inset: calc(12px + var(--safe-bottom) * 0.24);
+    padding: 5px max(var(--bar-inset), var(--safe-left)) 4px max(var(--bar-inset), var(--safe-right));
     gap: 4px;
   }
   .text-chip {
@@ -2296,7 +2324,7 @@ html[dir="rtl"] .audio-mini-controls {
     padding-bottom: calc(44px + var(--safe-bottom) * 0.4);
   }
   .audio-mini-bar {
-    bottom: calc(50px + var(--safe-bottom) * 0.4);
+    bottom: calc(50px + var(--safe-bottom) * 0.55);
   }
   .tajweed-mini-legend {
     padding: 4px max(8px, var(--safe-left)) 4px max(8px, var(--safe-right));
@@ -2312,7 +2340,7 @@ html[dir="rtl"] .audio-mini-controls {
     font-size: 10.5px;
   }
   body.tajweed-enabled:not(.chrome-hidden) .audio-mini-bar {
-    bottom: calc(90px + var(--safe-bottom) * 0.4);
+    bottom: calc(90px + var(--safe-bottom) * 0.55);
   }
   body.mode-page .audio-mini-bar,
   body.mode-page.tajweed-enabled:not(.chrome-hidden) .audio-mini-bar {

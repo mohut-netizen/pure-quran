@@ -247,8 +247,11 @@ export const STRINGS = {
 
     // Onboarding & App Tour
     settingsAdvanced: 'Advanced',
-    customizeBar: 'Customize Bottom Bar',
-    customizeBarHint: 'Choose what it shows',
+    customizeUi: 'Customize UI',
+    customizeUiHint: 'Choose what the top and bottom bars show',
+    barTop: 'Top Bar',
+    barBottom: 'Bottom Bar',
+    barItemArabicSurah: 'Surah Name in Arabic',
     barPreview: 'Preview',
     barItemTheme: 'Theme Button',
     barItemLayout: 'Layout Button',
@@ -256,7 +259,7 @@ export const STRINGS = {
     barItemHizb: 'Hizb',
     barItemHizbHint: 'Shown only on pages where a new hizb or quarter begins.',
     btnResetBar: 'Reset to Default',
-    toastBarReset: 'Bottom bar reset to default',
+    toastBarReset: 'Reset to default',
     resetAppHint: 'Clears everything saved on this device and starts the app like new.',
     btnResetApp: 'Reset App',
     resetAppTitle: 'Reset the app?',
@@ -688,8 +691,11 @@ export const STRINGS = {
 
     // Onboarding & App Tour
     settingsAdvanced: 'خيارات متقدمة',
-    customizeBar: 'تخصيص الشريط السفلي',
-    customizeBarHint: 'اختر ما يظهر فيه',
+    customizeUi: 'تخصيص الواجهة',
+    customizeUiHint: 'اختر ما يظهر في الشريط السفلي',
+    barTop: 'الشريط العلوي',
+    barBottom: 'الشريط السفلي',
+    barItemArabicSurah: 'اسم السورة بالعربية',
     barPreview: 'معاينة',
     barItemTheme: 'زر المظهر',
     barItemLayout: 'زر التخطيط',
@@ -697,7 +703,7 @@ export const STRINGS = {
     barItemHizb: 'الحزب',
     barItemHizbHint: 'يظهر فقط في الصفحات التي يبدأ فيها حزب أو ربع جديد.',
     btnResetBar: 'استعادة الافتراضي',
-    toastBarReset: 'تمت استعادة الشريط السفلي الافتراضي',
+    toastBarReset: 'تمت استعادة الإعدادات الافتراضية',
     resetAppHint: 'يمسح كل ما حُفظ على هذا الجهاز ويبدأ التطبيق من جديد.',
     btnResetApp: 'إعادة ضبط التطبيق',
     resetAppTitle: 'إعادة ضبط التطبيق؟',
@@ -915,6 +921,14 @@ export function formatHizbStart(start) {
 export function formatSurahName(meta) {
   if (!meta) return '';
   return isRtl() ? (meta.ar || meta.name || '') : (meta.en || meta.englishName || '');
+}
+
+/** Fills the top bar's surah name, which can be shown in Arabic while the app is in English. */
+export function setTopBarSurah(el, meta) {
+  const arabic = isRtl() || getState().bottomBar.arabicSurah;
+  // The surah headers' font draws each name from its three-digit number
+  el.textContent = arabic ? String(meta.n).padStart(3, '0') : formatSurahName(meta);
+  el.classList.toggle('is-calligraphy', arabic);
 }
 
 export function formatRevelationType(type) {

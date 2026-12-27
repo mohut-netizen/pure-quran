@@ -20,7 +20,8 @@ function buildDefaultTafsirOrder(lang = 'en') {
   ];
 }
 
-const DEFAULT_BOTTOM_BAR = { theme: true, layout: true, listen: true, hizb: false };
+// Choices on the Customize UI screen: the bottom bar's items and the surah name in the top bar
+const DEFAULT_BOTTOM_BAR = { theme: true, layout: true, listen: true, hizb: false, arabicSurah: false };
 
 const DEFAULT_STATE = {
   language: 'en', // 'en' | 'ar'

@@ -30,10 +30,12 @@ import {
   formatTab,
   formatThemeName,
   isRtl,
+  setTopBarSurah,
   t,
 } from './i18n.js';
 
 const BAR_PREVIEW_PAGE = 187; // a hizb quarter begins here, so the preview can show it
+const BAR_PREVIEW_META = [9, 10]; // that page's surah and juz
 
 /** Loosely normalizes a surah name so "baqarah", "Al-Baqara" and unvowelled Arabic all match. */
 function normalizeSurahName(text) {
@@ -183,14 +185,14 @@ export class ModalsController {
   }
 
   showSettingsPage(pageId = 'general') {
-    const valid = ['general', 'study-tabs', 'about', 'translations', 'tafsir', 'bottom-bar'];
+    const valid = ['general', 'study-tabs', 'about', 'translations', 'tafsir', 'customize'];
     const target = valid.includes(pageId) ? pageId : 'general';
     this.currentSettingsPage = target;
     document.querySelectorAll('[data-settings-page]').forEach((el) => {
       el.classList.toggle('hidden', el.dataset.settingsPage !== target);
     });
-    if (target === 'bottom-bar') this.syncBottomBarPage();
-    const activePill = target === 'general' || target === 'bottom-bar' ? 'general' : target === 'about' ? 'about' : 'study-tabs';
+    if (target === 'customize') this.syncCustomizePage();
+    const activePill = target === 'general' || target === 'customize' ? 'general' : target === 'about' ? 'about' : 'study-tabs';
     document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
       const isAct = btn.dataset.settingsTab === activePill;
       btn.classList.toggle('active', isAct);
@@ -200,8 +202,8 @@ export class ModalsController {
     if (body) body.scrollTop = 0;
   }
 
-  /** Fills the switches and draws a copy of the real bar, on a page where a hizb quarter begins. */
-  syncBottomBarPage() {
+  /** Fills the switches and draws copies of the real bars, on a page where a hizb quarter begins. */
+  syncCustomizePage() {
     const { bottomBar } = getState();
     document.querySelectorAll('[data-bar-toggle]').forEach((el) => {
       el.checked = bottomBar[el.dataset.barToggle];
@@ -211,8 +213,14 @@ export class ModalsController {
     copy.querySelector('.audio-quick-chip').classList.remove('is-playing');
     copy.querySelector('[data-bar-text="page"]').textContent = t('pageOfTotal', { page: BAR_PREVIEW_PAGE, total: TOTAL_PAGES });
     copy.querySelector('[data-bar-text="hizb"]').textContent = formatHizbStart(hizbQuarterOnPage(BAR_PREVIEW_PAGE));
-    copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
-    document.getElementById('bar-preview').replaceChildren(copy);
+    const title = document.getElementById('btn-nav-jump').cloneNode(true);
+    const [surah, juz] = BAR_PREVIEW_META;
+    setTopBarSurah(title.querySelector('.nav-pill-surah'), getSurahMeta(surah));
+    title.querySelector('.nav-pill-meta').textContent = t('hudMeta', { juz, page: BAR_PREVIEW_PAGE });
+    title.classList.add('english-only');
+    const preview = document.getElementById('bar-preview');
+    preview.replaceChildren(title, copy);
+    preview.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
   }
 
   updateSettingsMenuSummaries() {
@@ -427,7 +435,7 @@ export class ModalsController {
       btn.addEventListener('click', () => {
         const page = btn.dataset.settingsBack || 'study-tabs';
         this.showSettingsPage(page);
-        // Advanced, where the bottom bar page is opened from, sits at the end of General
+        // Advanced, where the customize page is opened from, sits at the end of General
         const body = document.getElementById('settings-modal-body');
         if (page === 'general') body.scrollTop = body.scrollHeight;
       });
@@ -437,11 +445,12 @@ export class ModalsController {
       el.addEventListener('change', () => {
         setBottomBarItem(el.dataset.barToggle, el.checked);
         this.onSettingsChange('bottomBar');
+        this.syncCustomizePage();
       });
     });
     document.getElementById('btn-reset-bar')?.addEventListener('click', () => {
       resetBottomBar();
-      this.syncBottomBarPage();
+      this.syncCustomizePage();
       this.onSettingsChange('bottomBar');
       this.onToast(t('toastBarReset'));
     });

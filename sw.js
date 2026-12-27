@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'noor-quran-shell-v110';
+const SHELL_CACHE = 'noor-quran-shell-v111';
 const DATA_CACHE = 'noor-quran-data-v2';
 
 const SHELL_ASSETS = [

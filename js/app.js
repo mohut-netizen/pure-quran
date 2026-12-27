@@ -178,6 +178,8 @@ async function boot() {
       updateBookmarkPill();
       reader.refreshBookmarkHighlights();
     },
+    onEditNote: (verse) => modals.openNote(verse),
+    onConfirmUnsave: (verse) => modals.openUnsaveConfirm(verse),
     onEditTabs: () => {
       modals.openSettings('study-tabs');
     },
@@ -220,6 +222,8 @@ async function boot() {
   });
 
   modals = new ModalsController({
+    onNoteChange: () => sheet.syncSavedVerse(),
+    onUnsaveConfirmed: (verse) => sheet.removeSaved(verse),
     onNavigate: ({ page, surah, ayah }) => {
       reader.jumpTo({ page, surah, ayah, highlight: Boolean(surah && ayah) });
     },
@@ -348,8 +352,9 @@ async function boot() {
       const audioEl = document.getElementById('audio-settings-modal');
       const tajweedEl = document.getElementById('tajweed-guide-modal');
       const resetEl = document.getElementById('reset-app-modal');
-      if (!resetEl.classList.contains('hidden')) {
-        modals.closeOverlay(resetEl);
+      const topDialog = [modals.unsaveModal, modals.noteModal, resetEl].find((el) => !el.classList.contains('hidden'));
+      if (topDialog) {
+        modals.closeOverlay(topDialog);
       } else if (tajweedEl && !tajweedEl.classList.contains('hidden')) {
         modals.closeOverlay(tajweedEl);
       } else if (audioEl && !audioEl.classList.contains('hidden')) {
@@ -367,6 +372,8 @@ async function boot() {
           sheet.close();
         }
       }
+    } else if (document.querySelector('.modal-overlay.open')) {
+      return;
     } else if (sheet.isOpen && e.key === 'ArrowRight') {
       sheet.stepVerse(isRtl() ? -1 : 1);
     } else if (sheet.isOpen && e.key === 'ArrowLeft') {

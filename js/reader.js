@@ -569,7 +569,8 @@ export class QuranReader {
     this.lastLoadFailure = 0;
     this.topLoader.classList.add('hidden');
     this.botLoader.classList.add('hidden');
-    this.contPages.innerHTML = '';
+    // The old text stays until the new page is ready: an empty reader would flash, and on
+    // desktop lose its scroll bar for a moment, shifting everything sideways
     this.loadedPages = [];
 
     try {
@@ -579,8 +580,11 @@ export class QuranReader {
       ]);
       if (request !== this.contRequest) return; // a newer jump has started since
       const block = this.createScrollBlock(p, ayahs, tajweedMap);
-      this.contPages.appendChild(block);
+      this.contPages.replaceChildren(block);
       this.loadedPages.push(p);
+      // Room to scroll any verse to the top before the next page arrives. Not at the very end,
+      // where too little text follows for that anyway.
+      this.contPages.style.marginBottom = p < TOTAL_PAGES - 1 ? '100vh' : '';
 
       this.currentPage = p;
       const targetAyah =
@@ -600,6 +604,7 @@ export class QuranReader {
       this.loadNearbyPages();
     } catch (err) {
       if (request !== this.contRequest) return;
+      this.contPages.style.marginBottom = '';
       this.contPages.innerHTML = `<div class="empty-state">${escapeHtml(t('readerLoadPageError', { page: p }))}</div>`;
     }
   }
@@ -681,6 +686,7 @@ export class QuranReader {
     this.isAppending = false;
     this.changeInPlace(() => {
       this.botLoader.classList.add('hidden');
+      this.contPages.style.marginBottom = '';
       if (!block) return;
       this.contPages.appendChild(block);
       this.loadedPages.push(next);

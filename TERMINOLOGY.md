@@ -19,9 +19,11 @@ Shared terms for referring to the app's screens, bars, and controls.
 | Term | What it refers to |
 |---|---|
 | **Study Page** | Popup opened by holding or double-tapping a verse (`Standard` `76dvh`, or `Full-Screen Mode` by dragging up, scrolling, or **Full Screen** in the `⋯` menu; drag down or tap **Exit Full Screen** to leave) |
-| **Grab Bar** | Top handle + verse ref/title + action icons (`Play`, `Bookmark`, `Share`, `⋯` More, `Close`); `⋯` holds **Copy Arabic Verse**, **Full Screen**, **Play This Verse Only**, **Audio Settings** and **Customize study tabs** |
+| **Grab Bar** | Top handle + verse ref/title + action icons (`Play`, `Bookmark` for the one reading place, `Save` heart for a **Saved Verse**, `Share`, `⋯` More, `Close`); `⋯` holds **Copy Arabic Verse**, **Full Screen**, **Play This Verse Only**, **Audio Settings** and **Customize study tabs** |
 | **Share Modal** | Unified share sheet for **This Verse**, **Range (A–B)**, or **Full Page** with **Share Text**, **Copy Text**, and **Share Audio (MP3)** |
 | **Verse Panel** | Scrollable 2-line Arabic ayah strip right below the Grab Bar |
+| **Saved Verse** | A verse kept with the heart button, with an optional **Note**; saved verses are listed under `Saved` in the **Navigate Modal** |
+| **Note Strip** | **Add Note**, or the note itself, under the **Verse Panel** while the verse is saved; tap to write or edit |
 | **Study Stack** | Row of all enabled **Study Tabs** inside the **Study Page** |
 | **Study Tab** | One section in the **Study Stack** (`Tafsir`, `Word-by-Word`, `Arabic Dictionary`, `Cause of Revelation`, `Translation`) |
 | **Edit Tabs Pill** | Pencil icon at the very end of the **Study Stack** |
@@ -37,4 +39,4 @@ Shared terms for referring to the app's screens, bars, and controls.
 | **Active Tabs** | Top drag-reorderable list of visible **Study Tabs** (`#1` opens by default) |
 | **Add a Reference** | Bottom section inside `Study Tabs` for hidden tabs and book libraries |
 | **Books Libraries** | Drill-down libraries (`Translations` and `Tafsir Books` in UI) for enabling and reordering translation editions and tafsir commentaries (`Enabled` + available list; tafsir books also have an `ⓘ` info view) |
-| **Navigate Modal** | `Surah` / `Verse` / `Juz` / `Page` jump dialog opened from the **Top Bar** pill; its search also accepts verse references such as `2:255` |
+| **Navigate Modal** | `Surah` / `Verse` / `Juz` / `Page` / `Saved` jump dialog opened from the **Top Bar** pill; its search also accepts verse references such as `2:255` |

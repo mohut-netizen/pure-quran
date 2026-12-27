@@ -1,10 +1,11 @@
 import { JUZ_LIST, RECITERS, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta, hizbQuarterOnPage, pageOfVerse } from './meta.js';
-import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchVerse, formatVersesForCopy } from './api.js';
+import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchVerse, formatVersesForCopy, normalizeForKfgqpc, stripLeadingBismillah } from './api.js';
 import { buildAudioFile, canShareAudioFiles, canShareText, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
   eraseSavedData,
   adaptToLanguageSwitch,
   getHiddenTabs,
+  getSavedVerse,
   getState,
   getVisibleTabs,
   resetBottomBar,
@@ -17,6 +18,7 @@ import {
   setTranslationOrder,
   setTypography,
   setVisibleTabOrder,
+  updateSavedVerse,
   updateThemePrefs,
 } from './store.js';
 import { applyTheme, clearThemeOverride, getScheduleSummary } from './theme.js';
@@ -94,7 +96,7 @@ function getPageSummary(pageNum) {
 }
 
 export class ModalsController {
-  constructor({ onNavigate, onModeChange, onSettingsChange, onAudioMode, onAudioReciter, onAudioSpeed, onAudioPlayRange, onToast }) {
+  constructor({ onNavigate, onModeChange, onSettingsChange, onAudioMode, onAudioReciter, onAudioSpeed, onAudioPlayRange, onNoteChange, onUnsaveConfirmed, onToast }) {
     this.onNavigate = onNavigate;
     this.onModeChange = onModeChange;
     this.onSettingsChange = onSettingsChange;
@@ -102,6 +104,8 @@ export class ModalsController {
     this.onAudioReciter = onAudioReciter;
     this.onAudioSpeed = onAudioSpeed;
     this.onAudioPlayRange = onAudioPlayRange;
+    this.onNoteChange = onNoteChange;
+    this.onUnsaveConfirmed = onUnsaveConfirmed;
     this.onToast = onToast;
 
     this.navModal = document.getElementById('nav-modal');
@@ -110,6 +114,10 @@ export class ModalsController {
     this.audioSettingsModal = document.getElementById('audio-settings-modal');
     this.tajweedGuideModal = document.getElementById('tajweed-guide-modal');
     this.resetAppModal = document.getElementById('reset-app-modal');
+    this.noteModal = document.getElementById('note-modal');
+    this.noteInput = document.getElementById('note-input');
+    this.unsaveModal = document.getElementById('unsave-modal');
+    this.savedList = document.getElementById('saved-list');
 
     this.surahSearch = document.getElementById('surah-search-input');
     this.surahList = document.getElementById('surah-list');
@@ -133,6 +141,7 @@ export class ModalsController {
     this.initSettingsModal();
     this.initShareModal();
     this.initAudioSettingsModal();
+    this.initSavedVerseModals();
   }
 
   bindModalChrome() {
@@ -143,7 +152,8 @@ export class ModalsController {
       });
     });
 
-    [this.navModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.resetAppModal].forEach((overlay) => {
+    // Not the note: a stray tap beside it would lose what was typed
+    [this.navModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.resetAppModal, this.unsaveModal].forEach((overlay) => {
       if (!overlay) return;
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeOverlay(overlay);
@@ -175,7 +185,39 @@ export class ModalsController {
     this.verseJumpSurah.value = String(surah);
     this.verseJumpAyah.value = String(ayah);
     this.syncVerseJump();
+    this.renderSavedList();
     this.openOverlay(this.navModal);
+  }
+
+  initSavedVerseModals() {
+    document.getElementById('btn-note-save').addEventListener('click', () => {
+      const { surah, ayah } = this.noteVerse;
+      if (!updateSavedVerse(surah, ayah, { note: this.noteInput.value.trim() })) {
+        this.onToast(t('toastSaveFailed'));
+        return;
+      }
+      this.noteInput.blur();
+      this.closeOverlay(this.noteModal);
+      this.onNoteChange();
+    });
+    document.getElementById('btn-unsave-confirm').addEventListener('click', () => {
+      this.closeOverlay(this.unsaveModal);
+      this.onUnsaveConfirmed(this.unsaveTarget);
+    });
+  }
+
+  openNote({ surah, ayah }) {
+    this.noteVerse = { surah, ayah };
+    this.noteInput.value = getSavedVerse(surah, ayah)?.note || '';
+    document.getElementById('note-modal-ref').textContent = `${formatSurahName(getSurahMeta(surah))} ${surah}:${ayah}`;
+    this.openOverlay(this.noteModal);
+    this.noteInput.focus({ preventScroll: true });
+  }
+
+  openUnsaveConfirm(verse) {
+    this.unsaveTarget = verse;
+    this.openOverlay(this.unsaveModal);
+    document.getElementById('btn-unsave-cancel').focus({ preventScroll: true });
   }
 
   openSettings(page = 'general') {
@@ -262,6 +304,7 @@ export class ModalsController {
         document.getElementById('nav-panel-verse').classList.toggle('hidden', target !== 'verse');
         document.getElementById('nav-panel-juz').classList.toggle('hidden', target !== 'juz');
         document.getElementById('nav-panel-page').classList.toggle('hidden', target !== 'page');
+        document.getElementById('nav-panel-saved').classList.toggle('hidden', target !== 'saved');
       });
     });
 
@@ -360,6 +403,39 @@ export class ModalsController {
           ayah: Number(card.dataset.juzAyah),
         });
       });
+    });
+  }
+
+  renderSavedList() {
+    const { savedVerses } = getState();
+    this.savedList.innerHTML = savedVerses.length
+      ? savedVerses
+          .map(
+            ({ surah, ayah, text, note }) => `
+          <button type="button" class="surah-row saved-row" data-saved="${surah}:${ayah}">
+            <span class="surah-num-badge surah-num-badge-verse">${surah}:${ayah}</span>
+            <span class="surah-row-info">
+              <div class="surah-row-name">${escapeHtml(formatSurahName(getSurahMeta(surah)))}</div>
+              <div class="saved-row-text" dir="rtl" lang="ar">${escapeHtml(normalizeForKfgqpc(text))}</div>
+              ${note ? `<div class="saved-row-note" dir="auto">${escapeHtml(note)}</div>` : ''}
+            </span>
+          </button>`
+          )
+          .join('')
+      : `<div class="empty-state">${escapeHtml(t('savedEmpty'))}</div>`;
+
+    this.savedList.querySelectorAll('[data-saved]').forEach((row, i) => {
+      const { surah, ayah, text } = savedVerses[i];
+      row.addEventListener('click', () => this.goToVerse(surah, ayah));
+      if (text) return;
+      // Saved before its text had loaded
+      fetchVerse(surah, ayah)
+        .then((verse) => {
+          const loaded = stripLeadingBismillah(verse.text, surah, ayah);
+          updateSavedVerse(surah, ayah, { text: loaded });
+          row.querySelector('.saved-row-text').textContent = normalizeForKfgqpc(loaded);
+        })
+        .catch(() => {});
     });
   }
 

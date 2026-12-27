@@ -183,10 +183,13 @@
             <svg class="icon icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
             <svg class="icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
           </button>
-          <button id="btn-sheet-bookmark" class="sheet-action-btn" type="button" title="Move Reading Bookmark Here" aria-label="Move reading bookmark to this verse" data-i18n-aria-label="ariaSheetBookmark">
+          <button id="btn-sheet-bookmark" class="icon-btn icon-btn-subtle sheet-bookmark-btn" type="button" title="Move Reading Bookmark Here" aria-label="Move reading bookmark to this verse" data-i18n-aria-label="ariaSheetBookmark">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 3a2 2 0 0 0-2 2v16l8-4 8 4V5a2 2 0 0 0-2-2H6z"/>
             </svg>
+          </button>
+          <button id="btn-sheet-save" class="icon-btn icon-btn-subtle sheet-save-btn" type="button" aria-pressed="false" title="Save verse" aria-label="Save verse">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5.4 5.4 0 0 0-7.7 0L12 6.7l-1.1-1.1a5.4 5.4 0 0 0-7.7 7.7L12 21l8.8-7.7a5.4 5.4 0 0 0 0-7.7z"/></svg>
           </button>
           <button id="btn-sheet-share" class="icon-btn icon-btn-subtle" type="button" title="Share verse" data-i18n-title="titleShareVerse" aria-label="Share verse" data-i18n-aria-label="titleShareVerse">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><polyline points="8 7 12 3 16 7"/><path d="M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/></svg>
@@ -240,6 +243,12 @@
       <p id="sheet-arabic-text" class="sheet-arabic-text" dir="rtl" lang="ar"></p>
     </div>
 
+    <!-- Note on a saved verse (only shown while the verse is saved) -->
+    <button id="sheet-note" class="sheet-note hidden" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <span id="sheet-note-text" dir="auto"></span>
+    </button>
+
     <!-- Swipeable Tab Strip (order mirrors Settings -> Verse Study Tabs) -->
     <nav id="sheet-tabs" class="sheet-tabs" role="tablist" aria-label="Reference modules" data-i18n-aria-label="ariaReferenceModules">
       <button id="btn-sheet-edit-tabs" class="sheet-tabs-edit-btn" type="button" aria-label="Edit verse study tabs" data-i18n-aria-label="btnEditTabsAria" title="Customize study tabs" data-i18n-title="btnEditTabsTitle">
@@ -290,6 +299,7 @@
         <button class="modal-tab" type="button" data-nav-tab="verse" data-i18n="navVerse">Verse</button>
         <button class="modal-tab" type="button" data-nav-tab="juz" data-i18n="navJuz">Juz</button>
         <button class="modal-tab" type="button" data-nav-tab="page" data-i18n="navPage">Page</button>
+        <button class="modal-tab" type="button" data-nav-tab="saved" data-i18n="navSaved">Saved</button>
       </div>
       <div class="modal-body" id="nav-modal-body">
         <div id="nav-panel-surah" class="nav-panel">
@@ -315,6 +325,10 @@
             <div id="verse-jump-meta" class="copy-range-meta" role="status"></div>
             <button id="btn-verse-jump-go" class="primary-btn copy-range-btn" type="submit" data-i18n="goToVerse">Go to Verse</button>
           </form>
+        </div>
+
+        <div id="nav-panel-saved" class="nav-panel hidden">
+          <div id="saved-list" class="surah-list"></div>
         </div>
 
         <div id="nav-panel-juz" class="nav-panel hidden">
@@ -804,10 +818,43 @@
         <h2 id="reset-app-title" data-i18n="resetAppTitle">Reset the app?</h2>
       </div>
       <div class="modal-body">
-        <p id="reset-app-warning" class="reset-app-warning" data-i18n="resetAppWarning">This erases your bookmark, your last place, all your settings, and pages saved for offline reading. It can't be undone. You'll start again from the welcome screens.</p>
+        <p id="reset-app-warning" class="reset-app-warning" data-i18n="resetAppWarning">This erases your bookmark, your saved verses and notes, your last place, all your settings, and pages saved for offline reading. It can't be undone. You'll start again from the welcome screens.</p>
         <div class="reset-app-actions">
           <button type="button" id="btn-reset-app-cancel" class="secondary-btn settings-tour-btn" data-close-modal="reset-app-modal" data-i18n="cancel">Cancel</button>
           <button type="button" id="btn-reset-app-confirm" class="primary-btn danger-btn" data-i18n="btnResetAppConfirm">Erase and Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="note-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="note-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="note-modal-title" data-i18n="noteTitle">Note</h2>
+          <div id="note-modal-ref" class="note-modal-ref"></div>
+        </div>
+        <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="note-modal" aria-label="Close without saving" data-i18n-aria-label="ariaCloseNote">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <textarea id="note-input" class="feedback-textarea note-input" rows="5" maxlength="2000" dir="auto" placeholder="Write your note…" data-i18n-placeholder="notePlaceholder" aria-labelledby="note-modal-title"></textarea>
+        <button type="button" id="btn-note-save" class="primary-btn note-save-btn" data-i18n="noteSave">Save Note</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="unsave-modal" class="modal-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="unsave-title" aria-describedby="unsave-warning">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="unsave-title" data-i18n="unsaveTitle">Remove saved verse?</h2>
+      </div>
+      <div class="modal-body">
+        <p id="unsave-warning" class="reset-app-warning" data-i18n="unsaveWarning">Your note on this verse will be deleted too.</p>
+        <div class="reset-app-actions">
+          <button type="button" id="btn-unsave-cancel" class="secondary-btn settings-tour-btn" data-close-modal="unsave-modal" data-i18n="cancel">Cancel</button>
+          <button type="button" id="btn-unsave-confirm" class="primary-btn danger-btn" data-i18n="btnUnsaveConfirm">Remove</button>
         </div>
       </div>
     </div>

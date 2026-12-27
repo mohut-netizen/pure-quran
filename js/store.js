@@ -1,4 +1,4 @@
-import { REFERENCE_TABS, TAFSIR_CATALOG, TRANSLATION_CATALOG } from './meta.js';
+import { REFERENCE_TABS, TAFSIR_CATALOG, TRANSLATION_CATALOG, getSurahMeta } from './meta.js';
 
 const STORAGE_KEY = 'noor-quran-state-v1';
 
@@ -38,6 +38,8 @@ const DEFAULT_STATE = {
     page: 1,
     updatedAt: null,
   },
+  // Verses kept with the heart button, newest first: { surah, ayah, text, note }
+  savedVerses: [],
   tabOrder: REFERENCE_TABS.map((t) => t.id),
   hiddenTabs: [],
   translationOrder: TRANSLATION_CATALOG.map((b) => ({ id: b.id, enabled: b.defaultEnabled })),
@@ -136,6 +138,7 @@ function mergeState(saved) {
       page: clampInt(saved.bookmark?.page, 1, 604, 1),
       updatedAt: saved.bookmark?.updatedAt || null,
     },
+    savedVerses: mergeSavedVerses(saved.savedVerses),
     tabOrder: savedTabs,
     hiddenTabs: savedHidden,
     translationOrder: savedTrans,
@@ -169,6 +172,25 @@ function mergeState(saved) {
       speed: clampAudioSpeed(saved.audio?.speed),
     },
   };
+}
+
+function mergeSavedVerses(list) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : [])
+    .filter((v) => {
+      const inQuran = Number.isInteger(v?.surah) && v.surah >= 1 && v.surah <= 114
+        && Number.isInteger(v.ayah) && v.ayah >= 1 && v.ayah <= getSurahMeta(v.surah).v;
+      const key = `${v?.surah}:${v?.ayah}`;
+      if (!inQuran || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .map((v) => ({
+      surah: v.surah,
+      ayah: v.ayah,
+      text: typeof v.text === 'string' ? v.text : '',
+      note: typeof v.note === 'string' ? v.note : '',
+    }));
 }
 
 function clampAudioSpeed(val) {
@@ -205,12 +227,14 @@ function clampOffset(value) {
 
 let isErased = false; // stops the closing page from saving its state again after a reset
 
+/** Returns whether the state was stored; it isn't when the device's storage is full. */
 function persist() {
-  if (isErased) return;
+  if (isErased) return false;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch {
-    // Ignore storage quota errors
+    return false;
   }
 }
 
@@ -289,6 +313,35 @@ export function setBookmark({ surah, ayah, page }) {
     updatedAt: Date.now(),
   };
   emit('bookmark');
+}
+
+export function getSavedVerse(surah, ayah) {
+  return state.savedVerses.find((v) => v.surah === surah && v.ayah === ayah) || null;
+}
+
+/** Replaces the saved verses, or keeps the old ones and returns false if they can't be stored. */
+function storeSavedVerses(next) {
+  const previous = state.savedVerses;
+  state.savedVerses = next;
+  if (persist()) return true;
+  state.savedVerses = previous;
+  return false;
+}
+
+export function saveVerse({ surah, ayah, text = '' }) {
+  if (getSavedVerse(surah, ayah)) return true;
+  return storeSavedVerses([{ surah, ayah, text, note: '' }, ...state.savedVerses]);
+}
+
+export function unsaveVerse(surah, ayah) {
+  return storeSavedVerses(state.savedVerses.filter((v) => v.surah !== surah || v.ayah !== ayah));
+}
+
+/** Changes a saved verse's note or its stored text. */
+export function updateSavedVerse(surah, ayah, changes) {
+  return storeSavedVerses(
+    state.savedVerses.map((v) => (v.surah === surah && v.ayah === ayah ? { ...v, ...changes } : v))
+  );
 }
 
 /**

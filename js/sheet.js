@@ -20,19 +20,24 @@ import {
 import {
   getEnabledTafsirBooks,
   getEnabledTranslations,
+  getSavedVerse,
   getState,
   getVisibleTabs,
   markWordHintSeen,
+  saveVerse,
   setBookmark,
   setVisibleTabOrder,
+  unsaveVerse,
 } from './store.js';
 import { formatSurahName, formatTab, isRtl, t } from './i18n.js';
 import { attachHorizontalDragReorder } from './drag.js';
 
 export class VerseSheet {
-  constructor({ onClose, onBookmarkChange, onEditTabs, onOpenShare, onPlayFrom, onPlaySingle, onPlayWord, onOpenAudioSettings, onToast }) {
+  constructor({ onClose, onBookmarkChange, onEditNote, onConfirmUnsave, onEditTabs, onOpenShare, onPlayFrom, onPlaySingle, onPlayWord, onOpenAudioSettings, onToast }) {
     this.onClose = onClose;
     this.onBookmarkChange = onBookmarkChange;
+    this.onEditNote = onEditNote;
+    this.onConfirmUnsave = onConfirmUnsave;
     this.onEditTabs = onEditTabs;
     this.onOpenShare = onOpenShare;
     this.onPlayFrom = onPlayFrom;
@@ -63,6 +68,9 @@ export class VerseSheet {
     this.btnPlay = document.getElementById('btn-sheet-play');
     this.btnCopy = document.getElementById('btn-more-copy');
     this.btnBookmark = document.getElementById('btn-sheet-bookmark');
+    this.btnSave = document.getElementById('btn-sheet-save');
+    this.noteEl = document.getElementById('sheet-note');
+    this.noteTextEl = document.getElementById('sheet-note-text');
     this.btnMore = document.getElementById('btn-sheet-more');
     this.moreMenu = document.getElementById('sheet-more-menu');
     this.btnMorePlaySingle = document.getElementById('btn-more-play-single');
@@ -126,6 +134,9 @@ export class VerseSheet {
       const meta = getSurahMeta(this.surah);
       this.onToast(t('toastBookmarkMoved', { surah: formatSurahName(meta), ref: `${this.surah}:${this.ayah}` }));
     });
+
+    this.btnSave.addEventListener('click', () => this.toggleSaved());
+    this.noteEl.addEventListener('click', () => this.onEditNote({ surah: this.surah, ayah: this.ayah }));
 
     // 1-tap Play from this verse (continuous)
     this.btnPlay?.addEventListener('click', () => {
@@ -547,6 +558,7 @@ export class VerseSheet {
   refreshLanguage() {
     if (!this.isOpen) return;
     this.syncFullscreenLabel();
+    this.syncSavedVerse();
     this.refreshTabsIfOrderChanged();
   }
 
@@ -597,6 +609,40 @@ export class VerseSheet {
       : t('titleSheetBookmarkMove');
   }
 
+  toggleSaved() {
+    const { surah, ayah } = this;
+    const saved = getSavedVerse(surah, ayah);
+    if (!saved) {
+      // The list shows how the verse begins, also offline
+      const text = getCachedVerse(surah, ayah)?.text || '';
+      const stored = saveVerse({ surah, ayah, text: stripLeadingBismillah(text, surah, ayah) });
+      this.onToast(t(stored ? 'toastVerseSaved' : 'toastSaveFailed'));
+    } else if (saved.note) {
+      this.onConfirmUnsave({ surah, ayah });
+    } else {
+      this.removeSaved({ surah, ayah });
+    }
+    this.syncSavedVerse();
+  }
+
+  removeSaved({ surah, ayah }) {
+    this.onToast(t(unsaveVerse(surah, ayah) ? 'toastVerseUnsaved' : 'toastSaveFailed'));
+    this.syncSavedVerse();
+  }
+
+  /** The heart button, and the verse's note (or a way to add one) while it is saved. */
+  syncSavedVerse() {
+    const saved = getSavedVerse(this.surah, this.ayah);
+    const label = t(saved ? 'unsaveVerse' : 'saveVerse');
+    this.btnSave.classList.toggle('is-saved', Boolean(saved));
+    this.btnSave.setAttribute('aria-pressed', String(Boolean(saved)));
+    this.btnSave.setAttribute('aria-label', label);
+    this.btnSave.title = label;
+    this.noteEl.classList.toggle('hidden', !saved);
+    this.noteEl.classList.toggle('has-note', Boolean(saved?.note));
+    this.noteTextEl.textContent = saved?.note || t('addNote');
+  }
+
   stepVerse(delta) {
     // Steps strictly across Surah boundaries while staying LOCKED on the active tab!
     let s = this.surah;
@@ -637,6 +683,7 @@ export class VerseSheet {
     this.btnPrev.disabled = s === 1 && a === 1;
     this.btnNext.disabled = s === 114 && a === meta.v;
     this.syncBookmarkButton();
+    this.syncSavedVerse();
     const activeTab = formatTab(getVisibleTabs()[this.activeTabIndex]);
     this.footerTab.textContent = activeTab?.label || '';
 

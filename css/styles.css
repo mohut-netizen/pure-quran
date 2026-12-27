@@ -61,6 +61,7 @@
   --accent: #1F5E4B;
   --accent-soft: rgba(31, 94, 75, 0.11);
   --gold: #B38A3E;
+  --saved: #C0394B;
   --gold-soft: rgba(179, 138, 62, 0.14);
   --gold-border: rgba(179, 138, 62, 0.40);
   --border: #E5DDCC;
@@ -85,6 +86,7 @@
   --accent: #315944;
   --accent-soft: rgba(49, 89, 68, 0.13);
   --gold: #9E742B;
+  --saved: #B03A48;
   --gold-soft: rgba(158, 116, 43, 0.18);
   --gold-border: rgba(158, 116, 43, 0.42);
   --border: #D9C9A9;
@@ -109,6 +111,7 @@
   --accent: #52B090;
   --accent-soft: rgba(82, 176, 144, 0.16);
   --gold: #D2AF64;
+  --saved: #F0808C;
   --gold-soft: rgba(210, 175, 100, 0.15);
   --gold-border: rgba(210, 175, 100, 0.36);
   --border: #36393E;
@@ -1393,28 +1396,19 @@ html[lang="ar"] .gesture-hint {
   height: 21px;
 }
 
-.sheet-action-btn {
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--bg-subtle);
-  color: var(--text-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
-}
-
-.sheet-action-btn.is-current-bm {
-  border-color: var(--gold-border);
-  background: var(--gold-soft);
+.sheet-bookmark-btn.is-current-bm {
   color: var(--gold);
 }
 
-.sheet-action-btn.is-current-bm .icon {
+.sheet-bookmark-btn.is-current-bm .icon {
+  fill: currentColor;
+}
+
+.sheet-save-btn.is-saved {
+  color: var(--saved);
+}
+
+.sheet-save-btn.is-saved .icon {
   fill: currentColor;
 }
 
@@ -1443,11 +1437,10 @@ html[lang="ar"] .gesture-hint {
 
 @media (max-width: 430px) {
   .sheet-header-actions {
-    gap: 4px;
+    gap: 0;
   }
-  .sheet-header-actions .icon-btn,
-  .sheet-header-actions .sheet-action-btn {
-    width: 40px;
+  .sheet-header-actions .icon-btn {
+    width: 38px;
     height: 40px;
   }
   .sheet-header-actions .icon {
@@ -1456,6 +1449,13 @@ html[lang="ar"] .gesture-hint {
   }
   .sheet-verse-ref {
     font-size: 14px;
+  }
+}
+
+/* Small phones: six buttons, and still room for the surah's name */
+@media (max-width: 380px) {
+  .sheet-header-actions .icon-btn {
+    width: 34px;
   }
 }
 
@@ -2376,6 +2376,55 @@ html[dir="rtl"] .audio-mini-controls {
   color: var(--text-arabic);
 }
 
+.sheet-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+  width: 100%;
+  padding: 9px 18px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sheet-note svg {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+}
+
+.sheet-note.has-note {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.sheet-note.has-note svg {
+  color: var(--text-secondary);
+}
+
+.sheet-note span,
+.saved-row-note {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.sheet-note span {
+  flex: 1;
+  min-width: 0;
+}
+
 /* Tab Strip */
 .sheet-tabs {
   position: relative;
@@ -2903,6 +2952,26 @@ html[dir="rtl"] .audio-mini-controls {
 .surah-row-page {
   font-size: 11px;
   color: var(--text-muted);
+}
+
+.saved-row {
+  align-items: flex-start;
+}
+
+.saved-row-text {
+  font-family: var(--font-arabic);
+  font-size: 19px;
+  line-height: 1.7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.saved-row-note {
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
 }
 
 /* Juz Grid */
@@ -3600,6 +3669,36 @@ html[lang="ar"] .study-prose[lang="en"] {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+/* At the top of the screen, clear of the keyboard */
+#note-modal {
+  align-items: flex-start;
+  padding: calc(var(--safe-top) + 12px) 12px 12px;
+}
+
+#note-modal .modal-card {
+  border-radius: 20px;
+}
+
+#note-modal .modal-body {
+  padding-bottom: 16px;
+}
+
+.note-modal-ref {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+/* 16px: iOS zooms into smaller fields */
+#note-input {
+  font-size: 16px;
+  resize: none;
+}
+
+.note-save-btn {
+  width: 100%;
+  margin-top: 12px;
 }
 
 /* Above Settings, which stays open behind it */

@@ -89,8 +89,10 @@ export class VerseSheet {
     this.pullDeltaY = 0;
     this.pulling = false;
 
-    // Two-detent sheet state: Standard (76dvh) <-> Expanded (100dvh)
-    this.isExpandedDetent = false;
+    // The sheet rests in one of two sizes: Standard (76dvh) or full screen.
+    // Full screen opened by scrolling closes again at the top; opened by hand, it stays.
+    this.isAutoFullscreen = false;
+    this.autoFullscreenPaused = false;
     this.lastPanelScrollTop = new WeakMap();
     this.scrollLockUntil = 0;
 
@@ -100,7 +102,7 @@ export class VerseSheet {
   bindEvents() {
     this.backdrop.addEventListener('click', () => this.close());
     this.btnClose.addEventListener('click', () => this.close());
-    this.btnExpand.addEventListener('click', () => this.toggleFullscreen());
+    this.btnExpand.addEventListener('click', () => this.setFullscreen(!this.isFullscreen));
     this.btnEditTabs?.addEventListener('click', () => {
       if (this.onEditTabs) this.onEditTabs();
     });
@@ -190,13 +192,13 @@ export class VerseSheet {
     this.swipeViewport.addEventListener('touchmove', (e) => this.handleSwipeMove(e), { passive: true });
     this.swipeViewport.addEventListener('touchend', () => this.handleSwipeEnd());
 
-    // Drag UP or DOWN on the grab bar OR 2-line verse banner to expand / collapse / close.
+    // Drag the header up to snap to full screen, down to leave full screen or close.
     // Unified Pointer Events work on both mobile touch and desktop mouse/trackpad.
     let activePointerId = null;
     let activeDragTarget = null;
     let startHeight = 0;
     const startSheetDrag = (e, target) => {
-      if (this.isFullscreen || !e.isPrimary || e.target.closest('button, #sheet-more-menu')) return;
+      if (!e.isPrimary || e.target.closest('button, #sheet-more-menu')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       this.pulling = true;
       activePointerId = e.pointerId;
@@ -224,11 +226,14 @@ export class VerseSheet {
         const progress = vh > restH ? (clampedH - restH) / (vh - restH) : 1;
         this.sheet.style.height = `${clampedH.toFixed(1)}px`;
         this.sheet.style.transform = 'translateY(0)';
+        // Makes room for the status bar gradually, so the header never slides under it
+        this.sheet.style.setProperty('--sheet-progress', progress.toFixed(3));
         this.sheet.style.borderRadius = `${(24 * (1 - progress)).toFixed(1)}px ${(24 * (1 - progress)).toFixed(1)}px 0 0`;
       } else {
         const pullDown = restH - nextH;
         this.sheet.style.height = `${restH}px`;
         this.sheet.style.transform = `translateY(${pullDown.toFixed(1)}px)`;
+        this.sheet.style.setProperty('--sheet-progress', '0');
         this.sheet.style.borderRadius = '24px 24px 0 0';
       }
     };
@@ -244,22 +249,20 @@ export class VerseSheet {
       }
       activePointerId = null;
       activeDragTarget = null;
-      this.sheet.classList.remove('is-dragging-sheet');
-      this.sheet.style.height = '';
-      this.sheet.style.transform = '';
-      this.sheet.style.borderRadius = '';
+      this.clearDragStyles();
 
-      const dy = this.pullDeltaY;
+      // An interrupted drag returns to the size it started from
+      const dy = e?.type === 'pointercancel' ? 0 : this.pullDeltaY;
       this.pullDeltaY = 0;
 
-      if (!this.isExpandedDetent) {
+      if (!this.isFullscreen) {
         if (dy < -55) {
-          this.setExpandedDetent(true);
+          this.setFullscreen(true);
         } else if (dy > 110) {
           this.close();
         }
       } else if (dy > 80) {
-        this.setExpandedDetent(false);
+        this.setFullscreen(false);
       }
     };
 
@@ -335,12 +338,9 @@ export class VerseSheet {
     this.ayah = Number(ayah);
     this.page = Number(page);
     this.isOpen = true;
-    this.isFullscreen = false;
-    this.isExpandedDetent = false;
-    this.sheet.style.height = '';
-    this.sheet.style.transform = '';
-    this.sheet.style.borderRadius = '';
-    this.sheet.classList.remove('fullscreen', 'is-expanded', 'is-dragging-sheet');
+    this.clearDragStyles();
+    this.applyFullscreen(false);
+    this.autoFullscreenPaused = false;
 
     // ALWAYS opens to tab #1 from Settings -> Tab Order!
     this.activeTabIndex = 0;
@@ -378,10 +378,7 @@ export class VerseSheet {
     if (!this.isOpen) return;
     this.isOpen = false;
     this.closeMoreMenu();
-    this.sheet.classList.remove('is-dragging-sheet');
-    this.sheet.style.height = '';
-    this.sheet.style.transform = '';
-    this.sheet.style.borderRadius = '';
+    this.clearDragStyles();
     const lastStudied = { surah: this.surah, ayah: this.ayah, page: this.page };
     this.backdrop.classList.remove('open');
     this.sheet.classList.remove('open');
@@ -389,26 +386,41 @@ export class VerseSheet {
       if (!this.isOpen) {
         this.backdrop.classList.add('hidden');
         this.sheet.classList.add('hidden');
-        this.sheet.classList.remove('fullscreen', 'is-expanded');
-        this.isFullscreen = false;
-        this.isExpandedDetent = false;
+        this.applyFullscreen(false);
       }
     }, 280);
     this.onClose(lastStudied);
   }
 
-  toggleFullscreen() {
-    this.isFullscreen = !this.isFullscreen;
-    this.sheet.classList.toggle('fullscreen', this.isFullscreen);
-    this.btnExpand.title = this.isFullscreen ? t('titleCollapseSheet') : t('titleExpandSheet');
+  clearDragStyles() {
+    this.sheet.classList.remove('is-dragging-sheet');
+    this.sheet.style.height = '';
+    this.sheet.style.transform = '';
+    this.sheet.style.borderRadius = '';
+    this.sheet.style.removeProperty('--sheet-progress');
   }
 
-  setExpandedDetent(expanded) {
-    const next = Boolean(expanded);
-    if (this.isExpandedDetent === next) return;
-    this.isExpandedDetent = next;
+  applyFullscreen(full, auto = false) {
+    this.isFullscreen = full;
+    this.isAutoFullscreen = full && auto;
     this.scrollLockUntil = Date.now() + 320;
-    this.sheet.classList.toggle('is-expanded', next);
+    this.sheet.classList.toggle('fullscreen', full);
+    this.sheet.classList.toggle('is-auto', this.isAutoFullscreen);
+    this.btnExpand.title = full ? t('titleCollapseSheet') : t('titleExpandSheet');
+  }
+
+  /** The reader's own choice, by dragging or with the button. */
+  setFullscreen(full) {
+    // After leaving full screen by hand, scrolling on does not reopen it straight away
+    this.autoFullscreenPaused = !full;
+    this.applyFullscreen(full);
+  }
+
+  /** Follows scrolling, and never overrides full screen the reader chose. */
+  setAutoFullscreen(full) {
+    if (this.isFullscreen === full) return;
+    if (full ? this.autoFullscreenPaused : !this.isAutoFullscreen) return;
+    this.applyFullscreen(full, true);
   }
 
   attachPanelScrollListener(panel) {
@@ -416,7 +428,7 @@ export class VerseSheet {
     panel.addEventListener(
       'scroll',
       () => {
-        if (!this.isOpen || this.isFullscreen) return;
+        if (!this.isOpen) return;
         const activePanel = this.swipeTrack.querySelectorAll('.sheet-panel')[this.activeTabIndex];
         if (panel !== activePanel) return;
 
@@ -428,15 +440,16 @@ export class VerseSheet {
 
         const delta = top - prev;
         const maxScroll = panel.scrollHeight - panel.clientHeight;
-        // Back near top -> return to comfortable 76dvh detent
+        // Back near top -> return to the standard height
         if (top <= 6) {
-          if (this.isExpandedDetent) this.setExpandedDetent(false);
+          this.autoFullscreenPaused = false;
+          this.setAutoFullscreen(false);
           return;
         }
 
-        // Smoothly expand to full 100dvh when reading genuinely scrollable content
-        if (!this.isExpandedDetent && delta > 6 && top > 20 && maxScroll > 40) {
-          this.setExpandedDetent(true);
+        // Go full screen when reading genuinely scrollable content
+        if (delta > 6 && top > 20 && maxScroll > 40) {
+          this.setAutoFullscreen(true);
         }
       },
       { passive: true }
@@ -512,9 +525,7 @@ export class VerseSheet {
     this.syncActiveTabUI();
     const activePanel = this.swipeTrack.querySelectorAll('.sheet-panel')[this.activeTabIndex];
     const top = activePanel ? activePanel.scrollTop : 0;
-    if (!this.isFullscreen) {
-      this.setExpandedDetent(top > 20);
-    }
+    this.setAutoFullscreen(top > 20);
   }
 
   syncActiveTabUI() {
@@ -572,7 +583,8 @@ export class VerseSheet {
 
     this.surah = s;
     this.ayah = a;
-    if (!this.isFullscreen) this.setExpandedDetent(false);
+    this.autoFullscreenPaused = false;
+    this.setAutoFullscreen(false);
     this.loadVerseContent();
   }
 

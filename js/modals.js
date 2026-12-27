@@ -1728,12 +1728,11 @@ export class ModalsController {
     this.audioReciterList.innerHTML = RECITERS.map((r) => {
       const isAct = r.id === activeId;
       const name = rtl ? r.ar : r.en;
-      const sub = rtl ? r.en : r.ar;
       return `
         <button type="button" class="audio-reciter-row${isAct ? ' active' : ''}" data-reciter-id="${r.id}" role="radio" aria-checked="${isAct}">
           <span class="audio-reciter-info">
             <span class="audio-reciter-name">${escapeHtml(name)}</span>
-            <span class="audio-reciter-sub" dir="${rtl ? 'ltr' : 'rtl'}">${escapeHtml(sub)}</span>
+            ${rtl ? '' : `<span class="audio-reciter-sub" dir="rtl" lang="ar">${escapeHtml(r.ar)}</span>`}
           </span>
           <svg class="audio-reciter-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
         </button>

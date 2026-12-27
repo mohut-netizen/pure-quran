@@ -17,7 +17,7 @@ Shared terms for referring to the app's screens, bars, and controls.
 
 | Term | What it refers to |
 |---|---|
-| **Study Page** | Popup opened by holding or double-tapping a verse (`Standard` `76dvh`, `Expanded` `100dvh`, or `Full-Screen Mode`) |
+| **Study Page** | Popup opened by holding or double-tapping a verse (`Standard` `76dvh`, or `Full-Screen Mode` by dragging up, scrolling, or the expand button; drag down or tap the button to leave) |
 | **Grab Bar** | Top handle + verse ref/title + action icons (`Play`, `Copy`, `Bookmark`, `⋯` More, `Expand`, `Close`) |
 | **Share Modal** | Unified share sheet for **This Verse**, **Range (A–B)**, or **Full Page** with **Share Text**, **Copy Text**, and **Share Audio (MP3)** |
 | **Verse Panel** | Scrollable 2-line Arabic ayah strip right below the Grab Bar |

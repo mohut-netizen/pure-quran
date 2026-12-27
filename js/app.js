@@ -2,7 +2,7 @@ import { getSurahMeta, hizbQuarterOnPage, TOTAL_PAGES } from './meta.js';
 import { dismissHint, getState } from './store.js';
 import { initTheme, toggleLightDarkOverride } from './theme.js';
 import { refreshPrintColors } from './print-font.js';
-import { applyLanguageToDocument, formatSurahName, isRtl, t } from './i18n.js';
+import { applyLanguageToDocument, formatHizbStart, formatSurahName, isRtl, t } from './i18n.js';
 import { QuranReader } from './reader.js';
 import { VerseSheet } from './sheet.js';
 import { ModalsController } from './modals.js';
@@ -35,6 +35,14 @@ function updateBookmarkPill() {
   }
 }
 
+/** Shows or hides the optional bottom bar items, both in the bar and in its preview in Settings. */
+function applyBottomBar() {
+  const { bottomBar } = getState();
+  document.querySelectorAll('[data-bar-item]').forEach((el) => {
+    el.classList.toggle('hidden', !bottomBar[el.dataset.barItem]);
+  });
+}
+
 function updateHud({ surah, page, juz }) {
   const meta = getSurahMeta(surah);
   document.getElementById('hud-surah').textContent = formatSurahName(meta);
@@ -43,13 +51,13 @@ function updateHud({ surah, page, juz }) {
   document.getElementById('bottom-page-label').textContent = t('pageOfTotal', { page, total: TOTAL_PAGES });
 
   // Named only on the pages where a new hizb or quarter begins
-  const start = getState().readingMode === 'page' ? hizbQuarterOnPage(page) : null;
-  const hizb = start ? t(start.quarter ? `hizbQuarter${start.quarter}` : 'hizbFull', { hizb: start.hizb }) : '';
+  const hizb = formatHizbStart(hizbQuarterOnPage(page));
+  document.getElementById('bottom-hizb-label').textContent = hizb;
   // Page view keeps these on screen while the bars are hidden
   document.getElementById('page-info-surah').textContent = formatSurahName(meta);
   document.getElementById('page-info-juz').textContent = t('juzOnly', { juz });
   document.getElementById('page-info-page').textContent = page;
-  document.getElementById('page-info-hizb').textContent = hizb;
+  document.getElementById('page-info-hizb').textContent = getState().readingMode === 'page' ? hizb : '';
 }
 
 async function boot() {
@@ -221,6 +229,8 @@ async function boot() {
     onSettingsChange: (key) => {
       if (key === 'displayPrefs') {
         reader.refreshBreakLabels();
+      } else if (key === 'bottomBar') {
+        applyBottomBar();
       } else if (key === 'tabOrder') {
         sheet.refreshTabsIfOrderChanged();
       } else if (key === 'translationOrder' || key === 'tafsirOrder') {
@@ -286,6 +296,7 @@ async function boot() {
   document.getElementById('btn-settings').addEventListener('click', () => {
     modals.openSettings('general');
   });
+  applyBottomBar();
   const initTjOn = Boolean(getState().tajweedEnabled);
   document.body.classList.toggle('tajweed-enabled', initTjOn);
   const miniLegend = document.getElementById('tajweed-mini-legend');

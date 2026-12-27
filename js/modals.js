@@ -1,4 +1,4 @@
-import { JUZ_LIST, RECITERS, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta, pageOfVerse } from './meta.js';
+import { JUZ_LIST, RECITERS, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta, hizbQuarterOnPage, pageOfVerse } from './meta.js';
 import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchVerse, formatVersesForCopy } from './api.js';
 import { buildAudioFile, canShareAudioFiles, canShareText, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
@@ -7,7 +7,9 @@ import {
   getHiddenTabs,
   getState,
   getVisibleTabs,
+  resetBottomBar,
   resetTabsToDefault,
+  setBottomBarItem,
   setLanguage,
   setTafsirOrder,
   setTabVisibility,
@@ -22,6 +24,7 @@ import { attachVerticalDragReorder } from './drag.js';
 import { FEEDBACK_FORM, isFeedbackConfigured, submitFeedback } from './feedback.js';
 import {
   applyLanguageToDocument,
+  formatHizbStart,
   formatRevelationType,
   formatSurahName,
   formatTab,
@@ -29,6 +32,8 @@ import {
   isRtl,
   t,
 } from './i18n.js';
+
+const BAR_PREVIEW_PAGE = 187; // a hizb quarter begins here, so the preview can show it
 
 /** Loosely normalizes a surah name so "baqarah", "Al-Baqara" and unvowelled Arabic all match. */
 function normalizeSurahName(text) {
@@ -178,13 +183,14 @@ export class ModalsController {
   }
 
   showSettingsPage(pageId = 'general') {
-    const valid = ['general', 'study-tabs', 'about', 'translations', 'tafsir'];
+    const valid = ['general', 'study-tabs', 'about', 'translations', 'tafsir', 'bottom-bar'];
     const target = valid.includes(pageId) ? pageId : 'general';
     this.currentSettingsPage = target;
     document.querySelectorAll('[data-settings-page]').forEach((el) => {
       el.classList.toggle('hidden', el.dataset.settingsPage !== target);
     });
-    const activePill = target === 'general' ? 'general' : target === 'about' ? 'about' : 'study-tabs';
+    if (target === 'bottom-bar') this.syncBottomBarPage();
+    const activePill = target === 'general' || target === 'bottom-bar' ? 'general' : target === 'about' ? 'about' : 'study-tabs';
     document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
       const isAct = btn.dataset.settingsTab === activePill;
       btn.classList.toggle('active', isAct);
@@ -192,6 +198,21 @@ export class ModalsController {
     });
     const body = document.getElementById('settings-modal-body');
     if (body) body.scrollTop = 0;
+  }
+
+  /** Fills the switches and draws a copy of the real bar, on a page where a hizb quarter begins. */
+  syncBottomBarPage() {
+    const { bottomBar } = getState();
+    document.querySelectorAll('[data-bar-toggle]').forEach((el) => {
+      el.checked = bottomBar[el.dataset.barToggle];
+    });
+
+    const copy = document.querySelector('#bottom-chrome .bottom-quick-row').cloneNode(true);
+    copy.querySelector('.audio-quick-chip').classList.remove('is-playing');
+    copy.querySelector('[data-bar-text="page"]').textContent = t('pageOfTotal', { page: BAR_PREVIEW_PAGE, total: TOTAL_PAGES });
+    copy.querySelector('[data-bar-text="hizb"]').textContent = formatHizbStart(hizbQuarterOnPage(BAR_PREVIEW_PAGE));
+    copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+    document.getElementById('bar-preview').replaceChildren(copy);
   }
 
   updateSettingsMenuSummaries() {
@@ -404,8 +425,25 @@ export class ModalsController {
     });
     document.querySelectorAll('[data-settings-back]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        this.showSettingsPage('study-tabs');
+        const page = btn.dataset.settingsBack || 'study-tabs';
+        this.showSettingsPage(page);
+        // Advanced, where the bottom bar page is opened from, sits at the end of General
+        const body = document.getElementById('settings-modal-body');
+        if (page === 'general') body.scrollTop = body.scrollHeight;
       });
+    });
+
+    document.querySelectorAll('[data-bar-toggle]').forEach((el) => {
+      el.addEventListener('change', () => {
+        setBottomBarItem(el.dataset.barToggle, el.checked);
+        this.onSettingsChange('bottomBar');
+      });
+    });
+    document.getElementById('btn-reset-bar')?.addEventListener('click', () => {
+      resetBottomBar();
+      this.syncBottomBarPage();
+      this.onSettingsChange('bottomBar');
+      this.onToast(t('toastBarReset'));
     });
 
     // Inline restore switches for hidden Translations / Tafsir Books (only visible when 1+ books enabled)

@@ -11,7 +11,7 @@ Shared terms for referring to the app's screens, bars, and controls.
 | **Focus Mode** (or Reading Mode) | Distraction-free reading with the **Top Bar** and **Bottom Bar** hidden; tap the **Reader Surface** to enter or leave it |
 | **Page Details** | Shown in Classic Page View during **Focus Mode**: surah and juz above the text, page number below it in one corner, and the hizb in the other corner on pages where a new quarter begins |
 | **Top Bar** | Auto-hiding top bar (Surah/Verse/Juz/Page navigation pill with a small chevron · Bookmark pill · Settings) |
-| **Bottom Bar** | Auto-hiding bottom bar (**Sun/Moon** theme toggle and **Layout Switch** on the left · page number · **Listen** chip on the right; same sides in every language) |
+| **Bottom Bar** | Auto-hiding bottom bar (**Sun/Moon** theme toggle and **Layout Switch** on the left · page number · **Listen** chip on the right; same sides in every language). The buttons can be hidden, and the hizb shown under the page number, in Settings → General → Advanced → **Customize Bottom Bar** |
 | **Audio Mini-Player** | Floating playback bar shown while reciting (Prev · Play/Pause · Next · Ref/Reciter · Audio settings · Stop) |
 
 ## Study Page

@@ -20,6 +20,8 @@ function buildDefaultTafsirOrder(lang = 'en') {
   ];
 }
 
+const DEFAULT_BOTTOM_BAR = { theme: true, layout: true, listen: true, hizb: false };
+
 const DEFAULT_STATE = {
   language: 'en', // 'en' | 'ar'
   readingMode: 'scroll', // 'scroll' | 'page'
@@ -45,6 +47,7 @@ const DEFAULT_STATE = {
   tajweedEnabled: false,
   showBreakMeta: true,
   showTafsirPills: true,
+  bottomBar: { ...DEFAULT_BOTTOM_BAR },
   theme: {
     mode: 'light', // 'light' | 'sepia' | 'dark' | 'system' | 'auto'
     preferredLightTheme: 'light', // 'light' | 'sepia'
@@ -142,6 +145,12 @@ function mergeState(saved) {
     tajweedEnabled: Boolean(saved.tajweedEnabled),
     showBreakMeta: saved.showBreakMeta !== false,
     showTafsirPills: saved.showTafsirPills !== false,
+    bottomBar: Object.fromEntries(
+      Object.entries(DEFAULT_BOTTOM_BAR).map(([item, shown]) => [
+        item,
+        typeof saved.bottomBar?.[item] === 'boolean' ? saved.bottomBar[item] : shown,
+      ])
+    ),
     theme: {
       ...DEFAULT_STATE.theme,
       ...(saved.theme && typeof saved.theme === 'object' ? saved.theme : {}),
@@ -240,6 +249,17 @@ export function setTajweedEnabled(enabled) {
   if (state.tajweedEnabled === next) return;
   state.tajweedEnabled = next;
   emit('tajweed');
+}
+
+export function setBottomBarItem(item, shown) {
+  if (!(item in DEFAULT_BOTTOM_BAR)) return;
+  state.bottomBar = { ...state.bottomBar, [item]: Boolean(shown) };
+  emit('bottomBar');
+}
+
+export function resetBottomBar() {
+  state.bottomBar = { ...DEFAULT_BOTTOM_BAR };
+  emit('bottomBar');
 }
 
 export function setReadingMode(mode) {

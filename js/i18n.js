@@ -250,6 +250,16 @@ export const STRINGS = {
 
     // Onboarding & App Tour
     settingsAdvanced: 'Advanced',
+    customizeBar: 'Customize Bottom Bar',
+    customizeBarHint: 'Choose what it shows',
+    barPreview: 'Preview',
+    barItemTheme: 'Theme Button',
+    barItemLayout: 'Layout Button',
+    barItemListen: 'Listen Button',
+    barItemHizb: 'Hizb',
+    barItemHizbHint: 'Shown only on pages where a new hizb or quarter begins.',
+    btnResetBar: 'Reset to Default',
+    toastBarReset: 'Bottom bar reset to default',
     resetAppHint: 'Clears everything saved on this device and starts the app like new.',
     btnResetApp: 'Reset App',
     resetAppTitle: 'Reset the app?',
@@ -264,10 +274,6 @@ export const STRINGS = {
     obStepCounter: '{step} of {total}',
     obLangTitle: 'Welcome to Pure Quran',
     obLangSubtitle: 'Choose your preferred language · اختر لغتك المفضلة',
-    obLangEnSub: 'Translations first',
-    obLangArSub: 'التفسير أولاً',
-    obLangNoteEn: 'English interface with Translation first.',
-    obLangNoteAr: 'Arabic RTL interface with Tafsir first and the top 2 Arabic commentaries.',
     obSetupTitle: 'Set Up Your Reading',
     obSetupPageFitNote: 'Classic Page View auto-fits a full 15-line page to your screen.',
     obReadTitle: 'Two Serene Reading Views',
@@ -687,6 +693,16 @@ export const STRINGS = {
 
     // Onboarding & App Tour
     settingsAdvanced: 'خيارات متقدمة',
+    customizeBar: 'تخصيص الشريط السفلي',
+    customizeBarHint: 'اختر ما يظهر فيه',
+    barPreview: 'معاينة',
+    barItemTheme: 'زر المظهر',
+    barItemLayout: 'زر التخطيط',
+    barItemListen: 'زر الاستماع',
+    barItemHizb: 'الحزب',
+    barItemHizbHint: 'يظهر فقط في الصفحات التي يبدأ فيها حزب أو ربع جديد.',
+    btnResetBar: 'استعادة الافتراضي',
+    toastBarReset: 'تمت استعادة الشريط السفلي الافتراضي',
     resetAppHint: 'يمسح كل ما حُفظ على هذا الجهاز ويبدأ التطبيق من جديد.',
     btnResetApp: 'إعادة ضبط التطبيق',
     resetAppTitle: 'إعادة ضبط التطبيق؟',
@@ -701,10 +717,6 @@ export const STRINGS = {
     obStepCounter: '{step} من {total}',
     obLangTitle: 'مرحباً بك في القرآن النقي',
     obLangSubtitle: 'اختر لغتك المفضلة · Choose your preferred language',
-    obLangEnSub: 'Translations first',
-    obLangArSub: 'التفسير أولاً',
-    obLangNoteEn: 'واجهة إنجليزية مع جعل الترجمة التبويب الأول افتراضياً.',
-    obLangNoteAr: 'واجهة عربية من اليمين لليسار مع تقديم التفسير وأشهر كتابين عربيين.',
     obSetupTitle: 'اضبط قراءتك',
     obSetupPageFitNote: 'عرض الصفحة يضبط الصفحة الكاملة (15 سطراً) تلقائياً لتناسب شاشتك.',
     obReadTitle: 'وضعان هادئان للقراءة',
@@ -897,6 +909,11 @@ export function t(key, params = null) {
     }
   }
   return str;
+}
+
+/** Names a hizb quarter from hizbQuarterOnPage(), such as "Half of Hizb 19"; empty for null. */
+export function formatHizbStart(start) {
+  return start ? t(start.quarter ? `hizbQuarter${start.quarter}` : 'hizbFull', { hizb: start.hizb }) : '';
 }
 
 export function formatSurahName(meta) {

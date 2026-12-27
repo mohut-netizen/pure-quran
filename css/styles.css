@@ -378,6 +378,10 @@ body.mode-page .reader-root {
 }
 
 .bottom-page-label {
+  display: flex;
+  flex-direction: column;
+  line-height: 13px; /* two lines (page, hizb) fit without making the bar taller */
+  white-space: nowrap;
   text-align: center;
   font-size: 11.5px;
   color: var(--text-secondary);
@@ -423,6 +427,27 @@ html[dir="rtl"] .audio-quick-chip {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* Settings: Customize Bottom Bar */
+.bar-preview {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-page);
+}
+
+.bar-preview .bottom-quick-row,
+.chrome-bottom .bottom-quick-row {
+  min-height: 26px; /* same height when every button is hidden */
+}
+
+.bar-item-row + .bar-item-row {
+  margin-top: 16px;
+}
+
+.advanced-list {
+  margin-bottom: 14px;
 }
 
 /* Like the theme chip, shows the layout it switches to */
@@ -3737,12 +3762,6 @@ html[lang="ar"] .ob-desc {
   font-size: 18px;
   font-weight: 700;
   color: var(--text-primary);
-}
-
-.ob-lang-sub {
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--text-secondary);
 }
 
 .ob-note {

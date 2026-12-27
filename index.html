@@ -138,7 +138,7 @@
     <div class="chrome-bottom-inner">
       <div class="bottom-quick-row">
         <div class="bottom-quick-start">
-          <button id="btn-theme-quick" class="text-chip theme-icon-chip" type="button" title="Toggle Light / Dark" data-i18n-title="titleThemeQuick" aria-label="Toggle Light / Dark" data-i18n-aria-label="titleThemeQuick">
+          <button id="btn-theme-quick" data-bar-item="theme" class="text-chip theme-icon-chip" type="button" title="Toggle Light / Dark" data-i18n-title="titleThemeQuick" aria-label="Toggle Light / Dark" data-i18n-aria-label="titleThemeQuick">
             <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
             </svg>
@@ -147,13 +147,13 @@
               <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
             </svg>
           </button>
-          <button id="btn-layout-quick" class="text-chip theme-icon-chip" type="button" title="Switch reading layout" data-i18n-title="titleLayoutQuick" aria-label="Switch reading layout" data-i18n-aria-label="titleLayoutQuick">
+          <button id="btn-layout-quick" data-bar-item="layout" class="text-chip theme-icon-chip" type="button" title="Switch reading layout" data-i18n-title="titleLayoutQuick" aria-label="Switch reading layout" data-i18n-aria-label="titleLayoutQuick">
             <svg class="icon-layout-page" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h6"/></svg>
             <svg class="icon-layout-scroll" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M4 12h9M4 18h9M19 5v14M16 16l3 3 3-3"/></svg>
           </button>
         </div>
-        <span class="bottom-page-label" id="bottom-page-label">Page 1 of 604</span>
-        <button id="btn-audio-quick" class="text-chip audio-quick-chip" type="button" title="Listen to recitation" data-i18n-title="titleListenQuick" aria-label="Listen to recitation" data-i18n-aria-label="ariaListenQuick">
+        <span class="bottom-page-label"><span id="bottom-page-label" data-bar-text="page">Page 1 of 604</span><span id="bottom-hizb-label" class="hidden" data-bar-item="hizb" data-bar-text="hizb"></span></span>
+        <button id="btn-audio-quick" data-bar-item="listen" class="text-chip audio-quick-chip" type="button" title="Listen to recitation" data-i18n-title="titleListenQuick" aria-label="Listen to recitation" data-i18n-aria-label="ariaListenQuick">
           <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
           <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
           <span data-i18n="audioListen">Listen</span>
@@ -531,6 +531,17 @@
 
           <section class="settings-section">
             <h3 class="settings-heading" data-i18n="settingsAdvanced">Advanced</h3>
+            <div class="ref-cat-list advanced-list">
+              <div class="ref-cat-row">
+                <button type="button" class="ref-cat-main" data-settings-sub="bottom-bar">
+                  <span class="ref-cat-text">
+                    <span class="ref-cat-title" data-i18n="customizeBar">Customize Bottom Bar</span>
+                    <span class="ref-cat-sub" data-i18n="customizeBarHint">Choose what it shows</span>
+                  </span>
+                  <svg class="ref-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              </div>
+            </div>
             <p class="settings-hint" data-i18n="resetAppHint">Clears everything saved on this device and starts the app like new.</p>
             <button type="button" id="btn-reset-app" class="secondary-btn settings-tour-btn danger-text" data-i18n="btnResetApp">Reset App</button>
           </section>
@@ -581,6 +592,54 @@
 
           <div class="settings-reset-row">
             <button type="button" id="btn-reset-tabs" class="secondary-btn settings-tour-btn" data-i18n="btnResetTabs">Reset to Default Order</button>
+          </div>
+        </div>
+
+        <!-- Sub-View: Customize Bottom Bar -->
+        <div class="settings-page hidden" data-settings-page="bottom-bar">
+          <div class="subview-header">
+            <button type="button" class="subview-back-btn" data-settings-back="general">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+              <span data-i18n="settingsCatGeneral">General</span>
+            </button>
+            <span class="subview-title" data-i18n="customizeBar">Customize Bottom Bar</span>
+          </div>
+
+          <section class="settings-section">
+            <h3 class="settings-heading" data-i18n="barPreview">Preview</h3>
+            <div id="bar-preview" class="bar-preview" aria-hidden="true" inert></div>
+          </section>
+
+          <section class="settings-section">
+            <div class="settings-toggle-row bar-item-row">
+              <div class="settings-toggle-text">
+                <span class="ref-cat-title" data-i18n="barItemTheme">Theme Button</span>
+              </div>
+              <input type="checkbox" class="ios-switch" data-bar-toggle="theme" aria-label="Theme Button" data-i18n-aria-label="barItemTheme" />
+            </div>
+            <div class="settings-toggle-row bar-item-row">
+              <div class="settings-toggle-text">
+                <span class="ref-cat-title" data-i18n="barItemLayout">Layout Button</span>
+              </div>
+              <input type="checkbox" class="ios-switch" data-bar-toggle="layout" aria-label="Layout Button" data-i18n-aria-label="barItemLayout" />
+            </div>
+            <div class="settings-toggle-row bar-item-row">
+              <div class="settings-toggle-text">
+                <span class="ref-cat-title" data-i18n="barItemListen">Listen Button</span>
+              </div>
+              <input type="checkbox" class="ios-switch" data-bar-toggle="listen" aria-label="Listen Button" data-i18n-aria-label="barItemListen" />
+            </div>
+            <div class="settings-toggle-row bar-item-row">
+              <div class="settings-toggle-text">
+                <span class="ref-cat-title" data-i18n="barItemHizb">Hizb</span>
+                <p class="settings-hint settings-hint-inline" data-i18n="barItemHizbHint">Shown only on pages where a new hizb or quarter begins.</p>
+              </div>
+              <input type="checkbox" class="ios-switch" data-bar-toggle="hizb" aria-label="Hizb" data-i18n-aria-label="barItemHizb" />
+            </div>
+          </section>
+
+          <div class="settings-reset-row">
+            <button type="button" id="btn-reset-bar" class="secondary-btn settings-tour-btn" data-i18n="btnResetBar">Reset to Default</button>
           </div>
         </div>
 

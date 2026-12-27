@@ -112,15 +112,12 @@ export class OnboardingController {
           <button type="button" class="ob-lang-card${lang === 'en' ? ' active' : ''}" data-ob-lang="en">
             <span class="ob-lang-glyph" lang="en">Aa</span>
             <span class="ob-lang-name" lang="en">English</span>
-            <span class="ob-lang-sub" lang="en">${escapeHtml(t('obLangEnSub'))}</span>
           </button>
           <button type="button" class="ob-lang-card${lang === 'ar' ? ' active' : ''}" data-ob-lang="ar">
             <span class="ob-lang-glyph ob-lang-ar-glyph" lang="ar">ع</span>
             <span class="ob-lang-name" lang="ar">العربية</span>
-            <span class="ob-lang-sub" lang="ar">${escapeHtml(t('obLangArSub'))}</span>
           </button>
         </div>
-        <div class="ob-note">${escapeHtml(lang === 'ar' ? t('obLangNoteAr') : t('obLangNoteEn'))}</div>
       `;
     }
 

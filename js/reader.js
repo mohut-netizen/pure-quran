@@ -945,9 +945,11 @@ export class QuranReader {
         this.startJump({ page, verse: verseRef, smooth });
         if (verseRef && highlight) this.flashVerse(verseRef.surah, verseRef.ayah);
         this.currentPage = page;
-        if (verseRef) {
-          this.currentSurah = verseRef.surah;
-          this.currentAyah = verseRef.ayah;
+        const verseEl = verseRef ? existingEl : existingEl.querySelector('.ayah-span');
+        if (verseEl) {
+          this.currentSurah = Number(verseEl.dataset.surah);
+          this.currentAyah = Number(verseEl.dataset.ayah);
+          this.currentJuz = Number(verseEl.dataset.juz) || this.currentJuz;
         }
         setLastPosition({ surah: this.currentSurah, ayah: this.currentAyah, page: this.currentPage });
         this.emitHud();

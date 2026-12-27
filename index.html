@@ -541,6 +541,15 @@
                 </button>
               </div>
             </div>
+            <div class="saved-transfer">
+              <span class="ref-cat-title" data-i18n="savedTransfer">Saved Verses &amp; Notes</span>
+              <p class="settings-hint" data-i18n="savedTransferHint">Keep a copy as a file, or add verses from one. Importing never removes anything.</p>
+              <div class="saved-transfer-actions">
+                <button type="button" id="btn-export-saved" class="secondary-btn settings-tour-btn" data-i18n="btnExport">Export</button>
+                <button type="button" id="btn-import-saved" class="secondary-btn settings-tour-btn" data-i18n="btnImport">Import</button>
+                <input type="file" id="import-saved-file" class="hidden" accept=".json,application/json" />
+              </div>
+            </div>
             <p class="settings-hint" data-i18n="resetAppHint">Clears everything saved on this device and starts the app like new.</p>
             <button type="button" id="btn-reset-app" class="secondary-btn settings-tour-btn danger-text" data-i18n="btnResetApp">Reset App</button>
           </section>
@@ -819,6 +828,7 @@
       </div>
       <div class="modal-body">
         <p id="reset-app-warning" class="reset-app-warning" data-i18n="resetAppWarning">This erases your bookmark, your saved verses and notes, your last place, all your settings, and pages saved for offline reading. It can't be undone. You'll start again from the welcome screens.</p>
+        <button type="button" id="btn-reset-app-export" class="secondary-btn settings-tour-btn reset-app-export" data-i18n="btnExportSaved">Export Saved Verses &amp; Notes</button>
         <div class="reset-app-actions">
           <button type="button" id="btn-reset-app-cancel" class="secondary-btn settings-tour-btn" data-close-modal="reset-app-modal" data-i18n="cancel">Cancel</button>
           <button type="button" id="btn-reset-app-confirm" class="primary-btn danger-btn" data-i18n="btnResetAppConfirm">Erase and Reset</button>

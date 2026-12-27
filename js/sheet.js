@@ -33,9 +33,10 @@ import { formatSurahName, formatTab, isRtl, t } from './i18n.js';
 import { attachHorizontalDragReorder } from './drag.js';
 
 export class VerseSheet {
-  constructor({ onClose, onBookmarkChange, onEditNote, onConfirmUnsave, onEditTabs, onOpenShare, onPlayFrom, onPlaySingle, onPlayWord, onOpenAudioSettings, onToast }) {
+  constructor({ onClose, onBookmarkChange, onSavedChange, onEditNote, onConfirmUnsave, onEditTabs, onOpenShare, onPlayFrom, onPlaySingle, onPlayWord, onOpenAudioSettings, onToast }) {
     this.onClose = onClose;
     this.onBookmarkChange = onBookmarkChange;
+    this.onSavedChange = onSavedChange;
     this.onEditNote = onEditNote;
     this.onConfirmUnsave = onConfirmUnsave;
     this.onEditTabs = onEditTabs;
@@ -617,6 +618,7 @@ export class VerseSheet {
       const text = getCachedVerse(surah, ayah)?.text || '';
       const stored = saveVerse({ surah, ayah, text: stripLeadingBismillah(text, surah, ayah) });
       this.onToast(t(stored ? 'toastVerseSaved' : 'toastSaveFailed'));
+      this.onSavedChange();
     } else if (saved.note) {
       this.onConfirmUnsave({ surah, ayah });
     } else {
@@ -628,6 +630,7 @@ export class VerseSheet {
   removeSaved({ surah, ayah }) {
     this.onToast(t(unsaveVerse(surah, ayah) ? 'toastVerseUnsaved' : 'toastSaveFailed'));
     this.syncSavedVerse();
+    this.onSavedChange();
   }
 
   /** The heart button, and the verse's note (or a way to add one) while it is saved. */

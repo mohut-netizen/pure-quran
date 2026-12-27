@@ -262,6 +262,15 @@ export const STRINGS = {
 
     // Onboarding & App Tour
     settingsAdvanced: 'Advanced',
+    savedTransfer: 'Saved Verses & Notes',
+    savedTransferHint: 'Keep a copy as a file, or add verses from one. Importing never removes anything.',
+    btnExport: 'Export',
+    btnImport: 'Import',
+    btnExportSaved: 'Export Saved Verses & Notes',
+    toastExported: 'Saved verses and notes exported',
+    toastExportFailed: "Couldn't export. Please try again.",
+    toastImported: 'Import complete. New verses: {count}',
+    toastImportInvalid: "This file isn't a Pure Quran export.",
     customizeUi: 'Customize UI',
     customizeUiHint: 'Choose what the top and bottom bars show',
     barTop: 'Top Bar',
@@ -721,6 +730,15 @@ export const STRINGS = {
 
     // Onboarding & App Tour
     settingsAdvanced: 'خيارات متقدمة',
+    savedTransfer: 'الآيات المحفوظة والملاحظات',
+    savedTransferHint: 'احتفظ بنسخة في ملف، أو أضف آيات من ملف. الاستيراد لا يحذف شيئًا.',
+    btnExport: 'تصدير',
+    btnImport: 'استيراد',
+    btnExportSaved: 'تصدير الآيات المحفوظة والملاحظات',
+    toastExported: 'تم تصدير الآيات المحفوظة والملاحظات',
+    toastExportFailed: 'تعذّر التصدير. حاول مرة أخرى.',
+    toastImported: 'اكتمل الاستيراد. آيات جديدة: {count}',
+    toastImportInvalid: 'هذا الملف ليس ملف تصدير من Pure Quran.',
     customizeUi: 'تخصيص الواجهة',
     customizeUiHint: 'اختر ما يظهر في الشريط السفلي',
     barTop: 'الشريط العلوي',

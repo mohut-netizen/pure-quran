@@ -178,6 +178,7 @@ async function boot() {
       updateBookmarkPill();
       reader.refreshBookmarkHighlights();
     },
+    onSavedChange: () => reader.refreshSavedHighlights(),
     onEditNote: (verse) => modals.openNote(verse),
     onConfirmUnsave: (verse) => modals.openUnsaveConfirm(verse),
     onEditTabs: () => {
@@ -222,7 +223,10 @@ async function boot() {
   });
 
   modals = new ModalsController({
-    onNoteChange: () => sheet.syncSavedVerse(),
+    onSavedChange: () => {
+      sheet.syncSavedVerse();
+      reader.refreshSavedHighlights();
+    },
     onUnsaveConfirmed: (verse) => sheet.removeSaved(verse),
     onNavigate: ({ page, surah, ayah }) => {
       reader.jumpTo({ page, surah, ayah, highlight: Boolean(surah && ayah) });

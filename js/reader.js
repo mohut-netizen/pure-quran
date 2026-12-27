@@ -56,6 +56,10 @@ const SURAH_HEADER_SVG = `<svg viewBox="0 0 640 62" preserveAspectRatio="none" c
   <g transform="translate(640, 0) scale(-1, 1)">${SURAH_HEADER_END_ORNAMENT}</g>
 </svg>`;
 
+function savedVerseKeys() {
+  return new Set(getState().savedVerses.map((v) => `${v.surah}:${v.ayah}`));
+}
+
 export class QuranReader {
   constructor({ onOpenVerse, onToast, onHudUpdate }) {
     this.onOpenVerse = onOpenVerse;
@@ -467,6 +471,7 @@ export class QuranReader {
     }
 
     const bm = getState().bookmark;
+    const saved = savedVerseKeys();
     let cursor = 0;
     const rowsHtml = [];
     // Pages 1 and 2 are set inside a round frame in print, so none of their lines are stretched
@@ -485,6 +490,7 @@ export class QuranReader {
           const isSel = this.selectedVerseKey === `${w.surah}:${w.ayah}`;
           const cls = ['ayah-span', 'mushaf-word'];
           if (isBm) cls.push('is-bookmarked');
+          if (saved.has(`${w.surah}:${w.ayah}`)) cls.push('is-saved');
           if (isSel) cls.push('is-selected');
           if (this.playingVerseKey === `${w.surah}:${w.ayah}`) cls.push('is-playing');
           if (idx > 0 && lineWords[idx - 1].isEnd) cls.push('is-verse-start');
@@ -512,6 +518,7 @@ export class QuranReader {
 
   buildPageInnerHtml(ayahs, pageNum, { isPageMode = false, tajweedMap = null } = {}) {
     const bm = getState().bookmark;
+    const saved = savedVerseKeys();
     const useTajweed = getState().tajweedEnabled;
     let html = '';
 
@@ -545,6 +552,7 @@ export class QuranReader {
       const isPlay = this.playingVerseKey === `${s.number}:${a.numberInSurah}`;
       const classes = ['ayah-span'];
       if (isBm) classes.push('is-bookmarked');
+      if (saved.has(`${s.number}:${a.numberInSurah}`)) classes.push('is-saved');
       if (isSel) classes.push('is-selected');
       if (isPlay) classes.push('is-playing');
 
@@ -1040,6 +1048,13 @@ export class QuranReader {
         target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
+  }
+
+  refreshSavedHighlights() {
+    const saved = savedVerseKeys();
+    document.querySelectorAll('.ayah-span').forEach((el) => {
+      el.classList.toggle('is-saved', saved.has(`${el.dataset.surah}:${el.dataset.ayah}`));
+    });
   }
 
   refreshBookmarkHighlights() {

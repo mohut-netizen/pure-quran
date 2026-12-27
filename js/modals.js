@@ -1,13 +1,15 @@
 import { JUZ_LIST, RECITERS, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta, hizbQuarterOnPage, pageOfVerse } from './meta.js';
 import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchVerse, formatVersesForCopy, normalizeForKfgqpc, stripLeadingBismillah } from './api.js';
-import { buildAudioFile, canShareAudioFiles, canShareText, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
+import { buildAudioFile, canShareAudioFiles, canShareText, downloadFile, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
   eraseSavedData,
+  exportSavedVerses,
   adaptToLanguageSwitch,
   getHiddenTabs,
   getSavedVerse,
   getState,
   getVisibleTabs,
+  importSavedVerses,
   resetBottomBar,
   resetTabsToDefault,
   setBottomBarItem,
@@ -96,7 +98,7 @@ function getPageSummary(pageNum) {
 }
 
 export class ModalsController {
-  constructor({ onNavigate, onModeChange, onSettingsChange, onAudioMode, onAudioReciter, onAudioSpeed, onAudioPlayRange, onNoteChange, onUnsaveConfirmed, onToast }) {
+  constructor({ onNavigate, onModeChange, onSettingsChange, onAudioMode, onAudioReciter, onAudioSpeed, onAudioPlayRange, onSavedChange, onUnsaveConfirmed, onToast }) {
     this.onNavigate = onNavigate;
     this.onModeChange = onModeChange;
     this.onSettingsChange = onSettingsChange;
@@ -104,7 +106,7 @@ export class ModalsController {
     this.onAudioReciter = onAudioReciter;
     this.onAudioSpeed = onAudioSpeed;
     this.onAudioPlayRange = onAudioPlayRange;
-    this.onNoteChange = onNoteChange;
+    this.onSavedChange = onSavedChange;
     this.onUnsaveConfirmed = onUnsaveConfirmed;
     this.onToast = onToast;
 
@@ -198,7 +200,7 @@ export class ModalsController {
       }
       this.noteInput.blur();
       this.closeOverlay(this.noteModal);
-      this.onNoteChange();
+      this.onSavedChange();
     });
     document.getElementById('btn-unsave-confirm').addEventListener('click', () => {
       this.closeOverlay(this.unsaveModal);
@@ -588,6 +590,25 @@ export class ModalsController {
       });
     });
 
+    // Advanced: saved verses and notes as a file
+    document.getElementById('btn-export-saved').addEventListener('click', () => this.exportSaved());
+    document.getElementById('btn-reset-app-export').addEventListener('click', () => this.exportSaved());
+    const importInput = document.getElementById('import-saved-file');
+    document.getElementById('btn-import-saved').addEventListener('click', () => importInput.click());
+    importInput.addEventListener('change', async () => {
+      const file = importInput.files[0];
+      if (!file) return;
+      const result = importSavedVerses(await file.text().catch(() => ''));
+      importInput.value = ''; // so the same file can be chosen again
+      if (result.error) {
+        this.onToast(t(result.error === 'full' ? 'toastSaveFailed' : 'toastImportInvalid'));
+        return;
+      }
+      this.syncSavedTransfer();
+      this.onSavedChange();
+      this.onToast(t('toastImported', { count: result.added }));
+    });
+
     // Advanced: erase everything after a warning
     document.getElementById('btn-reset-app').addEventListener('click', () => {
       this.openOverlay(this.resetAppModal);
@@ -728,8 +749,34 @@ export class ModalsController {
     });
   }
 
+  /** On iPhone the file goes to the share menu; elsewhere it downloads. */
+  async exportSaved() {
+    const now = new Date();
+    const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+    const file = new File([exportSavedVerses()], `pure-quran-notes-${date}.json`, { type: 'application/json' });
+    if (!isIosDevice()) {
+      downloadFile(file);
+    } else {
+      const result = await shareAudioFileOrDownload({ file, allowDownloadFallback: false });
+      if (result === 'cancelled') return;
+      if (result === 'needs-tap') {
+        this.onToast(t('toastExportFailed'));
+        return;
+      }
+    }
+    this.onToast(t('toastExported'));
+  }
+
+  /** Nothing to export until a verse is saved. */
+  syncSavedTransfer() {
+    const isEmpty = !getState().savedVerses.length;
+    document.getElementById('btn-export-saved').disabled = isEmpty;
+    document.getElementById('btn-reset-app-export').classList.toggle('hidden', isEmpty);
+  }
+
   syncSettingsUI() {
     const state = getState();
+    this.syncSavedTransfer();
     document.querySelectorAll('[data-lang-choice]').forEach((b) => {
       b.classList.toggle('active', b.dataset.langChoice === state.language);
     });

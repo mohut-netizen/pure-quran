@@ -344,6 +344,41 @@ export function updateSavedVerse(surah, ayah, changes) {
   );
 }
 
+const SAVED_FILE_KIND = 'pure-quran-saved-verses';
+
+export function exportSavedVerses() {
+  return JSON.stringify({ kind: SAVED_FILE_KIND, savedVerses: state.savedVerses }, null, 2);
+}
+
+/** Keeps every paragraph of both notes, without repeating the ones they share. */
+function combineNotes(current, imported) {
+  const split = (note) => note.replace(/\r\n?/g, '\n').split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
+  const known = new Set(split(current));
+  return [current, ...split(imported).filter((part) => !known.has(part))].filter(Boolean).join('\n\n');
+}
+
+/**
+ * Adds an exported file's verses to the saved ones; nothing already saved is removed.
+ * Returns how many verses are new, or an error: 'invalid' file or 'full' storage.
+ */
+export function importSavedVerses(fileText) {
+  let imported;
+  try {
+    const data = JSON.parse(fileText);
+    if (data?.kind !== SAVED_FILE_KIND || !Array.isArray(data.savedVerses)) return { error: 'invalid' };
+    imported = mergeSavedVerses(data.savedVerses);
+  } catch {
+    return { error: 'invalid' };
+  }
+  const byRef = new Map(imported.map((v) => [`${v.surah}:${v.ayah}`, v]));
+  const current = state.savedVerses.map((v) => {
+    const match = byRef.get(`${v.surah}:${v.ayah}`);
+    return match ? { ...v, text: v.text || match.text, note: combineNotes(v.note, match.note) } : v;
+  });
+  const added = imported.filter((v) => !getSavedVerse(v.surah, v.ayah));
+  return storeSavedVerses([...current, ...added]) ? { added: added.length } : { error: 'full' };
+}
+
 /**
  * Show or hide a Verse Study tab. Always keeps at least 1 tab visible.
  * Returns true if updated, false if blocked (last visible tab).

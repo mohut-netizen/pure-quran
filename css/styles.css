@@ -62,6 +62,7 @@
   --accent-soft: rgba(31, 94, 75, 0.11);
   --gold: #B38A3E;
   --saved: #C0394B;
+  --saved-soft: rgba(192, 57, 75, 0.16);
   --gold-soft: rgba(179, 138, 62, 0.14);
   --gold-border: rgba(179, 138, 62, 0.40);
   --border: #E5DDCC;
@@ -87,6 +88,7 @@
   --accent-soft: rgba(49, 89, 68, 0.13);
   --gold: #9E742B;
   --saved: #B03A48;
+  --saved-soft: rgba(176, 58, 72, 0.18);
   --gold-soft: rgba(158, 116, 43, 0.18);
   --gold-border: rgba(158, 116, 43, 0.42);
   --border: #D9C9A9;
@@ -112,6 +114,7 @@
   --accent-soft: rgba(82, 176, 144, 0.16);
   --gold: #D2AF64;
   --saved: #F0808C;
+  --saved-soft: rgba(240, 128, 140, 0.22);
   --gold-soft: rgba(210, 175, 100, 0.15);
   --gold-border: rgba(210, 175, 100, 0.36);
   --border: #36393E;
@@ -729,6 +732,15 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
   /* Clean Golden Quran look: highlight ONLY the ayah orb, no ribbon or box around text */
   background: transparent;
   box-shadow: none;
+}
+
+/* Saved verses: the number's circle takes the heart button's color */
+.ayah-span.is-saved .ayah-orb {
+  color: var(--saved);
+}
+
+.ayah-span.is-saved .ayah-orb .orb-fill {
+  fill: var(--saved-soft);
 }
 
 .ayah-span.is-bookmarked .ayah-orb .orb-fill {
@@ -3644,6 +3656,29 @@ html[lang="ar"] .study-prose[lang="en"] {
   padding: 11px 16px;
   border-radius: 12px;
   font-size: 13.5px;
+}
+
+.settings-tour-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.saved-transfer {
+  margin: 2px 0 20px;
+}
+
+.saved-transfer .settings-hint {
+  margin: 3px 0 10px;
+}
+
+.saved-transfer-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.reset-app-export {
+  margin-bottom: 10px;
 }
 
 .danger-text {

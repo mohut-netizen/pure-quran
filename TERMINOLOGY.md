@@ -22,7 +22,8 @@ Shared terms for referring to the app's screens, bars, and controls.
 | **Grab Bar** | Top handle + verse ref/title + action icons (`Play`, `Bookmark` for the one reading place, `Save` heart for a **Saved Verse**, `Share`, `⋯` More, `Close`); `⋯` holds **Copy Arabic Verse**, **Full Screen**, **Play This Verse Only**, **Audio Settings** and **Customize study tabs** |
 | **Share Modal** | Unified share sheet for **This Verse**, **Range (A–B)**, or **Full Page** with **Share Text**, **Copy Text**, and **Share Audio (MP3)** |
 | **Verse Panel** | Scrollable 2-line Arabic ayah strip right below the Grab Bar |
-| **Saved Verse** | A verse kept with the heart button, with an optional **Note**; saved verses are listed under `Saved` in the **Navigate Modal** |
+| **Saved Verse** | A verse kept with the heart button, with an optional **Note**; saved verses are listed under `Saved` in the **Navigate Modal**, and their number circle is tinted in the heart's color in the reader |
+| **Saved Verses & Notes** | Export and Import buttons in Settings → General → Advanced; the file holds only **Saved Verses** and their notes, and importing adds to them. The Reset App warning also offers the export |
 | **Note Strip** | **Add Note**, or the note itself, under the **Verse Panel** while the verse is saved; tap to write or edit |
 | **Study Stack** | Row of all enabled **Study Tabs** inside the **Study Page** |
 | **Study Tab** | One section in the **Study Stack** (`Tafsir`, `Word-by-Word`, `Arabic Dictionary`, `Cause of Revelation`, `Translation`) |

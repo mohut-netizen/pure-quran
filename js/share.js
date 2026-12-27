@@ -375,6 +375,11 @@ export async function shareAudioFileOrDownload({
     }
   }
 
+  downloadFile(file);
+  return 'downloaded';
+}
+
+export function downloadFile(file) {
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;
@@ -383,5 +388,4 @@ export async function shareAudioFileOrDownload({
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  return 'downloaded';
 }

@@ -17,7 +17,7 @@ const surahCache = new Map();      // surahNum -> ayahs[]
 const surahInflight = new Map();   // surahNum -> Promise<ayahs[]>
 const verseCache = new Map();      // "s:a" -> ayah obj
 const transEntryCache = new Map(); // "s:a:editionId" -> TranslationItem
-const WORD_AUDIO_BASE = 'https://audio.qurancdn.com';
+const WORD_AUDIO_BASE = 'https://audio.qurancdn.com/wbw';
 const wbwCache = new Map();        // "s:a" -> WordItem[]
 const arDictSurahCache = new Map(); // surah -> Map<ayahNum, Array<{word, meaning}>>
 const arDictInflight = new Map();   // surah -> Promise<Map>
@@ -544,13 +544,22 @@ export async function fetchTranslations(surah, ayah, editionIds = ['en.sahih']) 
 }
 
 /**
+ * Recordings are numbered by word position. The API's own audio_url also counts
+ * pause marks, so after one it points to the wrong word (e.g. 60:1, word 21).
+ */
+function buildWordAudioUrl(surah, ayah, position) {
+  const name = [surah, ayah, position].map((n) => String(n).padStart(3, '0')).join('_');
+  return `${WORD_AUDIO_BASE}/${name}.mp3`;
+}
+
+/**
  * Fetches Word-by-Word Arabic dictionary (text + English meaning + pronunciation audio) from Quran.com v4
  */
 export async function fetchWordByWord(surah, ayah) {
   const key = `${surah}:${ayah}`;
   if (wbwCache.has(key)) return wbwCache.get(key);
 
-  const url = `${QURAN_COM_BASE}/verses/by_key/${surah}:${ayah}?words=true&word_fields=text_uthmani,translation,audio_url`;
+  const url = `${QURAN_COM_BASE}/verses/by_key/${surah}:${ayah}?words=true&word_fields=text_uthmani,translation`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Word-by-word fetch failed (${res.status})`);
   const json = await res.json();
@@ -560,7 +569,7 @@ export async function fetchWordByWord(surah, ayah) {
     .map((w) => ({
       position: w.position,
       arabic: w.text_uthmani || w.text || '',
-      audioUrl: w.audio_url ? `${WORD_AUDIO_BASE}/${w.audio_url}` : '',
+      audioUrl: buildWordAudioUrl(surah, ayah, w.position),
       translation: w.translation?.text || '',
     }));
   wbwCache.set(key, words);

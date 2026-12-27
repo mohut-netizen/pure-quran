@@ -160,11 +160,7 @@ async function boot() {
     onSettingsSync: () => {
       modals.syncSettingsUI();
     },
-    onComplete: ({ isReplay }) => {
-      if (!isReplay) {
-        scheduleGestureHint();
-      }
-    },
+    onComplete: () => scheduleGestureHint(),
   });
 
   sheet = new VerseSheet({
@@ -256,9 +252,6 @@ async function boot() {
         }
       }
     },
-    onReplayOnboarding: () => {
-      onboarding.open({ replay: true });
-    },
     onAudioMode: (mode) => audio.setMode(mode),
     onAudioReciter: (id) => audio.setReciter(id),
     onAudioSpeed: (speed) => audio.setSpeed(speed),
@@ -329,8 +322,7 @@ async function boot() {
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input, textarea')) return;
     if (onboarding.isOpen) {
-      if (e.key === 'Escape' && onboarding.isReplay) onboarding.finish();
-      else if (e.key === 'ArrowRight') onboarding.goToStep(onboarding.step + (isRtl() ? -1 : 1));
+      if (e.key === 'ArrowRight') onboarding.goToStep(onboarding.step + (isRtl() ? -1 : 1));
       else if (e.key === 'ArrowLeft') onboarding.goToStep(onboarding.step + (isRtl() ? 1 : -1));
       return;
     }
@@ -373,7 +365,7 @@ async function boot() {
   await reader.init();
 
   if (onboarding.shouldShow()) {
-    onboarding.open({ replay: false });
+    onboarding.open();
   }
 
   // Prevent accidental pinch-zoom (including iOS Safari gesture events)

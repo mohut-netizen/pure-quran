@@ -1,11 +1,9 @@
 import { escapeHtml } from './api.js';
 import {
-  applyDefaultTafsirForLanguage,
+  applyFirstRunDefaults,
   getState,
-  moveTranslationLastForArabic,
   setLanguage,
   setOnboardingCompleted,
-  setTabOrder,
   setTypography,
   updateThemePrefs,
 } from './store.js';
@@ -30,9 +28,7 @@ export class OnboardingController {
     this.btnNext = document.getElementById('btn-ob-next');
 
     this.isOpen = false;
-    this.isReplay = false;
     this.step = 0;
-    this.initialTabOrder = null;
 
     this.bindEvents();
   }
@@ -62,11 +58,9 @@ export class OnboardingController {
     });
   }
 
-  open({ replay = false } = {}) {
-    this.isReplay = replay;
+  open() {
     this.isOpen = true;
     this.step = 0;
-    this.initialTabOrder = getState().tabOrder.slice();
     this.overlay.classList.remove('hidden');
     requestAnimationFrame(() => {
       this.overlay.classList.add('open');
@@ -85,7 +79,7 @@ export class OnboardingController {
       }
     }, 260);
     if (this.onSettingsSync) this.onSettingsSync();
-    if (this.onComplete) this.onComplete({ isReplay: this.isReplay });
+    if (this.onComplete) this.onComplete();
   }
 
   goToStep(idx) {
@@ -95,22 +89,8 @@ export class OnboardingController {
 
   selectLanguage(lang) {
     const next = lang === 'ar' ? 'ar' : 'en';
-    const prev = getState().language;
     setLanguage(next);
-    applyDefaultTafsirForLanguage(next);
-
-    if (next === 'ar') {
-      moveTranslationLastForArabic();
-    } else if (prev === 'ar' && this.initialTabOrder) {
-      const hasTransFirst = this.initialTabOrder[0] === 'translation';
-      if (hasTransFirst) {
-        setTabOrder(this.initialTabOrder);
-      } else {
-        const rest = getState().tabOrder.filter((id) => id !== 'translation');
-        setTabOrder(['translation', ...rest]);
-      }
-    }
-
+    applyFirstRunDefaults(next);
     applyLanguageToDocument();
     applyTheme();
     if (this.onLanguageChange) this.onLanguageChange(next);

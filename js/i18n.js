@@ -248,8 +248,6 @@ export const STRINGS = {
     tab_asbab_desc: 'Al-Wahidi\'s Asbab al-Nuzul historical context',
 
     // Onboarding & App Tour
-    toastArabicTafsirFirst: 'Tafsir moved first (Translations moved last)',
-    btnReplayOnboarding: 'App Tour & Welcome Guide',
     settingsAdvanced: 'Advanced',
     resetAppHint: 'Clears everything saved on this device and starts the app like new.',
     btnResetApp: 'Reset App',
@@ -288,7 +286,6 @@ export const STRINGS = {
     obNavTip2: 'Tap the gold pill to resume anytime',
     obCustomTitle: 'Tailored to Your Reading',
     obCustomDesc: 'Switch between Light, Sepia, Dark, System, or automatic sunrise/sunset themes. Adjust font sizes and reorder your tabs and Tafsir books.',
-    obCustomTip1: 'Change language or replay this tour in Settings',
     obCustomTip2: 'Pages & Tafsirs cache offline automatically',
     ariaOnboarding: 'Welcome and app overview',
 
@@ -422,8 +419,6 @@ export const STRINGS = {
     feedbackErrorNetwork: 'Could not send feedback right now. Please try again later.',
     feedbackNotConfigured: 'Feedback form is not connected yet. Add your Google Form URL and entry IDs in js/feedback.js.',
     feedbackOpenBrowser: 'Open form in browser',
-    aboutGuideHeading: 'Welcome Guide',
-    aboutGuideHint: 'Replay the quick walkthrough of reading modes, study gestures, and navigation.',
     creditsHeading: 'Sources & Credits',
     creditsText: 'Quran text, words and translations',
     creditsLayout: 'Page layout',
@@ -689,8 +684,6 @@ export const STRINGS = {
     tab_asbab_desc: 'أسباب النزول للواحدي والسياق التاريخي',
 
     // Onboarding & App Tour
-    toastArabicTafsirFirst: 'تم تقديم التفسير أولاً ونقل الترجمة للأخير',
-    btnReplayOnboarding: 'عرض الجولة التعريفية',
     settingsAdvanced: 'خيارات متقدمة',
     resetAppHint: 'يمسح كل ما حُفظ على هذا الجهاز ويبدأ التطبيق من جديد.',
     btnResetApp: 'إعادة ضبط التطبيق',
@@ -729,7 +722,6 @@ export const STRINGS = {
     obNavTip2: 'انقر على الشارة الذهبية للمتابعة فوراً',
     obCustomTitle: 'مخصّص لراحتك في القراءة',
     obCustomDesc: 'اختر بين المظهر الفاتح، أو الورقي، أو الداكن، أو النظام، أو التبديل التلقائي حسب الشروق والغروب، وعدّل حجم الخط وترتيب التبويبات والتفاسير.',
-    obCustomTip1: 'يمكنك تغيير اللغة أو إعادة هذه الجولة من الإعدادات',
     obCustomTip2: 'تُحفظ الصفحات والتفاسير تلقائياً للقراءة دون اتصال',
     ariaOnboarding: 'الترحيب والجولة التعريفية بالتطبيق',
 
@@ -863,8 +855,6 @@ export const STRINGS = {
     feedbackErrorNetwork: 'تعذر إرسال الملاحظة حالياً. يرجى المحاولة لاحقاً.',
     feedbackNotConfigured: 'نموذج الملاحظات غير مرتبط بعد. أضف رابط نموذج Google ومعرّفات الحقول في js/feedback.js.',
     feedbackOpenBrowser: 'فتح النموذج في المتصفح',
-    aboutGuideHeading: 'الدليل الترحيبي',
-    aboutGuideHint: 'أعد مشاهدة الجولة السريعة لأوضاع القراءة وإيماءات الدراسة والتنقل.',
     creditsHeading: 'المصادر والشكر',
     creditsText: 'نص القرآن والكلمات والترجمات',
     creditsLayout: 'تخطيط الصفحات',

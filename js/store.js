@@ -270,11 +270,6 @@ export function setBookmark({ surah, ayah, page }) {
   emit('bookmark');
 }
 
-export function setTabOrder(order) {
-  state.tabOrder = [...order];
-  emit('tabOrder');
-}
-
 /**
  * Show or hide a Verse Study tab. Always keeps at least 1 tab visible.
  * Returns true if updated, false if blocked (last visible tab).
@@ -335,25 +330,34 @@ export function resetTabsToDefault() {
   emit('tabOrder');
 }
 
-/**
- * When Arabic is selected as the main language, move Translations to the last
- * tab and make Tafsir first in the Verse Sheet ordering while keeping hidden
- * tabs hidden.
- */
-export function moveTranslationLastForArabic() {
-  const rest = state.tabOrder.filter((id) => id !== 'tafsir' && id !== 'translation');
-  state.tabOrder = ['tafsir', ...rest, 'translation'];
-  emit('tabOrder');
+/** Study tab defaults for the language chosen on a first start. Arabic starts without translations. */
+export function applyFirstRunDefaults(lang) {
+  const isArabic = lang === 'ar';
+  state.translationOrder = TRANSLATION_CATALOG.map((b) => ({ id: b.id, enabled: !isArabic && b.defaultEnabled }));
+  state.tafsirOrder = buildDefaultTafsirOrder(lang);
+  emit('translationOrder');
+  emit('tafsirOrder');
+  resetTabsToDefault();
 }
 
-export function applyDefaultTafsirForLanguage(lang) {
-  const prevHidden = state.hiddenTabs.includes('tafsir');
-  state.tafsirOrder = buildDefaultTafsirOrder(lang);
-  if (prevHidden) {
-    state.hiddenTabs = state.hiddenTabs.filter((id) => id !== 'tafsir');
+/**
+ * Switching language later keeps the reader's own setup. Tafsir books follow the
+ * language only while they are an untouched default set, and English turns on
+ * its default translation when none is enabled.
+ */
+export function adaptToLanguageSwitch(lang) {
+  const enabledBooks = state.tafsirOrder.filter((b) => b.enabled).map((b) => b.id).join();
+  if (Object.values(DEFAULT_TAFSIR_BY_LANG).some((ids) => ids.join() === enabledBooks)) {
+    state.tafsirOrder = buildDefaultTafsirOrder(lang);
+    emit('tafsirOrder');
   }
-  emit('tafsirOrder');
-  if (prevHidden) emit('tabOrder');
+  if (lang !== 'ar' && getEnabledTranslations().length === 0) {
+    state.translationOrder = TRANSLATION_CATALOG.map((b) => ({ id: b.id, enabled: b.defaultEnabled }));
+    state.tabOrder = ['translation', ...state.tabOrder.filter((id) => id !== 'translation')];
+    state.hiddenTabs = state.hiddenTabs.filter((id) => id !== 'translation');
+    emit('translationOrder');
+    emit('tabOrder');
+  }
 }
 
 export function setOnboardingCompleted(done = true) {

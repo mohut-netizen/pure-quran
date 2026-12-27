@@ -3,11 +3,10 @@ import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchVerse, for
 import { buildAudioFile, canShareAudioFiles, canShareText, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
   eraseSavedData,
-  applyDefaultTafsirForLanguage,
+  adaptToLanguageSwitch,
   getHiddenTabs,
   getState,
   getVisibleTabs,
-  moveTranslationLastForArabic,
   resetTabsToDefault,
   setLanguage,
   setTafsirOrder,
@@ -88,11 +87,10 @@ function getPageSummary(pageNum) {
 }
 
 export class ModalsController {
-  constructor({ onNavigate, onModeChange, onSettingsChange, onReplayOnboarding, onAudioMode, onAudioReciter, onAudioSpeed, onAudioPlayRange, onToast }) {
+  constructor({ onNavigate, onModeChange, onSettingsChange, onAudioMode, onAudioReciter, onAudioSpeed, onAudioPlayRange, onToast }) {
     this.onNavigate = onNavigate;
     this.onModeChange = onModeChange;
     this.onSettingsChange = onSettingsChange;
-    this.onReplayOnboarding = onReplayOnboarding;
     this.onAudioMode = onAudioMode;
     this.onAudioReciter = onAudioReciter;
     this.onAudioSpeed = onAudioSpeed;
@@ -447,12 +445,7 @@ export class ModalsController {
         const nextLang = btn.dataset.langChoice;
         if (nextLang === getState().language) return;
         setLanguage(nextLang);
-        applyDefaultTafsirForLanguage(nextLang);
-        let tabOrderChanged = false;
-        if (nextLang === 'ar') {
-          moveTranslationLastForArabic();
-          tabOrderChanged = true;
-        }
+        adaptToLanguageSwitch(nextLang);
         applyLanguageToDocument();
         applyTheme();
         const fbStatus = document.getElementById('feedback-status');
@@ -469,22 +462,8 @@ export class ModalsController {
         this.pageJumpPreview.textContent = getPageSummary(Number(this.pageJumpInput.value) || 1);
         this.syncSettingsUI();
         this.onSettingsChange('language');
-        this.onSettingsChange('tafsirOrder');
-        if (tabOrderChanged) {
-          this.onSettingsChange('tabOrder');
-          this.onToast(t('toastArabicTafsirFirst'));
-        }
       });
     });
-
-    // Replay App Tour / Onboarding
-    const replayBtn = document.getElementById('btn-replay-onboarding');
-    if (replayBtn) {
-      replayBtn.addEventListener('click', () => {
-        this.closeOverlay(this.settingsModal);
-        if (this.onReplayOnboarding) this.onReplayOnboarding();
-      });
-    }
 
     // Advanced: erase everything after a warning
     document.getElementById('btn-reset-app').addEventListener('click', () => {

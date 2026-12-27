@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'noor-quran-shell-v103';
+const SHELL_CACHE = 'noor-quran-shell-v104';
 const DATA_CACHE = 'noor-quran-data-v2';
 
 const SHELL_ASSETS = [
@@ -101,9 +101,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin app shell: network-first so updates apply immediately, falling back to cache offline
+  // Same-origin app shell: network-first so updates apply immediately, falling back to cache offline.
+  // 'no-cache' checks every file with the server, so an update never runs mixed with older files
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.ok && url.origin === self.location.origin) {
           const copy = res.clone();

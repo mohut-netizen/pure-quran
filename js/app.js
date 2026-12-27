@@ -171,12 +171,7 @@ async function boot() {
     onClose: (lastStudied) => {
       reader.setSelectedVerse(null, null);
       if (lastStudied) {
-        reader.jumpTo({
-          page: lastStudied.page,
-          surah: lastStudied.surah,
-          ayah: lastStudied.ayah,
-          highlight: true,
-        });
+        reader.returnToVerse(lastStudied);
       }
     },
     onBookmarkChange: () => {
@@ -214,6 +209,7 @@ async function boot() {
   reader = new QuranReader({
     onOpenVerse: (ref) => {
       sheet.open(ref);
+      audio.pause();
       sheet.syncAudioState(audio.getSnapshot());
     },
     onToast: showToast,

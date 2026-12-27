@@ -187,6 +187,22 @@ export class VerseSheet {
     this.btnPrev.addEventListener('click', () => this.stepVerse(-1));
     this.btnNext.addEventListener('click', () => this.stepVerse(1));
 
+    // The reader stays still while the sheet is open, including under a finger that opened
+    // the sheet by holding a verse and then kept moving
+    const holdReaderStill = (e) => {
+      if (!this.isOpen || !e.cancelable) return;
+      const scroller = e.target.closest?.('.sheet-panel, .sheet-sticky-verse, .sheet-tabs');
+      if (
+        scroller &&
+        (scroller.scrollHeight > scroller.clientHeight + 1 || scroller.scrollWidth > scroller.clientWidth + 1)
+      ) {
+        return;
+      }
+      if (e.target.closest?.('#verse-sheet, #sheet-backdrop, #reader-root, .chrome')) e.preventDefault();
+    };
+    document.addEventListener('touchmove', holdReaderStill, { passive: false });
+    document.addEventListener('wheel', holdReaderStill, { passive: false });
+
     // Horizontal swipe between enabled reference modules
     this.swipeViewport.addEventListener('touchstart', (e) => this.handleSwipeStart(e), { passive: true });
     this.swipeViewport.addEventListener('touchmove', (e) => this.handleSwipeMove(e), { passive: true });
@@ -338,6 +354,7 @@ export class VerseSheet {
     this.ayah = Number(ayah);
     this.page = Number(page);
     this.isOpen = true;
+    document.body.classList.add('sheet-open');
     this.clearDragStyles();
     this.applyFullscreen(false);
     this.autoFullscreenPaused = false;
@@ -377,6 +394,7 @@ export class VerseSheet {
   close() {
     if (!this.isOpen) return;
     this.isOpen = false;
+    document.body.classList.remove('sheet-open');
     this.closeMoreMenu();
     this.clearDragStyles();
     const lastStudied = { surah: this.surah, ayah: this.ayah, page: this.page };

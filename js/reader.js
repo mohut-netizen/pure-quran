@@ -78,8 +78,11 @@ export class QuranReader {
     this.btnNextPage = document.getElementById('btn-next-page');
 
     this.loadedPages = []; // sorted ascending list of page numbers currently in continuous DOM
+    this.contRequest = 0; // changes with every jump, so late pages from an earlier one are dropped
     this.isPrepending = false;
     this.isAppending = false;
+    this.lastLoadFailure = 0;
+    this.jumpTarget = null; // where the last jump is headed, until the reader scrolls
     this.scrollTick = false;
 
     this.currentPage = getState().lastPosition.page || 1;
@@ -116,7 +119,27 @@ export class QuranReader {
     const mode = getState().readingMode;
     this.applyModeClasses(mode);
     const pos = getState().lastPosition;
-    await this.jumpTo({ page: pos.page, surah: pos.surah, ayah: pos.ayah, highlight: false });
+    await this.jumpTo({ page: pos.page, surah: pos.surah, ayah: pos.ayah, offset: pos.offset, highlight: false });
+    // Text set before its font arrives changes height
+    document.fonts?.ready.then(() => {
+      if (getState().readingMode === 'scroll' && this.hasJumpTarget()) this.scrollToJumpTarget();
+    });
+  }
+
+  /** Saves the exact scroll place, so the app reopens where the reader left off. */
+  savePlace() {
+    clearTimeout(this.savePlaceTimer);
+    if (getState().readingMode !== 'scroll' || this.hasJumpTarget()) return;
+    const rect = this.contPages
+      .querySelector(`.ayah-span[data-surah="${this.currentSurah}"][data-ayah="${this.currentAyah}"]`)
+      ?.getBoundingClientRect();
+    if (!rect?.height) return;
+    setLastPosition({
+      surah: this.currentSurah,
+      ayah: this.currentAyah,
+      page: this.currentPage,
+      offset: (this.readingTop() - rect.top) / rect.height,
+    });
   }
 
   applyModeClasses(mode) {
@@ -134,15 +157,7 @@ export class QuranReader {
   initObservers() {
     this.sentinelObserver = new IntersectionObserver(
       (entries) => {
-        if (getState().readingMode !== 'scroll') return;
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          if (entry.target === this.botSentinel) {
-            this.appendNextPage();
-          } else if (entry.target === this.topSentinel) {
-            this.prependPrevPage();
-          }
-        }
+        if (entries.some((entry) => entry.isIntersecting)) this.loadNearbyPages();
       },
       { rootMargin: '600px 0px 600px 0px' }
     );
@@ -152,15 +167,26 @@ export class QuranReader {
     window.addEventListener(
       'scroll',
       () => {
-        if (getState().readingMode !== 'scroll' || this.scrollTick) return;
+        if (getState().readingMode !== 'scroll') return;
+        clearTimeout(this.savePlaceTimer);
+        this.savePlaceTimer = setTimeout(() => this.savePlace(), 250);
+        if (this.scrollTick) return;
         this.scrollTick = true;
         requestAnimationFrame(() => {
           this.updateVisiblePositionFromScroll();
+          this.loadNearbyPages();
           this.scrollTick = false;
         });
       },
       { passive: true }
     );
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.savePlace();
+    });
+    window.addEventListener('pagehide', () => this.savePlace());
+    for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown']) {
+      window.addEventListener(type, () => { this.jumpTarget = null; }, { passive: true, capture: true });
+    }
   }
 
   bindEvents() {
@@ -535,8 +561,14 @@ export class QuranReader {
     return html;
   }
 
-  async renderContinuousFromPage(targetPage, { scrollToVerse = null, highlight = false } = {}) {
+  async renderContinuousFromPage(targetPage, { scrollToVerse = null, offset = 0, highlight = false } = {}) {
     const p = Math.max(1, Math.min(TOTAL_PAGES, Number(targetPage)));
+    const request = ++this.contRequest;
+    this.isPrepending = false;
+    this.isAppending = false;
+    this.lastLoadFailure = 0;
+    this.topLoader.classList.add('hidden');
+    this.botLoader.classList.add('hidden');
     this.contPages.innerHTML = '';
     this.loadedPages = [];
 
@@ -545,6 +577,7 @@ export class QuranReader {
         fetchPage(p),
         getState().tajweedEnabled ? fetchPageTajweed(p).catch(() => null) : Promise.resolve(null),
       ]);
+      if (request !== this.contRequest) return; // a newer jump has started since
       const block = this.createScrollBlock(p, ayahs, tajweedMap);
       this.contPages.appendChild(block);
       this.loadedPages.push(p);
@@ -557,26 +590,69 @@ export class QuranReader {
         this.currentSurah = targetAyah.surah.number;
         this.currentAyah = targetAyah.numberInSurah;
         this.currentJuz = targetAyah.juz;
+        setLastPosition({ surah: this.currentSurah, ayah: this.currentAyah, page: p, offset });
         this.emitHud();
       }
 
-      // Scroll cleanly to target verse or top of page block (keep Surah banner visible on ayah 1)
-      requestAnimationFrame(() => {
-        if (scrollToVerse && !(scrollToVerse.surah === 1 && scrollToVerse.ayah === 1)) {
-          this.scrollToVerseElement(scrollToVerse.surah, scrollToVerse.ayah, { highlight, instant: true });
-        } else {
-          window.scrollTo({ top: 0, behavior: 'instant' });
-        }
-      });
-
-      // Preload next & previous page smoothly so scrolling never hits a dead end
-      if (p < TOTAL_PAGES) this.appendNextPage();
-      if (p > 1) {
-        fetchPage(p - 1).catch(() => {});
-      }
+      this.startJump({ page: p, verse: scrollToVerse, offset });
+      if (scrollToVerse && highlight) this.flashVerse(scrollToVerse.surah, scrollToVerse.ayah);
+      // Load the pages on both sides so scrolling never hits a dead end
+      this.loadNearbyPages();
     } catch (err) {
+      if (request !== this.contRequest) return;
       this.contPages.innerHTML = `<div class="empty-state">${escapeHtml(t('readerLoadPageError', { page: p }))}</div>`;
     }
+  }
+
+  startJump({ page, verse = null, offset = 0, smooth = false }) {
+    this.jumpTarget = { page, verse, offset, smooth, until: Date.now() + 3000 };
+    this.scrollToJumpTarget();
+  }
+
+  hasJumpTarget() {
+    if (this.jumpTarget && Date.now() > this.jumpTarget.until) this.jumpTarget = null;
+    return Boolean(this.jumpTarget);
+  }
+
+  scrollToJumpTarget() {
+    const { page, verse, offset, smooth } = this.jumpTarget;
+    // A surah's first verse is shown with its title, unless returning to an exact place
+    const el =
+      (verse?.ayah === 1 && !offset && this.contPages.querySelector(`[data-surah-banner="${verse.surah}"]`)) ||
+      (verse && this.contPages.querySelector(`.ayah-span[data-surah="${verse.surah}"][data-ayah="${verse.ayah}"]`)) ||
+      this.contPages.querySelector(`.scroll-page-block[data-page="${page}"]`);
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const top = window.scrollY + rect.top + offset * rect.height - this.readingTop();
+    window.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'instant' });
+  }
+
+  /** Where the text starts below the top bar. */
+  readingTop() {
+    return parseFloat(getComputedStyle(this.contView).paddingTop) || 0;
+  }
+
+  /** Runs a change to the loaded pages without moving the text on screen. */
+  changeInPlace(change) {
+    const anchor = this.contPages.firstElementChild;
+    const before = anchor?.getBoundingClientRect().top;
+    change();
+    if (this.hasJumpTarget()) {
+      this.scrollToJumpTarget();
+    } else if (anchor) {
+      const delta = anchor.getBoundingClientRect().top - before;
+      if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
+    }
+  }
+
+  /** Loads the previous or next page whenever the text's start or end is near the screen. */
+  loadNearbyPages() {
+    if (getState().readingMode !== 'scroll' || !this.loadedPages.length) return;
+    // After a failure (offline), wait before trying again
+    if (Date.now() - this.lastLoadFailure < 4000) return;
+    const rect = this.contPages.getBoundingClientRect();
+    if (rect.bottom < window.innerHeight + 600) this.appendNextPage();
+    if (rect.top > -600) this.prependPrevPage();
   }
 
   createScrollBlock(pageNum, ayahs, tajweedMap = null) {
@@ -589,60 +665,65 @@ export class QuranReader {
 
   async appendNextPage() {
     if (this.isAppending || !this.loadedPages.length) return;
-    const last = this.loadedPages[this.loadedPages.length - 1];
-    if (last >= TOTAL_PAGES) return;
+    const next = this.loadedPages[this.loadedPages.length - 1] + 1;
+    if (next > TOTAL_PAGES) return;
 
+    const request = this.contRequest;
     this.isAppending = true;
     this.botLoader.classList.remove('hidden');
-    const next = last + 1;
+    let block = null;
     try {
-      const [ayahs, tajweedMap] = await Promise.all([
-        fetchPage(next),
-        getState().tajweedEnabled ? fetchPageTajweed(next).catch(() => null) : Promise.resolve(null),
-      ]);
-      if (!this.loadedPages.includes(next)) {
-        const block = this.createScrollBlock(next, ayahs, tajweedMap);
-        this.contPages.appendChild(block);
-        this.loadedPages.push(next);
-      }
+      block = await this.fetchScrollBlock(next);
     } catch {
-      this.onToast(t('toastOfflinePage', { page: next }));
-    } finally {
-      this.botLoader.classList.add('hidden');
-      this.isAppending = false;
+      if (request === this.contRequest) this.reportLoadFailure(next);
     }
+    if (request !== this.contRequest) return;
+    this.isAppending = false;
+    this.changeInPlace(() => {
+      this.botLoader.classList.add('hidden');
+      if (!block) return;
+      this.contPages.appendChild(block);
+      this.loadedPages.push(next);
+    });
+    if (block) this.loadNearbyPages();
   }
 
   async prependPrevPage() {
     if (this.isPrepending || !this.loadedPages.length) return;
-    const first = this.loadedPages[0];
-    if (first <= 1) return;
+    const prev = this.loadedPages[0] - 1;
+    if (prev < 1) return;
 
+    const request = this.contRequest;
     this.isPrepending = true;
-    this.topLoader.classList.remove('hidden');
-    const prev = first - 1;
+    this.changeInPlace(() => this.topLoader.classList.remove('hidden'));
+    let block = null;
     try {
-      const [ayahs, tajweedMap] = await Promise.all([
-        fetchPage(prev),
-        getState().tajweedEnabled ? fetchPageTajweed(prev).catch(() => null) : Promise.resolve(null),
-      ]);
-      if (!this.loadedPages.includes(prev)) {
-        const prevHeight = document.documentElement.scrollHeight;
-        const block = this.createScrollBlock(prev, ayahs, tajweedMap);
-        this.contPages.prepend(block);
-        this.loadedPages.unshift(prev);
-        // Compensate scroll offset so user stays glued to the exact verse they were reading
-        const delta = document.documentElement.scrollHeight - prevHeight;
-        if (delta > 0) {
-          window.scrollBy({ top: delta, behavior: 'instant' });
-        }
-      }
+      block = await this.fetchScrollBlock(prev);
     } catch {
-      this.onToast(t('toastOfflinePage', { page: prev }));
-    } finally {
-      this.topLoader.classList.add('hidden');
-      this.isPrepending = false;
+      if (request === this.contRequest) this.reportLoadFailure(prev);
     }
+    if (request !== this.contRequest) return;
+    this.isPrepending = false;
+    this.changeInPlace(() => {
+      this.topLoader.classList.add('hidden');
+      if (!block) return;
+      this.contPages.prepend(block);
+      this.loadedPages.unshift(prev);
+    });
+    if (block) this.loadNearbyPages();
+  }
+
+  async fetchScrollBlock(page) {
+    const [ayahs, tajweedMap] = await Promise.all([
+      fetchPage(page),
+      getState().tajweedEnabled ? fetchPageTajweed(page).catch(() => null) : Promise.resolve(null),
+    ]);
+    return this.createScrollBlock(page, ayahs, tajweedMap);
+  }
+
+  reportLoadFailure(page) {
+    this.lastLoadFailure = Date.now();
+    this.onToast(t('toastOfflinePage', { page }));
   }
 
   /**
@@ -784,7 +865,9 @@ export class QuranReader {
   }
 
   updateVisiblePositionFromScroll() {
-    const anchorY = 120;
+    // The jump already set the position; the verse before it may share its first line
+    if (this.hasJumpTarget() || !this.loadedPages.length) return;
+    const anchorY = this.readingTop() + 12;
     const blocks = this.contPages.querySelectorAll('.scroll-page-block');
     let activeBlock = null;
     for (const block of blocks) {
@@ -809,7 +892,8 @@ export class QuranReader {
         break;
       }
     }
-    if (!found && verses[0]) found = verses[0];
+    // Between two pages, the page's last verse is the one just passed
+    if (!found) found = verses[verses.length - 1];
     if (found) {
       const s = Number(found.dataset.surah);
       const a = Number(found.dataset.ayah);
@@ -846,7 +930,7 @@ export class QuranReader {
     await this.jumpTo({ page: saved.page, surah: saved.surah, ayah: saved.ayah, highlight: true });
   }
 
-  async jumpTo({ page, surah = null, ayah = null, highlight = true }) {
+  async jumpTo({ page, surah = null, ayah = null, offset = 0, highlight = true }) {
     // Saved positions may hold a page number from the APIs' different page breaks
     if (surah && ayah) page = pageOfVerse(surah, ayah);
     const mode = getState().readingMode;
@@ -858,11 +942,8 @@ export class QuranReader {
         : this.contPages.querySelector(`.scroll-page-block[data-page="${page}"]`);
 
       if (existingEl && this.loadedPages.includes(page)) {
-        if (verseRef) {
-          this.scrollToVerseElement(verseRef.surah, verseRef.ayah, { highlight, instant: false });
-        } else {
-          existingEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        this.startJump({ page, verse: verseRef, smooth: true });
+        if (verseRef && highlight) this.flashVerse(verseRef.surah, verseRef.ayah);
         this.currentPage = page;
         if (verseRef) {
           this.currentSurah = verseRef.surah;
@@ -871,24 +952,25 @@ export class QuranReader {
         setLastPosition({ surah: this.currentSurah, ayah: this.currentAyah, page: this.currentPage });
         this.emitHud();
       } else {
-        await this.renderContinuousFromPage(page, { scrollToVerse: verseRef, highlight });
+        await this.renderContinuousFromPage(page, { scrollToVerse: verseRef, offset, highlight });
       }
     } else {
       await this.renderSinglePage(page, { highlightVerse: verseRef });
     }
   }
 
-  scrollToVerseElement(surah, ayah, { highlight = false, instant = false } = {}) {
-    const el = this.contPages.querySelector(`.ayah-span[data-surah="${surah}"][data-ayah="${ayah}"]`);
-    if (!el) return;
-    if (ayah === 1 && surah === 1) {
-      window.scrollTo({ top: 0, behavior: instant ? 'instant' : 'smooth' });
-    } else {
-      const rect = el.getBoundingClientRect();
-      const targetY = window.scrollY + rect.top - 120;
-      window.scrollTo({ top: Math.max(0, targetY), behavior: instant ? 'instant' : 'smooth' });
+  /** Marks the verse last studied, moving the reader only if that verse is off screen. */
+  returnToVerse({ page, surah, ayah }) {
+    if (getState().readingMode === 'scroll') {
+      const rect = this.contPages
+        .querySelector(`.ayah-span[data-surah="${surah}"][data-ayah="${ayah}"]`)
+        ?.getBoundingClientRect();
+      if (rect && rect.bottom > this.readingTop() && rect.top < window.innerHeight - 100) {
+        this.flashVerse(surah, ayah);
+        return;
+      }
     }
-    if (highlight) this.flashVerse(surah, ayah);
+    this.jumpTo({ page, surah, ayah, highlight: true });
   }
 
   flashVerse(surah, ayah) {
@@ -925,8 +1007,10 @@ export class QuranReader {
     const mode = getState().readingMode;
     const container = mode === 'page' ? this.pageBody : this.contPages;
     let target = container?.querySelector(selector);
+    // The reader stays still behind the study sheet
+    const canMove = () => !document.body.classList.contains('sheet-open');
 
-    if (!target) {
+    if (!target && canMove()) {
       try {
         const v = await fetchVerse(surah, ayah);
         if (this.playingVerseKey !== key) return;
@@ -940,10 +1024,11 @@ export class QuranReader {
     if (this.playingVerseKey !== key) return;
     document.querySelectorAll(selector).forEach((el) => el.classList.add('is-playing'));
 
-    if (target && mode === 'scroll') {
+    if (target && mode === 'scroll' && canMove()) {
       const rect = target.getBoundingClientRect();
       const vh = window.innerHeight || 700;
       if (rect.top < 84 || rect.bottom > vh - 130) {
+        this.jumpTarget = null;
         target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
@@ -976,6 +1061,7 @@ export class QuranReader {
     const useTajweed = getState().tajweedEnabled;
     if (getState().readingMode === 'page') {
       // Drop hidden scroll blocks so switching modes re-renders them with the new setting
+      this.contRequest += 1;
       this.contPages.innerHTML = '';
       this.loadedPages = [];
       await this.renderSinglePage(this.currentPage);

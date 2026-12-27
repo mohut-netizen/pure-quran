@@ -123,6 +123,7 @@ function mergeState(saved) {
       surah: clampInt(saved.lastPosition?.surah, 1, 114, 1),
       ayah: clampInt(saved.lastPosition?.ayah, 1, 286, 1),
       page: clampInt(saved.lastPosition?.page, 1, 604, 1),
+      offset: clampOffset(saved.lastPosition?.offset),
     },
     bookmark: {
       surah: clampInt(saved.bookmark?.surah, 1, 114, 1),
@@ -184,6 +185,12 @@ function loadState() {
   }
 }
 
+/** How much of the verse is scrolled past the top, as a share of its height (below 0 or above 1: the space around it). */
+function clampOffset(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.max(-10, Math.min(10, n)) : 0;
+}
+
 function persist() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -242,6 +249,7 @@ export function setLastPosition(pos) {
     surah: clampInt(pos.surah, 1, 114, state.lastPosition.surah),
     ayah: clampInt(pos.ayah, 1, 286, state.lastPosition.ayah),
     page: clampInt(pos.page, 1, 604, state.lastPosition.page),
+    offset: clampOffset(pos.offset),
   };
   persist(); // quiet persist without re-rendering heavy lists
 }

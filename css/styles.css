@@ -141,6 +141,14 @@ html, body {
   transition: background-color 0.28s ease, color 0.28s ease;
 }
 
+/* The document scrolls, not the body: the reader positions itself with window scrolling */
+body {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+  overflow-x: clip;
+}
+
 /* iOS Home Screen apps leave the status bar's height out of the viewport, which strands an
    empty strip under the app. A page taller than that by the same amount fills the screen. */
 @media (display-mode: standalone) {
@@ -488,6 +496,7 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
   width: 100%;
   overflow-x: hidden;
   touch-action: pan-y;
+  overflow-anchor: none; /* the reader keeps its own place when pages load above */
   padding-top: calc(var(--chrome-h) + var(--safe-top) + 18px);
   padding-bottom: calc(116px + var(--safe-bottom));
   padding-left: max(18px, var(--safe-left));
@@ -2328,6 +2337,13 @@ html[dir="rtl"] .audio-mini-controls {
 
 .sheet-swipe-track.dragging {
   transition: none;
+}
+
+/* Scrolling past the end of the sheet's content never carries on into the reader */
+.sheet-panel,
+.sheet-sticky-verse,
+.sheet-tabs {
+  overscroll-behavior: contain;
 }
 
 .sheet-panel {

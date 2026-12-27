@@ -164,6 +164,10 @@ export class AudioPlayer {
     });
   }
 
+  pause() {
+    if (this.active) this.audio.pause();
+  }
+
   togglePlayPause() {
     if (!this.active) return;
     if (this.isPlaying) {

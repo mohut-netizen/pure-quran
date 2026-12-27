@@ -2967,6 +2967,27 @@ html[dir="rtl"] .audio-mini-controls {
   border-bottom: 1px solid var(--border);
 }
 
+.credits-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.credits-list dt {
+  color: var(--text-secondary);
+}
+
+.credits-list dd {
+  margin: 0;
+}
+
+.credits-list a {
+  color: var(--accent);
+}
+
 .settings-section:last-child {
   border-bottom: none;
   padding-bottom: 6px;

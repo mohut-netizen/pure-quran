@@ -7,7 +7,8 @@ Shared terms for referring to the app's screens, bars, and controls.
 | Term | What it refers to |
 |---|---|
 | **Reader Surface** | Main Quran reading area (**Continuous Scroll** or **Classic Page View** / 15-line Mushaf) |
-| **Page Details** | Shown in Classic Page View while the bars are hidden: surah and juz above the text, page number below it in one corner, and the hizb in the other corner on pages where a new quarter begins |
+| **Focus Mode** (or Reading Mode) | Distraction-free reading with the **Top Bar** and **Bottom Bar** hidden; tap the **Reader Surface** to enter or leave it |
+| **Page Details** | Shown in Classic Page View during **Focus Mode**: surah and juz above the text, page number below it in one corner, and the hizb in the other corner on pages where a new quarter begins |
 | **Top Bar** | Auto-hiding top bar (Surah/Verse/Juz/Page navigation pill with a small chevron · Bookmark pill · Settings) |
 | **Bottom Bar** | Auto-hiding bottom bar (**Listen** chip · page number, with the hizb where a new quarter begins · **Sun/Moon** theme toggle) |
 | **Audio Mini-Player** | Floating playback bar shown while reciting (Prev · Play/Pause · Next · Ref/Reciter · Audio settings · Stop) |

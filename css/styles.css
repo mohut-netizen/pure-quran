@@ -1119,7 +1119,8 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
 .page-edge-left { left: 16px; }
 .page-edge-right { right: 16px; }
 
-@media (min-width: 860px) {
+/* Not on phones held sideways: they swipe, and the text needs the width */
+@media (min-width: 860px) and (min-height: 500px) {
   .page-edge-arrow {
     display: inline-flex;
   }

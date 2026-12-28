@@ -758,10 +758,10 @@ export class QuranReader {
     const canScroll = window.innerWidth > window.innerHeight && window.innerHeight < 500;
     const grid = body.querySelector('.mushaf-lines.is-print') ? PRINT_GRID : SIMPLE_GRID;
     const size = canScroll
-      ? Math.min(34, availW / grid.column)
+      ? availW / grid.column
       : Math.min(availW / grid.column, availH / (PAGE_LINES * grid.minLine));
     const column = Math.min(availW, size * grid.maxColumn);
-    const lineHeight = canScroll ? size * 1.8 : Math.min(availH / PAGE_LINES, size * grid.maxLine);
+    const lineHeight = canScroll ? size * 1.65 : Math.min(availH / PAGE_LINES, size * grid.maxLine);
     body.style.setProperty('--mushaf-page-font-size', `${size.toFixed(2)}px`);
     // The page details around the text line up with its edges, so the stage shares these
     const stage = body.closest('.page-stage');

@@ -103,13 +103,14 @@ const questionLabel = () =>
   `<span class="question-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.3h.01"/></svg>${escapeHtml(t('question'))}</span>`;
 
 export class ModalsController {
-  constructor({ onNavigate, onModeChange, onSettingsChange, onAudioMode, onAudioReciter, onAudioSpeed, onAudioPlayRange, onSavedChange, onUnsaveConfirmed, onToast }) {
+  constructor({ onNavigate, onModeChange, onSettingsChange, onAudioMode, onAudioReciter, onAudioSpeed, onAudioRepeat, onAudioPlayRange, onSavedChange, onUnsaveConfirmed, onToast }) {
     this.onNavigate = onNavigate;
     this.onModeChange = onModeChange;
     this.onSettingsChange = onSettingsChange;
     this.onAudioMode = onAudioMode;
     this.onAudioReciter = onAudioReciter;
     this.onAudioSpeed = onAudioSpeed;
+    this.onAudioRepeat = onAudioRepeat;
     this.onAudioPlayRange = onAudioPlayRange;
     this.onSavedChange = onSavedChange;
     this.onUnsaveConfirmed = onUnsaveConfirmed;
@@ -289,7 +290,6 @@ export class ModalsController {
     });
 
     const copy = document.querySelector('#bottom-chrome .bottom-quick-row').cloneNode(true);
-    copy.querySelector('.audio-quick-chip').classList.remove('is-playing');
     copy.querySelector('[data-bar-text="page"]').textContent = t('pageOfTotal', { page: BAR_PREVIEW_PAGE, total: TOTAL_PAGES });
     copy.querySelector('[data-bar-text="hizb"]').textContent = formatHizbStart(hizbQuarterOnPage(BAR_PREVIEW_PAGE));
     const title = document.getElementById('btn-nav-jump').cloneNode(true);
@@ -1901,6 +1901,11 @@ export class ModalsController {
       });
     });
 
+    // The player reports the new choice back, which updates the buttons
+    this.audioSettingsModal.querySelectorAll('[data-audio-repeat]').forEach((btn) => {
+      btn.addEventListener('click', () => this.onAudioRepeat(Number(btn.dataset.audioRepeat)));
+    });
+
     const syncRangeBounds = () => {
       const meta = getSurahMeta(Number(this.audioRangeSurah.value) || 1);
       this.audioFromAyah.max = String(meta.v);
@@ -2008,6 +2013,11 @@ export class ModalsController {
     });
     this.audioSettingsModal.querySelectorAll('[data-audio-speed]').forEach((b) => {
       const act = Number(b.dataset.audioSpeed) === speed;
+      b.classList.toggle('active', act);
+      b.setAttribute('aria-checked', String(act));
+    });
+    this.audioSettingsModal.querySelectorAll('[data-audio-repeat]').forEach((b) => {
+      const act = Number(b.dataset.audioRepeat) === (snapshot?.repeat || 1);
       b.classList.toggle('active', act);
       b.setAttribute('aria-checked', String(act));
     });

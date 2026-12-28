@@ -11,8 +11,8 @@ Shared terms for referring to the app's screens, bars, and controls.
 | **Focus Mode** (or Reading Mode) | Distraction-free reading with the **Top Bar** and **Bottom Bar** hidden; tap the **Reader Surface** to enter or leave it |
 | **Page Details** | Shown in Classic Page View during **Focus Mode**: surah and juz above the text, page number below it in one corner, and the hizb in the other corner on pages where a new quarter begins |
 | **Top Bar** | Auto-hiding top bar (Surah/Verse/Juz/Page navigation pill with a small chevron · Bookmark pill · Settings) |
-| **Bottom Bar** | Auto-hiding bottom bar (**Sun/Moon** theme toggle and **Layout Switch** on the left · page number · **Listen** chip on the right; same sides in every language). The buttons can be hidden, and the hizb shown under the page number, in Settings → General → Advanced → **Customize UI**, which can also show the Top Bar surah name in Arabic while the app is in English |
-| **Audio Mini-Player** | Floating playback bar shown while reciting (Prev · Play/Pause · Next · Ref/Mode/Reciter · Playback Options · Stop); the mode shows only for **This Verse** and ranges, and tapping the text opens **Playback Options** |
+| **Bottom Bar** | Auto-hiding bottom bar (**Sun/Moon** theme toggle and **Layout Switch** on the left · page number · **Listen** chip on the right; same sides in every language; the **Mini Player** covers it while reciting). The buttons can be hidden, and the hizb shown under the page number, in Settings → General → Advanced → **Customize UI**, which can also show the Top Bar surah name in Arabic while the app is in English |
+| **Mini Player** | Text-free pill that takes the bottom bar's place in both layouts while reciting (Speed · Repeat · Prev · Play/Pause · Next · Playback Options · Stop); the highlighted verse shows what is playing. Tapping Speed moves to the next speed; the repeat icon is gray when off and green with the count (`2/5` or `∞`) when on, and opens a small menu (Off, 2, 3, 5, 10, ∞) above the player; ✕ stops the audio and closes the player |
 
 ## Study Page
 
@@ -25,7 +25,7 @@ Shared terms for referring to the app's screens, bars, and controls.
 | **Saved Verse** | A verse kept with the heart button, or by adding a **Note** from the `Add Note` row, which is on every verse; the note can be marked as a **Question** (blue `?`, with a `Question` label in the list) to review later with the `All / Questions` filter; saved verses are listed under `Saved` in the **Navigate Modal**, and their number circle is tinted in the heart's color in the reader |
 | **Saved Verses & Notes** | Export, Import and Delete All buttons in Settings → General → Advanced; the file holds only **Saved Verses** and their notes, and importing adds to them. The Delete All and Reset App warnings also offer the export |
 | **Note Strip** | **Add Note**, or the note itself, under the **Verse Panel** while the verse is saved; tap to write or edit |
-| **Playback Options** | Playback mode (Continuous, This Verse, Range), speed and reciter; Play and **Listen** follow the mode, which returns to Continuous when the app is opened fresh |
+| **Playback Options** | Playback mode (Continuous, This Verse, Range), **Repeat Each Verse** (Off, 2, 3, 5, 10, ∞), speed and reciter; Play and **Listen** follow the mode; the mode and repeat return to Continuous and Off when the app is opened fresh |
 | **Study Stack** | Row of all enabled **Study Tabs** inside the **Study Page** |
 | **Study Tab** | One section in the **Study Stack** (`Tafsir`, `Word-by-Word`, `Arabic Dictionary`, `Cause of Revelation`, `Translation`) |
 | **Edit Tabs Pill** | Pencil icon at the very end of the **Study Stack** |

@@ -23,6 +23,9 @@ export class AudioPlayer {
     // The choice in Playback Options, followed by Play and Listen: 'continuous' | 'single'.
     // Not saved, so Listen never stops after one verse days later.
     this.preferredMode = 'continuous';
+    // How many times each verse plays, in every mode (Infinity: until stopped). Not saved either.
+    this.repeat = 1;
+    this.repeatCount = 1; // which of those plays this is
     this.range = { surah: 1, fromAyah: 1, toAyah: 7 };
     this.playToken = 0;
 
@@ -124,6 +127,7 @@ export class AudioPlayer {
 
     this.surah = s;
     this.ayah = a;
+    this.repeatCount = 1;
     this.active = true;
     this.isLoading = true;
     this.isPlaying = false;
@@ -179,12 +183,23 @@ export class AudioPlayer {
     if (this.isPlaying) {
       this.audio.pause();
     } else {
+      if (this.audio.ended) this.repeatCount = 1;
       this.audio.playbackRate = this.getSpeed();
       this.audio.play().catch(() => {});
     }
   }
 
   handleEnded() {
+    if (this.repeatCount < this.repeat) {
+      this.repeatCount += 1;
+      this.audio.currentTime = 0;
+      this.audio.play().catch(() => {
+        this.isPlaying = false;
+        this.emitState();
+      });
+      this.emitState();
+      return;
+    }
     // A single verse stops here; the Next button can still step on from it
     const next = this.mode === 'single' ? null : this.getNextRef();
     if (!next) {
@@ -206,6 +221,7 @@ export class AudioPlayer {
   prevVerse() {
     // If more than 2s into the ayah, restart it; otherwise step back
     if (this.audio.currentTime > 2) {
+      if (this.audio.ended) this.repeatCount = 1;
       this.audio.currentTime = 0;
       if (!this.isPlaying) {
         this.audio.play().catch(() => {});
@@ -222,6 +238,11 @@ export class AudioPlayer {
     if (!['continuous', 'single'].includes(mode)) return;
     this.preferredMode = mode;
     this.mode = mode;
+    this.emitState();
+  }
+
+  setRepeat(times) {
+    this.repeat = times;
     this.emitState();
   }
 
@@ -276,6 +297,8 @@ export class AudioPlayer {
       range: { ...this.range },
       reciter: this.getReciter(),
       speed: this.getSpeed(),
+      repeat: this.repeat,
+      repeatCount: Math.min(this.repeatCount, this.repeat),
       hasPrev: Boolean(this.getPrevRef()),
       hasNext: Boolean(this.getNextRef()),
     };

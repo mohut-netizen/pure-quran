@@ -1432,19 +1432,16 @@ html[lang="ar"] .gesture-hint {
 }
 
 .sheet-play-btn .icon-pause,
-.audio-quick-chip .icon-pause,
 .audio-mini-play-btn .icon-pause {
   display: none;
 }
 
 .sheet-play-btn.is-playing .icon-play,
-.audio-quick-chip.is-playing .icon-play,
 .audio-mini-play-btn.is-playing .icon-play {
   display: none;
 }
 
 .sheet-play-btn.is-playing .icon-pause,
-.audio-quick-chip.is-playing .icon-pause,
 .audio-mini-play-btn.is-playing .icon-pause {
   display: block;
 }
@@ -1861,10 +1858,6 @@ body.mode-page.print-lettering .tj-mini-grid {
   text-overflow: ellipsis;
 }
 
-body.tajweed-enabled:not(.chrome-hidden) .audio-mini-bar {
-  bottom: calc(112px + var(--safe-bottom));
-}
-
 .settings-toggle-row {
   display: flex;
   align-items: center;
@@ -2075,7 +2068,7 @@ html[lang="ar"] .tafsir-info-row {
 }
 
 /* ============================================================
-   Audio Recitation Mini-Player & Audio Settings Modal
+   Mini Player & Playback Options
    ============================================================ */
 .audio-quick-chip {
   display: inline-flex;
@@ -2088,61 +2081,56 @@ html[lang="ar"] .tafsir-info-row {
   height: 12px;
 }
 
-.audio-quick-chip.is-playing {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
+/* The player takes the place of the bottom bar's row in both layouts, never over the text */
+body.audio-active .chrome-bottom .bottom-quick-row {
+  visibility: hidden;
+}
+
+/* The player is taller than the row, so the color key moves up clear of it */
+body.audio-active.tajweed-enabled .chrome-bottom .bottom-quick-row {
+  min-height: 32px;
 }
 
 .audio-mini-bar {
   position: fixed;
   left: 50%;
-  bottom: calc(66px + var(--safe-bottom));
+  bottom: calc(4px + var(--safe-bottom));
   transform: translateX(-50%);
   z-index: 46;
-  width: min(560px, calc(100vw - 20px));
+  width: min(380px, calc(100vw - 20px));
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-radius: 18px;
+  border-radius: 999px;
   box-shadow: var(--shadow-card);
-  padding: 8px 10px;
+  padding: 2px 8px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  transition: bottom 0.25s var(--ease-out), opacity 0.2s ease, transform 0.2s ease;
+  gap: 4px;
+  direction: ltr; /* buttons keep their places in every language, like the bottom bar */
+  transition: bottom 0.25s var(--ease-out);
 }
 
-body.chrome-hidden .audio-mini-bar {
+body.chrome-hidden:not(.mode-page) .audio-mini-bar {
   bottom: calc(14px + var(--safe-bottom));
 }
 
-/* In page view the player sits over the bottom bar, never over the text */
-body.mode-page .audio-mini-bar,
-body.mode-page.tajweed-enabled:not(.chrome-hidden) .audio-mini-bar {
-  bottom: calc(4px + var(--safe-bottom));
-  padding-top: 2px;
-  padding-bottom: 2px;
-}
-
-.audio-mini-controls {
+/* Equal sides keep the play button centered */
+.audio-mini-side {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
+  justify-content: space-between;
 }
 
 .audio-mini-btn {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
 }
 
 .audio-mini-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-html[dir="rtl"] .audio-mini-controls {
-  direction: ltr;
+  width: 18px;
+  height: 18px;
 }
 
 .audio-mini-play-btn {
@@ -2173,44 +2161,6 @@ html[dir="rtl"] .audio-mini-controls {
   height: 16px;
 }
 
-.audio-mini-info {
-  border: none;
-  background: transparent;
-  padding: 4px 0;
-  font-family: inherit;
-  text-align: start;
-  cursor: pointer;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.audio-mini-ref {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.audio-mini-sub {
-  font-size: 11.5px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.audio-mini-right {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-}
-
 .audio-range-section {
   display: flex;
   flex-direction: column;
@@ -2222,6 +2172,131 @@ html[dir="rtl"] .audio-mini-controls {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
+}
+
+.audio-speed-btn,
+.audio-repeat-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 36px;
+  height: 32px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.audio-repeat-btn {
+  color: var(--text-secondary);
+}
+
+.audio-repeat-btn.is-on {
+  padding: 0 7px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.audio-repeat-btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.audio-repeat-btn.is-on svg {
+  width: 15px;
+  height: 15px;
+}
+
+.audio-repeat-btn span:empty {
+  display: none;
+}
+
+.audio-repeat-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+}
+
+.audio-repeat-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  width: min(300px, 100%);
+  padding: 4px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  box-shadow: var(--shadow-card);
+}
+
+.audio-repeat-backdrop.hidden,
+.audio-repeat-menu.hidden {
+  display: none;
+}
+
+.audio-repeat-menu button {
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.audio-repeat-menu button.audio-repeat-endless {
+  font-size: 19px;
+}
+
+.audio-repeat-menu button.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.audio-mini-side > * {
+  flex-shrink: 0;
+}
+
+/* Narrow phones: room for "1.25x" beside "10/10" */
+@media (max-width: 374px) {
+  .audio-mini-bar .audio-mini-btn {
+    width: 30px;
+  }
+  .audio-speed-btn,
+  .audio-repeat-btn {
+    min-width: 30px;
+    padding: 0 1px;
+    font-size: 11px;
+  }
+  .audio-repeat-btn.is-on {
+    gap: 2px;
+    padding: 0 4px;
+  }
+  .audio-repeat-btn.is-on svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+.audio-repeat-row {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.audio-repeat-row .audio-repeat-endless {
+  font-size: 18px;
 }
 
 .audio-speed-pill {
@@ -2348,9 +2423,6 @@ html[dir="rtl"] .audio-mini-controls {
   .page-view {
     padding-bottom: calc(44px + var(--safe-bottom) * 0.4);
   }
-  .audio-mini-bar {
-    bottom: calc(50px + var(--safe-bottom) * 0.55);
-  }
   .tajweed-mini-legend {
     padding: 4px max(8px, var(--safe-left)) 4px max(8px, var(--safe-right));
   }
@@ -2364,11 +2436,8 @@ html[dir="rtl"] .audio-mini-controls {
   .tj-mini-label {
     font-size: 10.5px;
   }
-  body.tajweed-enabled:not(.chrome-hidden) .audio-mini-bar {
-    bottom: calc(90px + var(--safe-bottom) * 0.55);
-  }
-  body.mode-page .audio-mini-bar,
-  body.mode-page.tajweed-enabled:not(.chrome-hidden) .audio-mini-bar {
+  .audio-mini-bar,
+  body.mode-page .audio-mini-bar {
     bottom: calc(1px + var(--safe-bottom) * 0.4);
   }
 }

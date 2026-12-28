@@ -9,6 +9,9 @@ import { ModalsController } from './modals.js';
 import { OnboardingController } from './onboarding.js';
 import { AudioPlayer } from './audio.js';
 
+// Same choices as Playback Speed in Playback Options
+const AUDIO_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
+
 let toastTimer = null;
 function showToast(message) {
   const el = document.getElementById('toast');
@@ -73,8 +76,11 @@ async function boot() {
   let audio;
 
   const miniBar = document.getElementById('audio-mini-bar');
-  const miniRef = document.getElementById('audio-mini-ref');
-  const miniSub = document.getElementById('audio-mini-sub');
+  const btnAudioSpeed = document.getElementById('btn-audio-speed');
+  const btnAudioRepeat = document.getElementById('btn-audio-repeat');
+  const audioRepeatMenu = document.getElementById('audio-repeat-menu');
+  const audioRepeatBackdrop = document.getElementById('audio-repeat-backdrop');
+  const audioRepeatCount = document.getElementById('audio-repeat-count');
   const btnAudioQuick = document.getElementById('btn-audio-quick');
   const btnAudioToggle = document.getElementById('btn-audio-toggle');
   const btnAudioPrev = document.getElementById('btn-audio-prev');
@@ -82,7 +88,14 @@ async function boot() {
   const btnAudioSettings = document.getElementById('btn-audio-settings');
   const btnAudioClose = document.getElementById('btn-audio-close');
 
+  const toggleRepeatMenu = (open) => {
+    audioRepeatMenu.classList.toggle('hidden', !open);
+    audioRepeatBackdrop.classList.toggle('hidden', !open);
+    btnAudioRepeat.setAttribute('aria-expanded', String(open));
+  };
+
   const syncAudioUI = (snap) => {
+    if (!snap.active) toggleRepeatMenu(false);
     if (miniBar) {
       miniBar.classList.toggle('hidden', !snap.active);
       document.body.classList.toggle('audio-active', snap.active);
@@ -93,23 +106,23 @@ async function boot() {
     }
     if (btnAudioPrev) btnAudioPrev.disabled = !snap.hasPrev;
     if (btnAudioNext) btnAudioNext.disabled = !snap.hasNext;
-    if (btnAudioQuick) {
-      btnAudioQuick.classList.toggle('is-playing', snap.active && snap.isPlaying);
-    }
-    if (miniRef && snap.active) {
-      const meta = getSurahMeta(snap.surah);
-      miniRef.textContent = `${formatSurahName(meta)} ${snap.surah}:${snap.ayah}`;
-    }
-    if (miniSub && snap.active) {
-      const reciterName = isRtl() ? snap.reciter.shortAr : snap.reciter.shortEn;
-      const mode =
-        snap.playingMode === 'single'
-          ? t('audioModeSingle')
-          : snap.playingMode === 'range'
-            ? t('playerRange', { from: snap.range.fromAyah, to: snap.range.toAyah })
-            : '';
-      miniSub.textContent = [mode, reciterName, `${snap.speed}x`].filter(Boolean).join(' · ');
-    }
+    btnAudioSpeed.textContent = `${snap.speed}x`;
+    btnAudioSpeed.setAttribute('aria-label', `${t('audioSpeedHeading')}: ${snap.speed}x`);
+    const repeats = snap.repeat > 1;
+    const endless = snap.repeat === Infinity;
+    btnAudioRepeat.classList.toggle('is-on', repeats);
+    audioRepeatCount.textContent = !repeats ? '' : endless ? '∞' : `${snap.repeatCount}/${snap.repeat}`;
+    audioRepeatMenu.querySelectorAll('[data-repeat-choice]').forEach((btn) => {
+      const chosen = Number(btn.dataset.repeatChoice) === snap.repeat;
+      btn.classList.toggle('active', chosen);
+      btn.setAttribute('aria-checked', String(chosen));
+    });
+    btnAudioRepeat.setAttribute(
+      'aria-label',
+      repeats && !endless
+        ? t('playerRepeat', { count: snap.repeatCount, total: snap.repeat })
+        : `${t('audioRepeatHeading')}: ${t(endless ? 'audioRepeatEndless' : 'audioRepeatOff')}`
+    );
     if (reader) {
       if (snap.active) {
         reader.setPlayingVerse(snap.surah, snap.ayah);
@@ -286,6 +299,7 @@ async function boot() {
     onAudioMode: (mode) => audio.setMode(mode),
     onAudioReciter: (id) => audio.setReciter(id),
     onAudioSpeed: (speed) => audio.setSpeed(speed),
+    onAudioRepeat: (times) => audio.setRepeat(times),
     onAudioPlayRange: ({ surah, fromAyah, toAyah }) => {
       if (sheet.isOpen) sheet.close();
       audio.playRange({ surah, fromAyah, toAyah });
@@ -294,12 +308,7 @@ async function boot() {
   });
 
   btnAudioQuick?.addEventListener('click', () => {
-    const snap = audio.getSnapshot();
-    if (snap.active) {
-      audio.togglePlayPause();
-    } else {
-      audio.playFrom({ surah: reader.currentSurah || 1, ayah: reader.currentAyah || 1 });
-    }
+    audio.playFrom({ surah: reader.currentSurah || 1, ayah: reader.currentAyah || 1 });
   });
   btnAudioToggle?.addEventListener('click', () => audio.togglePlayPause());
   btnAudioPrev?.addEventListener('click', () => audio.prevVerse());
@@ -314,7 +323,21 @@ async function boot() {
     });
   };
   btnAudioSettings?.addEventListener('click', openPlaybackOptions);
-  document.getElementById('btn-audio-info').addEventListener('click', openPlaybackOptions);
+  btnAudioRepeat.addEventListener('click', () => {
+    toggleRepeatMenu(audioRepeatMenu.classList.contains('hidden'));
+  });
+  audioRepeatMenu.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-repeat-choice]');
+    if (btn) audio.setRepeat(Number(btn.dataset.repeatChoice));
+  });
+  // Any tap outside the menu closes it; the backdrop keeps that tap from reaching the page
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#btn-audio-repeat')) toggleRepeatMenu(false);
+  });
+  btnAudioSpeed.addEventListener('click', () => {
+    const next = AUDIO_SPEEDS.find((speed) => speed > audio.getSpeed());
+    audio.setSpeed(next || AUDIO_SPEEDS[0]);
+  });
 
   // Top & bottom chrome controls
   document.getElementById('btn-nav-jump').addEventListener('click', () => {
@@ -367,7 +390,10 @@ async function boot() {
       else if (e.key === 'ArrowLeft') onboarding.goToStep(onboarding.step + (isRtl() ? 1 : -1));
       return;
     }
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && !audioRepeatMenu.classList.contains('hidden')) {
+      toggleRepeatMenu(false);
+      btnAudioRepeat.focus();
+    } else if (e.key === 'Escape') {
       const settingsEl = document.getElementById('settings-modal');
       const navEl = document.getElementById('nav-modal');
       const shareEl = document.getElementById('share-modal');

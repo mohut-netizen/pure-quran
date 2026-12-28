@@ -155,7 +155,6 @@
         <span class="bottom-page-label"><span id="bottom-page-label" data-bar-text="page">Page 1 of 604</span><span id="bottom-hizb-label" class="hidden" data-bar-item="hizb" data-bar-text="hizb"></span></span>
         <button id="btn-audio-quick" data-bar-item="listen" class="text-chip audio-quick-chip" type="button" title="Listen to recitation" data-i18n-title="titleListenQuick" aria-label="Listen to recitation" data-i18n-aria-label="ariaListenQuick">
           <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-          <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
           <span data-i18n="audioListen">Listen</span>
         </button>
       </div>
@@ -919,27 +918,35 @@
     </div>
   </div>
 
-  <!-- Floating Audio Recitation Mini-Player (shown only while active) -->
+  <!-- Takes the bottom bar's place while a verse plays; the highlighted verse shows what is playing -->
+  <div id="audio-repeat-backdrop" class="audio-repeat-backdrop hidden"></div>
   <div id="audio-mini-bar" class="audio-mini-bar hidden" role="region" aria-label="Audio recitation player" data-i18n-aria-label="ariaAudioPlayer">
-    <div class="audio-mini-controls">
+    <div id="audio-repeat-menu" class="audio-repeat-menu hidden" role="radiogroup" aria-label="Repeat Each Verse" data-i18n-aria-label="audioRepeatHeading">
+      <button type="button" role="radio" data-repeat-choice="1" data-i18n="audioRepeatOff">Off</button>
+      <button type="button" role="radio" data-repeat-choice="2">2</button>
+      <button type="button" role="radio" data-repeat-choice="3">3</button>
+      <button type="button" role="radio" data-repeat-choice="5">5</button>
+      <button type="button" role="radio" data-repeat-choice="10">10</button>
+      <button type="button" role="radio" data-repeat-choice="Infinity" class="audio-repeat-endless" aria-label="Until stopped" data-i18n-aria-label="audioRepeatEndless">∞</button>
+    </div>
+    <div class="audio-mini-side">
+      <button id="btn-audio-speed" class="audio-speed-btn" type="button">1x</button>
+      <button id="btn-audio-repeat" class="audio-repeat-btn" type="button" title="Repeat Each Verse" data-i18n-title="audioRepeatHeading" aria-haspopup="true" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+        <span id="audio-repeat-count" dir="ltr"></span>
+      </button>
       <button id="btn-audio-prev" class="icon-btn icon-btn-subtle audio-mini-btn" type="button" aria-label="Previous verse" data-i18n-aria-label="ariaPrevVerse">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
       </button>
-      <button id="btn-audio-toggle" class="audio-mini-play-btn" type="button" aria-label="Play or pause recitation" data-i18n-aria-label="ariaPlayPause">
-        <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-        <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
-      </button>
+    </div>
+    <button id="btn-audio-toggle" class="audio-mini-play-btn" type="button" aria-label="Play or pause recitation" data-i18n-aria-label="ariaPlayPause">
+      <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+    </button>
+    <div class="audio-mini-side">
       <button id="btn-audio-next" class="icon-btn icon-btn-subtle audio-mini-btn" type="button" aria-label="Next verse" data-i18n-aria-label="ariaNextVerse">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m6 18 8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
       </button>
-    </div>
-
-    <button id="btn-audio-info" class="audio-mini-info" type="button" title="Playback Options" data-i18n-title="audioSettingsTitle">
-      <span id="audio-mini-ref" class="audio-mini-ref">Al-Faatiha 1:1</span>
-      <span id="audio-mini-sub" class="audio-mini-sub">Alafasy · 1x</span>
-    </button>
-
-    <div class="audio-mini-right">
       <button id="btn-audio-settings" class="icon-btn icon-btn-subtle audio-mini-btn" type="button" title="Playback Options" data-i18n-title="audioSettingsTitle" aria-label="Playback Options" data-i18n-aria-label="audioSettingsTitle">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
       </button>
@@ -983,6 +990,18 @@
             </div>
             <div id="audio-range-meta" class="copy-range-meta"></div>
             <button id="btn-audio-play-range" type="button" class="primary-btn copy-range-btn" data-i18n="audioPlayRangeBtn">Play Range</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3 class="settings-heading" data-i18n="audioRepeatHeading">Repeat Each Verse</h3>
+          <div class="audio-speed-row audio-repeat-row" dir="ltr" role="radiogroup" aria-label="Repeat Each Verse" data-i18n-aria-label="audioRepeatHeading">
+            <button type="button" class="audio-speed-pill" role="radio" data-audio-repeat="1" data-i18n="audioRepeatOff">Off</button>
+            <button type="button" class="audio-speed-pill" role="radio" data-audio-repeat="2">2</button>
+            <button type="button" class="audio-speed-pill" role="radio" data-audio-repeat="3">3</button>
+            <button type="button" class="audio-speed-pill" role="radio" data-audio-repeat="5">5</button>
+            <button type="button" class="audio-speed-pill" role="radio" data-audio-repeat="10">10</button>
+            <button type="button" class="audio-speed-pill audio-repeat-endless" role="radio" data-audio-repeat="Infinity" aria-label="Until stopped" data-i18n-aria-label="audioRepeatEndless">∞</button>
           </div>
         </section>
 

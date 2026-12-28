@@ -80,9 +80,9 @@ async function boot() {
   const btnAudioRepeat = document.getElementById('btn-audio-repeat');
   const audioRepeatMenu = document.getElementById('audio-repeat-menu');
   const audioRepeatBackdrop = document.getElementById('audio-repeat-backdrop');
-  const audioRepeatCount = document.getElementById('audio-repeat-count');
   const btnAudioQuick = document.getElementById('btn-audio-quick');
   const btnAudioToggle = document.getElementById('btn-audio-toggle');
+  const btnAudioRestart = document.getElementById('btn-audio-restart');
   const btnAudioPrev = document.getElementById('btn-audio-prev');
   const btnAudioNext = document.getElementById('btn-audio-next');
   const btnAudioSettings = document.getElementById('btn-audio-settings');
@@ -111,7 +111,6 @@ async function boot() {
     const repeats = snap.repeat > 1;
     const endless = snap.repeat === Infinity;
     btnAudioRepeat.classList.toggle('is-on', repeats);
-    audioRepeatCount.textContent = !repeats ? '' : endless ? '∞' : `${snap.repeatCount}/${snap.repeat}`;
     audioRepeatMenu.querySelectorAll('[data-repeat-choice]').forEach((btn) => {
       const chosen = Number(btn.dataset.repeatChoice) === snap.repeat;
       btn.classList.toggle('active', chosen);
@@ -311,6 +310,7 @@ async function boot() {
     audio.playFrom({ surah: reader.currentSurah || 1, ayah: reader.currentAyah || 1 });
   });
   btnAudioToggle?.addEventListener('click', () => audio.togglePlayPause());
+  btnAudioRestart.addEventListener('click', () => audio.restartVerse());
   btnAudioPrev?.addEventListener('click', () => audio.prevVerse());
   btnAudioNext?.addEventListener('click', () => audio.nextVerse());
   btnAudioClose?.addEventListener('click', () => audio.stop());

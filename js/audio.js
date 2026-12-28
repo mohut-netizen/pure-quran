@@ -218,16 +218,17 @@ export class AudioPlayer {
     }
   }
 
-  prevVerse() {
-    // If more than 2s into the ayah, restart it; otherwise step back
-    if (this.audio.currentTime > 2) {
-      if (this.audio.ended) this.repeatCount = 1;
-      this.audio.currentTime = 0;
-      if (!this.isPlaying) {
-        this.audio.play().catch(() => {});
-      }
-      return;
+  restartVerse() {
+    if (!this.active) return;
+    if (this.audio.ended) this.repeatCount = 1;
+    this.audio.currentTime = 0;
+    if (!this.isPlaying) {
+      this.audio.playbackRate = this.getSpeed();
+      this.audio.play().catch(() => {});
     }
+  }
+
+  prevVerse() {
     const prev = this.getPrevRef();
     if (prev) {
       this.play({ surah: prev.surah, ayah: prev.ayah });

@@ -2,6 +2,12 @@
 
 The main updates to the app, newest first. Small fixes are left out.
 
+## December 28, 2026
+
+### v119
+- Restart button in the audio player plays the current verse from the beginning
+- Focus Mode now hides the audio player too, while the recitation carries on
+
 ## December 27, 2026
 
 ### v118

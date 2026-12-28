@@ -1183,12 +1183,6 @@ body.chrome-hidden .page-info {
   top: calc(100% - var(--mushaf-inset, 0px));
 }
 
-/* The player covers the details below the text, so they move above it */
-body:has(.audio-mini-bar:not(.hidden)) .page-info-bottom {
-  top: auto;
-  bottom: calc(100% - var(--mushaf-inset, 0px));
-}
-
 @media (orientation: landscape) and (max-height: 499px) {
   .page-info.page-info-bottom.page-info-bottom {
     top: auto;
@@ -2109,11 +2103,14 @@ body.audio-active.tajweed-enabled .chrome-bottom .bottom-quick-row {
   align-items: center;
   gap: 4px;
   direction: ltr; /* buttons keep their places in every language, like the bottom bar */
-  transition: bottom 0.25s var(--ease-out);
+  transition: transform 0.25s var(--ease-out), opacity 0.2s ease, visibility 0.25s;
 }
 
-body.chrome-hidden:not(.mode-page) .audio-mini-bar {
-  bottom: calc(14px + var(--safe-bottom));
+/* Focus Mode hides the player with the bars; the recitation carries on */
+body.chrome-hidden .audio-mini-bar {
+  transform: translate(-50%, 200%);
+  opacity: 0;
+  visibility: hidden;
 }
 
 /* Equal sides keep the play button centered */
@@ -2133,6 +2130,13 @@ body.chrome-hidden:not(.mode-page) .audio-mini-bar {
 .audio-mini-btn svg {
   width: 18px;
   height: 18px;
+}
+
+/* Touch screens keep the hover color after a tap, which would look switched on */
+@media (hover: none) {
+  .audio-mini-btn:hover:not(:active) {
+    background: transparent;
+  }
 }
 
 .audio-mini-play-btn {
@@ -2201,7 +2205,6 @@ body.chrome-hidden:not(.mode-page) .audio-mini-bar {
 }
 
 .audio-repeat-btn.is-on {
-  padding: 0 7px;
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -2210,15 +2213,6 @@ body.chrome-hidden:not(.mode-page) .audio-mini-bar {
   width: 17px;
   height: 17px;
   flex-shrink: 0;
-}
-
-.audio-repeat-btn.is-on svg {
-  width: 15px;
-  height: 15px;
-}
-
-.audio-repeat-btn span:empty {
-  display: none;
 }
 
 .audio-repeat-backdrop {
@@ -2272,8 +2266,8 @@ body.chrome-hidden:not(.mode-page) .audio-mini-bar {
   flex-shrink: 0;
 }
 
-/* Narrow phones: room for "1.25x" beside "10/10" */
-@media (max-width: 374px) {
+/* Narrow phones: four buttons fit beside Play */
+@media (max-width: 389px) {
   .audio-mini-bar .audio-mini-btn {
     width: 30px;
   }
@@ -2283,13 +2277,8 @@ body.chrome-hidden:not(.mode-page) .audio-mini-bar {
     padding: 0 1px;
     font-size: 11px;
   }
-  .audio-repeat-btn.is-on {
-    gap: 2px;
-    padding: 0 4px;
-  }
-  .audio-repeat-btn.is-on svg {
-    width: 13px;
-    height: 13px;
+  .audio-repeat-btn {
+    min-width: 28px;
   }
 }
 

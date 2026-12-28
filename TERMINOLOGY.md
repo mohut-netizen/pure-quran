@@ -8,11 +8,11 @@ Shared terms for referring to the app's screens, bars, and controls.
 |---|---|
 | **Reader Surface** | Main Quran reading area (**Continuous Scroll** or **Classic Page View** / 15-line Mushaf) |
 | **Standard View** | Default reading state with the **Top Bar** and **Bottom Bar** visible; tap the **Reader Surface** to switch to **Focus Mode** |
-| **Focus Mode** (or Reading Mode) | Distraction-free reading with the **Top Bar** and **Bottom Bar** hidden; tap the **Reader Surface** to enter or leave it |
+| **Focus Mode** (or Reading Mode) | Distraction-free reading with the **Top Bar**, **Bottom Bar** and **Mini Player** hidden (a recitation carries on); tap the **Reader Surface** to enter or leave it |
 | **Page Details** | Shown in Classic Page View during **Focus Mode**: surah and juz above the text, page number below it in one corner, and the hizb in the other corner on pages where a new quarter begins |
 | **Top Bar** | Auto-hiding top bar (Surah/Verse/Juz/Page navigation pill with a small chevron · Bookmark pill · Settings) |
 | **Bottom Bar** | Auto-hiding bottom bar (**Sun/Moon** theme toggle and **Layout Switch** on the left · page number · **Listen** chip on the right; same sides in every language; the **Mini Player** covers it while reciting). The buttons can be hidden, and the hizb shown under the page number, in Settings → General → Advanced → **Customize UI**, which can also show the Top Bar surah name in Arabic while the app is in English |
-| **Mini Player** | Text-free pill that takes the bottom bar's place in both layouts while reciting (Speed · Repeat · Prev · Play/Pause · Next · Playback Options · Stop); the highlighted verse shows what is playing. Tapping Speed moves to the next speed; the repeat icon is gray when off and green with the count (`2/5` or `∞`) when on, and opens a small menu (Off, 2, 3, 5, 10, ∞) above the player; ✕ stops the audio and closes the player |
+| **Mini Player** | Text-free pill that takes the bottom bar's place in both layouts while reciting (Speed · Repeat · Restart · Prev · Play/Pause · Next · Playback Options · Stop); the highlighted verse shows what is playing. Tapping Speed moves to the next speed; the repeat icon is gray when off and green when on, and opens a small menu (Off, 2, 3, 5, 10, ∞) above the player; **Restart** (↺) plays the current verse from its beginning; ✕ stops the audio and closes the player |
 
 ## Study Page
 

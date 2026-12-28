@@ -25,7 +25,7 @@ Shared terms for referring to the app's screens, bars, and controls.
 | **Saved Verse** | A verse kept with the heart button, or by adding a **Note** with the **Note Button**; the note can be marked as a **Question** (blue `?`, with a `Question` label in the list) to review later with the `All / Questions` filter; saved verses are listed under `Saved` in the **Navigate Modal**, and their number circle is tinted in the heart's color in the reader |
 | **Saved Verses & Notes** | Export, Import and Delete All buttons in Settings → General → Advanced; the file holds only **Saved Verses** and their notes, and importing adds to them. The Delete All and Reset App warnings also offer the export |
 | **Note Button** | `Note` in the **Study Bar**, highlighted while the verse has a note (a blue `?` for a question); tap to write, read or edit it |
-| **Playback Options** | Playback mode (Continuous, This Verse, Range), **Repeat Each Verse** (Off, 2, 3, 5, 10, ∞), speed and reciter; Play and **Listen** follow the mode; the mode and repeat return to Continuous and Off when the app is opened fresh |
+| **Playback Options** | Playback mode (Continuous, This Verse, Range), **Repeat Each Verse** (Off, 2, 3, 5, 10, ∞), speed and reciter (the pin on a reciter keeps it at the top); Play and **Listen** follow the mode; the mode and repeat return to Continuous and Off when the app is opened fresh |
 | **Study Stack** | Row of all enabled **Study Tabs** inside the **Study Mode**; slides away when scrolling down and returns when scrolling up |
 | **Study Tab** | One section in the **Study Stack** (`Tafsir`, `Word-by-Word`, `Arabic Dictionary`, `Cause of Revelation`, `Translation`) |
 | **Edit Tabs Pill** | Pencil icon at the very end of the **Study Stack** |

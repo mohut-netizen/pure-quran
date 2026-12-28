@@ -426,7 +426,7 @@ export const RECITERS = [
   { id: 'abdulbasit-mujawwad', everyAyah: 'Abdul_Basit_Mujawwad_128kbps', en: 'Abdul Basit (Mujawwad)', ar: 'عبد الباسط عبد الصمد (المجود)', shortEn: 'Abdul Basit (Muj.)', shortAr: 'عبد الباسط (مجود)', photo: 'abdulbasit', everyAyahOnly: true },
   { id: 'ar.abdurrahmaansudais', everyAyah: 'Abdurrahmaan_As-Sudais_192kbps', en: 'Abdurrahman As-Sudais', ar: 'عبد الرحمن السديس', shortEn: 'As-Sudais', shortAr: 'السديس', photo: 'sudais', everyAyahOnly: true },
   { id: 'ar.saoodshuraym', everyAyah: 'Saood_ash-Shuraym_128kbps', en: 'Saood Ash-Shuraym', ar: 'سعود الشريم', shortEn: 'Ash-Shuraym', shortAr: 'الشريم', photo: 'shuraym', everyAyahOnly: true },
-  { id: 'ar.mahermuaiqly', everyAyah: 'MaherAlMuaiqly128kbps', en: 'Maher Al Muaiqly', ar: 'ماهر المعيقلي', shortEn: 'Al-Muaiqly', shortAr: 'المعيقلي', photo: 'muaiqly' },
+  { id: 'ar.mahermuaiqly', everyAyah: 'MaherAlMuaiqly128kbps', en: 'Maher Al Muaiqly', ar: 'ماهر المعيقلي', shortEn: 'Al-Muaiqly', shortAr: 'المعيقلي', photo: 'muaiqly', everyAyahOnly: true },
   { id: 'yasser-dosari', everyAyah: 'Yasser_Ad-Dussary_128kbps', en: 'Yasser Ad-Dosari', ar: 'ياسر الدوسري', shortEn: 'Ad-Dosari', shortAr: 'الدوسري', photo: 'dosari', everyAyahOnly: true },
   { id: 'abdullah-juhany', everyAyah: 'Abdullaah_3awwaad_Al-Juhaynee_128kbps', en: 'Abdullah Awad Al-Juhany', ar: 'عبد الله عواد الجهني', shortEn: 'Al-Juhany', shortAr: 'الجهني', photo: 'juhany', everyAyahOnly: true },
   { id: 'saad-ghamdi', everyAyah: 'Ghamadi_40kbps', en: 'Saad Al-Ghamdi', ar: 'سعد الغامدي', shortEn: 'Al-Ghamdi', shortAr: 'الغامدي', photo: 'ghamdi', everyAyahOnly: true },

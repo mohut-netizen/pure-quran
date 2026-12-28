@@ -1,4 +1,4 @@
-import { REFERENCE_TABS, TAFSIR_CATALOG, TRANSLATION_CATALOG, getSurahMeta } from './meta.js';
+import { RECITERS, REFERENCE_TABS, TAFSIR_CATALOG, TRANSLATION_CATALOG, getSurahMeta } from './meta.js';
 
 const STORAGE_KEY = 'noor-quran-state-v1';
 
@@ -68,6 +68,7 @@ const DEFAULT_STATE = {
   audio: {
     reciter: 'ar.alafasy',
     speed: 1,
+    pinned: [], // reciter ids, oldest pin first
   },
 };
 
@@ -170,6 +171,9 @@ function mergeState(saved) {
     audio: {
       reciter: typeof saved.audio?.reciter === 'string' ? saved.audio.reciter : 'ar.alafasy',
       speed: clampAudioSpeed(saved.audio?.speed),
+      pinned: Array.isArray(saved.audio?.pinned)
+        ? [...new Set(saved.audio.pinned)].filter((id) => RECITERS.some((r) => r.id === id))
+        : [],
     },
   };
 }
@@ -596,6 +600,13 @@ export function updateAudioPrefs(partial) {
   next.speed = clampAudioSpeed(next.speed);
   state.audio = next;
   emit('audio');
+}
+
+export function toggleReciterPin(id) {
+  const { pinned } = state.audio;
+  const isPinned = !pinned.includes(id);
+  updateAudioPrefs({ pinned: isPinned ? [...pinned, id] : pinned.filter((p) => p !== id) });
+  return isPinned;
 }
 
 export function getEnabledTranslations() {

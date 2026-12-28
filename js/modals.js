@@ -22,6 +22,7 @@ import {
   setTypography,
   setVisibleTabOrder,
   saveVerse,
+  toggleReciterPin,
   updateSavedVerse,
   updateThemePrefs,
 } from './store.js';
@@ -1962,6 +1963,7 @@ export class ModalsController {
       const isAct = r.id === activeId;
       const name = rtl ? r.ar : r.en;
       return `
+        <div class="audio-reciter-item" data-reciter-item="${r.id}">
         <button type="button" class="audio-reciter-row${isAct ? ' active' : ''}" data-reciter-id="${r.id}" role="radio" aria-checked="${isAct}">
           <span class="audio-reciter-portrait" aria-hidden="true">${escapeHtml(name[0])}${r.photo ? `<img src="./icons/reciters/${r.photo}.jpg" alt="" width="44" height="44" loading="lazy">` : ''}</span>
           <span class="audio-reciter-info">
@@ -1970,6 +1972,10 @@ export class ModalsController {
           </span>
           <svg class="audio-reciter-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
         </button>
+        <button type="button" class="audio-reciter-pin" data-reciter-pin="${r.id}" aria-label="${escapeHtml(t('pinReciter', { name }))}">
+          <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 7 4 4H6l4-4z"/><path d="M12 14v7"/></svg>
+        </button>
+        </div>
       `;
     }).join('');
 
@@ -1977,8 +1983,47 @@ export class ModalsController {
       btn.addEventListener('click', () => {
         const id = btn.dataset.reciterId;
         if (this.onAudioReciter) this.onAudioReciter(id);
-        this.renderAudioReciterList();
       });
+    });
+    this.audioReciterList.querySelectorAll('[data-reciter-pin]').forEach((btn) => {
+      btn.addEventListener('click', () => this.togglePin(btn));
+    });
+    this.syncReciterPins();
+  }
+
+  togglePin(btn) {
+    const list = this.audioReciterList;
+    const scroller = list.closest('.modal-body');
+    const item = btn.closest('.audio-reciter-item');
+    const neighbour = item.nextElementSibling || item.previousElementSibling;
+    // Once the top of the list is out of view, the rows on screen stay where they are
+    const holdsPlace = list.getBoundingClientRect().top < scroller.getBoundingClientRect().top;
+    const before = neighbour.getBoundingClientRect().top;
+    const isPinned = toggleReciterPin(btn.dataset.reciterPin);
+    this.syncReciterPins();
+    if (holdsPlace) scroller.scrollTop += neighbour.getBoundingClientRect().top - before;
+    btn.focus({ preventScroll: true });
+    if (isPinned) this.onToast(t('toastReciterPinned'));
+  }
+
+  /** Moves the existing rows into order: pinned first, then the usual order. */
+  syncReciterPins() {
+    const { pinned } = getState().audio;
+    const ids = [...pinned, ...RECITERS.map((r) => r.id).filter((id) => !pinned.includes(id))];
+    this.audioReciterList.append(...ids.map((id) => {
+      const item = this.audioReciterList.querySelector(`[data-reciter-item="${id}"]`);
+      item.querySelector('.audio-reciter-pin').setAttribute('aria-pressed', String(pinned.includes(id)));
+      return item;
+    }));
+  }
+
+  /** Moves the selection without rebuilding the rows, which would make the portraits flash. */
+  syncAudioReciter() {
+    const activeId = getState().audio?.reciter || 'ar.alafasy';
+    this.audioReciterList?.querySelectorAll('[data-reciter-id]').forEach((btn) => {
+      const isAct = btn.dataset.reciterId === activeId;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-checked', String(isAct));
     });
   }
 
@@ -2027,7 +2072,7 @@ export class ModalsController {
       b.classList.toggle('active', act);
       b.setAttribute('aria-checked', String(act));
     });
-    this.renderAudioReciterList();
+    this.syncAudioReciter();
   }
 
   /** With newRange, opens straight on the range form, starting from the given verse. */

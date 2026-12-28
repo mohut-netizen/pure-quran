@@ -2283,6 +2283,38 @@ body.chrome-hidden .audio-mini-bar {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  overflow-anchor: none; /* togglePin keeps the rows in place itself */
+}
+
+.audio-reciter-item {
+  position: relative;
+}
+
+.audio-reciter-pin {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 2px;
+  width: 46px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.audio-reciter-pin svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+}
+
+.audio-reciter-pin[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.audio-reciter-pin[aria-pressed="true"] svg {
+  fill: currentColor;
 }
 
 .audio-reciter-row {
@@ -2292,6 +2324,7 @@ body.chrome-hidden .audio-mini-bar {
   color: var(--text-primary);
   border-radius: 12px;
   padding: 10px 12px;
+  padding-inline-end: 50px; /* room for the pin */
   display: flex;
   align-items: center;
   justify-content: space-between;

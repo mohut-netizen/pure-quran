@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v121
+- Pin your favorite reciters to the top of the list
+- Better audio quality for Maher Al Muaiqly
+
 ### v120
 - Redesigned Study Mode: always full screen, labeled buttons, and the whole page scrolls
 - Drag down from the top to close Study Mode

@@ -50,11 +50,11 @@ export class VerseSheet {
 
     this.backdrop = document.getElementById('sheet-backdrop');
     this.sheet = document.getElementById('verse-sheet');
-    this.grabArea = document.getElementById('sheet-grab-area');
-    this.refEl = document.getElementById('sheet-verse-ref');
-    this.metaEl = document.getElementById('sheet-verse-meta');
-    this.stickyVerseEl = document.getElementById('sheet-sticky-verse');
+    this.scroller = document.getElementById('sheet-scroll');
     this.arabicEl = document.getElementById('sheet-arabic-text');
+    this.verseClip = document.getElementById('sheet-verse-clip');
+    this.btnVerseExpand = document.getElementById('btn-verse-expand');
+    this.verseExpanded = false;
     this.tabsEl = document.getElementById('sheet-tabs');
     this.swipeViewport = document.getElementById('sheet-swipe-viewport');
     this.swipeTrack = document.getElementById('sheet-swipe-track');
@@ -65,31 +65,30 @@ export class VerseSheet {
     this.swipeTrack.addEventListener('click', (e) => {
       const chip = e.target.closest('.wbw-chip');
       if (chip) this.playWord(chip);
+      const edit = e.target.closest('[data-edit-sources]');
+      if (edit) this.onEditTabs(edit.dataset.editSources);
     });
 
     this.btnPlay = document.getElementById('btn-sheet-play');
+    this.playLabel = document.getElementById('sheet-play-label');
     this.btnCopy = document.getElementById('btn-more-copy');
     this.btnBookmark = document.getElementById('btn-sheet-bookmark');
     this.btnSave = document.getElementById('btn-sheet-save');
     this.noteEl = document.getElementById('sheet-note');
-    this.noteTextEl = document.getElementById('sheet-note-text');
     this.btnMore = document.getElementById('btn-sheet-more');
     this.moreMenu = document.getElementById('sheet-more-menu');
     this.btnMorePlaySingle = document.getElementById('btn-more-play-single');
     this.btnMoreAudioSettings = document.getElementById('btn-more-audio-settings');
     this.btnShare = document.getElementById('btn-sheet-share');
     this.btnMoreEditTabs = document.getElementById('btn-more-edit-tabs');
-    this.btnExpand = document.getElementById('btn-more-fullscreen');
     this.btnClose = document.getElementById('btn-sheet-close');
     this.btnEditTabs = document.getElementById('btn-sheet-edit-tabs');
     this.btnPrev = document.getElementById('btn-verse-prev');
     this.btnNext = document.getElementById('btn-verse-next');
     this.footerRef = document.getElementById('sheet-footer-ref');
-    this.footerTab = document.getElementById('sheet-footer-tab');
     this.detachTabStripDrag = null;
 
     this.isOpen = false;
-    this.isFullscreen = false;
     this.surah = 1;
     this.ayah = 1;
     this.page = 1;
@@ -103,17 +102,11 @@ export class VerseSheet {
     this.dragStartY = 0;
     this.dragDeltaX = 0;
 
-    // Sheet detent drag state (grab bar + verse banner)
-    this.pullStartY = 0;
-    this.pullDeltaY = 0;
-    this.pulling = false;
-
-    // The sheet rests in one of two sizes: Standard (76dvh) or full screen.
-    // Full screen opened by scrolling closes again at the top; opened by hand, it stays.
-    this.isAutoFullscreen = false;
-    this.autoFullscreenPaused = false;
-    this.lastPanelScrollTop = new WeakMap();
-    this.scrollLockUntil = 0;
+    // Scrolling: the tabs slide away on the way down and return on the way up
+    this.lastScrollTop = 0;
+    this.scrollTurn = 0; // where the current scrolling direction began
+    this.panelScroll = new WeakMap(); // where each tab was left
+    this.panelSizes = new ResizeObserver(() => this.fitActivePanel());
 
     this.bindEvents();
   }
@@ -121,10 +114,14 @@ export class VerseSheet {
   bindEvents() {
     this.backdrop.addEventListener('click', () => this.close());
     this.btnClose.addEventListener('click', () => this.close());
-    this.btnExpand.addEventListener('click', () => {
-      this.closeMoreMenu();
-      this.setFullscreen(!this.isFullscreen);
+    this.scroller.addEventListener('scroll', () => this.handleScroll(), { passive: true });
+    this.btnVerseExpand.addEventListener('click', () => {
+      this.verseExpanded = !this.verseExpanded;
+      this.syncVerseLength();
+      if (!this.verseExpanded) this.scrollPageTo(0);
     });
+    // Follows the verse, its font, the text size and the screen's width
+    new ResizeObserver(() => this.syncVerseLength()).observe(this.arabicEl);
     this.btnEditTabs?.addEventListener('click', () => {
       if (this.onEditTabs) this.onEditTabs();
     });
@@ -218,13 +215,11 @@ export class VerseSheet {
     // the sheet by holding a verse and then kept moving
     const holdReaderStill = (e) => {
       if (!this.isOpen || !e.cancelable) return;
-      const scroller = e.target.closest?.('.sheet-panel, .sheet-sticky-verse, .sheet-tabs');
-      if (
-        scroller &&
-        (scroller.scrollHeight > scroller.clientHeight + 1 || scroller.scrollWidth > scroller.clientWidth + 1)
-      ) {
-        return;
-      }
+      const canScroll = ['.sheet-tabs', '.sheet-scroll'].some((selector) => {
+        const el = e.target.closest?.(selector);
+        return el && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+      });
+      if (canScroll) return;
       if (e.target.closest?.('#verse-sheet, #sheet-backdrop, #reader-root, .chrome')) e.preventDefault();
     };
     document.addEventListener('touchmove', holdReaderStill, { passive: false });
@@ -235,84 +230,128 @@ export class VerseSheet {
     this.swipeViewport.addEventListener('touchmove', (e) => this.handleSwipeMove(e), { passive: true });
     this.swipeViewport.addEventListener('touchend', () => this.handleSwipeEnd());
 
-    // Drag the header up to snap to full screen, down to leave full screen or close.
-    // Unified Pointer Events work on both mobile touch and desktop mouse/trackpad.
-    let activePointerId = null;
-    let activeDragTarget = null;
-    let startHeight = 0;
-    const startSheetDrag = (e, target) => {
-      if (!e.isPrimary || e.target.closest('button, #sheet-more-menu')) return;
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      this.pulling = true;
-      activePointerId = e.pointerId;
-      activeDragTarget = target;
-      this.pullStartY = e.clientY;
-      this.pullDeltaY = 0;
-      startHeight = this.sheet.getBoundingClientRect().height;
-      this.sheet.classList.add('is-dragging-sheet');
-      try {
-        target.setPointerCapture(e.pointerId);
-      } catch {
-        // Ignore if capture is unsupported for this event
-      }
-    };
-    const moveSheetDrag = (e) => {
-      if (!this.pulling || e.pointerId !== activePointerId) return;
-      const dy = e.clientY - this.pullStartY;
-      this.pullDeltaY = dy;
-      const vh = window.innerHeight || 700;
-      const restH = Math.round(vh * 0.76);
-      const nextH = startHeight - dy;
+    this.sheet.addEventListener('touchstart', (e) => this.handlePullStart(e), { passive: true });
+    // Letting go over a button after a pull does not press it
+    this.sheet.addEventListener(
+      'click',
+      (e) => {
+        if (!this.justPulled) return;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+      true
+    );
+  }
 
-      if (nextH >= restH) {
-        const clampedH = Math.min(vh, nextH);
-        const progress = vh > restH ? (clampedH - restH) / (vh - restH) : 1;
-        this.sheet.style.height = `${clampedH.toFixed(1)}px`;
-        this.sheet.style.transform = 'translateY(0)';
-        // Makes room for the status bar gradually, so the header never slides under it
-        this.sheet.style.setProperty('--sheet-progress', progress.toFixed(3));
-        this.sheet.style.borderRadius = `${(24 * (1 - progress)).toFixed(1)}px ${(24 * (1 - progress)).toFixed(1)}px 0 0`;
-      } else {
-        const pullDown = restH - nextH;
-        this.sheet.style.height = `${restH}px`;
-        this.sheet.style.transform = `translateY(${pullDown.toFixed(1)}px)`;
-        this.sheet.style.setProperty('--sheet-progress', '0');
-        this.sheet.style.borderRadius = '24px 24px 0 0';
+  /**
+   * Dragging down closes Study Mode: from the button bar at any time, or from the page
+   * once it is at the top. A drag that scrolls up to the top carries on into closing, but has
+   * to go further, so that scrolling up quickly does not close the page.
+   */
+  handlePullStart(e) {
+    this.justPulled = false;
+    this.endPull?.(false);
+    if (!this.isOpen || e.touches.length !== 1) return;
+    const fromBar = e.target.closest('.sheet-bar') && !e.target.closest('#sheet-more-menu');
+    if (!fromBar && !e.target.closest('.sheet-scroll')) return;
+    const beganAtTop = fromBar || this.scroller.scrollTop <= 0;
+
+    // Followed on the touched element, so the drag survives its content being replaced
+    const target = e.target;
+    const { clientX: startX, clientY: startY } = e.touches[0];
+    // The space for the status bar, not needed once the page is away from it
+    const spareTop = Math.max(0, parseFloat(getComputedStyle(this.sheet).paddingTop) - 8);
+    let isVertical = false;
+    let pulling = false;
+    let hasScrolled = !beganAtTop;
+    let pullFrom = startY; // where the finger was when the page began to follow it
+    let distance = 0;
+    let speed = 0; // px per ms, downwards
+    let lastY = startY;
+    let lastTime = e.timeStamp;
+
+    const move = (ev) => {
+      if (ev.touches.length !== 1) {
+        this.endPull(false);
+        return;
       }
-    };
-    const endSheetDrag = (e) => {
-      if (!this.pulling || (e && e.pointerId !== activePointerId)) return;
-      this.pulling = false;
-      if (activeDragTarget && activePointerId !== null) {
-        try {
-          activeDragTarget.releasePointerCapture(activePointerId);
-        } catch {
-          // Ignore if already released
+      const { clientX: x, clientY: y } = ev.touches[0];
+      if (!isVertical) {
+        const dx = x - startX;
+        const dy = y - startY;
+        if (!dx && !dy) return;
+        const isBusy = this.tabsEl.classList.contains('is-reordering') || !window.getSelection().isCollapsed;
+        // The first movement decides whether this is a tab swipe
+        if (isBusy || Math.abs(dy) <= Math.abs(dx)) {
+          this.endPull(false);
+          return;
         }
+        isVertical = true;
       }
-      activePointerId = null;
-      activeDragTarget = null;
-      this.clearDragStyles();
-
-      // An interrupted drag returns to the size it started from
-      const dy = e?.type === 'pointercancel' ? 0 : this.pullDeltaY;
-      this.pullDeltaY = 0;
-
-      if (!this.isFullscreen) {
-        if (dy < -55) {
-          this.setFullscreen(true);
-        } else if (dy > 110) {
-          this.close();
+      if (!pulling) {
+        const isAtTop = fromBar || this.scroller.scrollTop <= 0;
+        if (!isAtTop || y <= lastY) {
+          hasScrolled ||= !fromBar;
+          lastY = y;
+          lastTime = ev.timeStamp;
+          return;
         }
-      } else if (dy > 80) {
-        this.setFullscreen(false);
+        pulling = true;
+        pullFrom = lastY;
+        this.dragActive = false;
+        this.swipeTrack.classList.remove('dragging');
+        this.closeMoreMenu();
+        this.sheet.classList.add('is-pulled');
+      }
+      if (ev.cancelable) ev.preventDefault();
+      const elapsed = ev.timeStamp - lastTime;
+      if (elapsed > 0) speed = (y - lastY) / elapsed;
+      lastY = y;
+      lastTime = ev.timeStamp;
+      distance = Math.max(0, y - pullFrom);
+      this.sheet.style.transform = `translateY(${distance}px)`;
+      this.shapePulledPage(Math.min(spareTop, distance), Math.min(24, distance));
+      // Only the page moves, not what is in it
+      if (!fromBar && this.scroller.scrollTop > 0) this.scroller.scrollTop = 0;
+      // Pushed back up: the page is in place again, and scrolls as usual
+      if (!distance && !fromBar) {
+        pulling = false;
+        hasScrolled = true;
+        this.sheet.classList.remove('is-pulled');
+        this.sheet.style.transform = '';
+        this.shapePulledPage(0, 0);
       }
     };
+    const end = (ev) => {
+      const isHeld = ev.timeStamp - lastTime > 100;
+      const isFlick = !hasScrolled && !isHeld && speed > 0.5 && distance > 30;
+      const isMovingBack = !isHeld && speed < -0.2;
+      this.endPull(isFlick || (distance > (hasScrolled ? 180 : 130) && !isMovingBack));
+    };
+    const cancel = () => this.endPull(false);
 
-    this.grabArea.addEventListener('pointerdown', (e) => startSheetDrag(e, this.grabArea));
-    this.grabArea.addEventListener('pointermove', moveSheetDrag);
-    this.grabArea.addEventListener('pointerup', endSheetDrag);
-    this.grabArea.addEventListener('pointercancel', endSheetDrag);
+    this.endPull = (shouldClose) => {
+      this.endPull = null;
+      target.removeEventListener('touchmove', move);
+      target.removeEventListener('touchend', end);
+      target.removeEventListener('touchcancel', cancel);
+      if (!pulling) return;
+      this.justPulled = true;
+      this.sheet.classList.remove('is-pulled');
+      this.sheet.style.transform = '';
+      // Closing keeps the shape until the page is out of view
+      if (shouldClose) this.close();
+      else this.shapePulledPage(0, 0);
+    };
+    target.addEventListener('touchmove', move, { passive: false });
+    target.addEventListener('touchend', end);
+    target.addEventListener('touchcancel', cancel);
+  }
+
+  /** Trims the top of the page and rounds its corners while it is dragged. */
+  shapePulledPage(trim, radius) {
+    this.sheet.style.setProperty('--pull-trim', `${trim}px`);
+    this.sheet.style.setProperty('--pull-radius', `${radius}px`);
   }
 
   handleSwipeStart(e) {
@@ -332,6 +371,7 @@ export class VerseSheet {
 
     if (!this.dragLocked && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
       this.dragLocked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+      if (this.dragLocked === 'h') this.alignPanels();
     }
     if (this.dragLocked === 'h') {
       const tabs = getVisibleTabs();
@@ -382,9 +422,7 @@ export class VerseSheet {
     this.page = Number(page);
     this.isOpen = true;
     document.body.classList.add('sheet-open');
-    this.clearDragStyles();
-    this.applyFullscreen(false);
-    this.autoFullscreenPaused = false;
+    this.shapePulledPage(0, 0);
 
     // ALWAYS opens to tab #1 from Settings -> Tab Order!
     this.activeTabIndex = 0;
@@ -403,6 +441,7 @@ export class VerseSheet {
   }
 
   syncAudioState(snapshot) {
+    this.audioSnapshot = snapshot;
     if (!this.btnPlay) return;
     const isCurrentPlaying =
       snapshot?.active &&
@@ -410,10 +449,7 @@ export class VerseSheet {
       snapshot.surah === this.surah &&
       snapshot.ayah === this.ayah;
     this.btnPlay.classList.toggle('is-playing', Boolean(isCurrentPlaying));
-  }
-
-  syncFullscreenLabel() {
-    document.getElementById('more-fullscreen-label').textContent = t(this.isFullscreen ? 'menuExitFullscreen' : 'menuFullscreen');
+    this.playLabel.textContent = t(isCurrentPlaying ? 'sheetPause' : 'sheetPlay');
   }
 
   closeMoreMenu() {
@@ -425,11 +461,11 @@ export class VerseSheet {
   close() {
     if (!this.isOpen) return;
     this.isOpen = false;
+    this.endPull?.(false);
     document.body.classList.remove('sheet-open');
     this.stopWord();
     this.hideWordHint();
     this.closeMoreMenu();
-    this.clearDragStyles();
     const lastStudied = { surah: this.surah, ayah: this.ayah, page: this.page };
     this.backdrop.classList.remove('open');
     this.sheet.classList.remove('open');
@@ -437,74 +473,81 @@ export class VerseSheet {
       if (!this.isOpen) {
         this.backdrop.classList.add('hidden');
         this.sheet.classList.add('hidden');
-        this.applyFullscreen(false);
       }
     }, 280);
     this.onClose(lastStudied);
   }
 
-  clearDragStyles() {
-    this.sheet.classList.remove('is-dragging-sheet');
-    this.sheet.style.height = '';
-    this.sheet.style.transform = '';
-    this.sheet.style.borderRadius = '';
-    this.sheet.style.removeProperty('--sheet-progress');
+  /**
+   * Verses up to four lines show in full; longer ones fade out on the fourth, with a button
+   * for the rest. On a phone in landscape it is two lines.
+   */
+  syncVerseLength() {
+    const lineHeight = parseFloat(getComputedStyle(this.arabicEl).lineHeight);
+    const fullLines = Number(getComputedStyle(this.verseClip).getPropertyValue('--verse-lines'));
+    const isLong = this.arabicEl.offsetHeight > lineHeight * (fullLines + 1) + 6;
+    this.verseClip.style.setProperty('--verse-line', `${lineHeight}px`);
+    this.verseClip.classList.toggle('is-cut', isLong && !this.verseExpanded);
+    this.btnVerseExpand.classList.toggle('hidden', !isLong);
+    this.btnVerseExpand.textContent = t(this.verseExpanded ? 'verseShowLess' : 'verseShowFull');
+    this.btnVerseExpand.setAttribute('aria-expanded', String(this.verseExpanded));
   }
 
-  applyFullscreen(full, auto = false) {
-    this.isFullscreen = full;
-    this.isAutoFullscreen = full && auto;
-    this.scrollLockUntil = Date.now() + 320;
-    this.sheet.classList.toggle('fullscreen', full);
-    this.sheet.classList.toggle('is-auto', this.isAutoFullscreen);
-    this.syncFullscreenLabel();
+  get activePanel() {
+    return this.swipeTrack.children[this.activeTabIndex];
   }
 
-  /** The reader's own choice, by dragging or with the button. */
-  setFullscreen(full) {
-    // After leaving full screen by hand, scrolling on does not reopen it straight away
-    this.autoFullscreenPaused = !full;
-    this.applyFullscreen(full);
+  /** The page is as long as the tab being read, not the longest one. */
+  fitActivePanel() {
+    this.swipeViewport.style.height = this.activePanel ? `${this.activePanel.offsetHeight}px` : '';
   }
 
-  /** Follows scrolling, and never overrides full screen the reader chose. */
-  setAutoFullscreen(full) {
-    if (this.isFullscreen === full) return;
-    if (full ? this.autoFullscreenPaused : !this.isAutoFullscreen) return;
-    this.applyFullscreen(full, true);
+  handleScroll() {
+    const top = this.scroller.scrollTop;
+    const goingDown = top > this.lastScrollTop;
+    const turned = goingDown !== this.scrollingDown;
+    if (turned) {
+      this.scrollingDown = goingDown;
+      this.scrollTurn = this.lastScrollTop;
+    }
+    this.lastScrollTop = top;
+
+    // Where the tabs reach the top of the page
+    if (top <= this.tabsTop) {
+      this.tabsEl.classList.remove('is-away');
+      return;
+    }
+    // The bounce at the end of the page is not a scroll up
+    if (top >= this.scroller.scrollHeight - this.scroller.clientHeight - 1) return;
+    if (Math.abs(top - this.scrollTurn) > 8) this.tabsEl.classList.toggle('is-away', goingDown);
   }
 
-  attachPanelScrollListener(panel) {
-    this.lastPanelScrollTop.set(panel, panel.scrollTop || 0);
-    panel.addEventListener(
-      'scroll',
-      () => {
-        if (!this.isOpen) return;
-        const activePanel = this.swipeTrack.querySelectorAll('.sheet-panel')[this.activeTabIndex];
-        if (panel !== activePanel) return;
+  get tabsTop() {
+    return this.tabsEl.previousElementSibling.offsetHeight;
+  }
 
-        const top = panel.scrollTop;
-        const prev = this.lastPanelScrollTop.get(panel) || 0;
-        this.lastPanelScrollTop.set(panel, top);
+  scrollPageTo(top) {
+    this.scroller.scrollTop = top;
+    this.lastScrollTop = this.scroller.scrollTop;
+    this.scrollTurn = this.lastScrollTop;
+    this.tabsEl.classList.remove('is-away');
+  }
 
-        if (Date.now() < this.scrollLockUntil) return;
+  /** The scroll position a tab opens at: where it was left, once the verse is out of view. */
+  scrollTopFor(panel) {
+    const top = this.scroller.scrollTop;
+    if (top < this.tabsTop) return top;
+    const end = this.tabsTop + this.tabsEl.offsetHeight + panel.offsetHeight - this.scroller.clientHeight;
+    return Math.max(0, Math.min(end, Math.max(this.tabsTop, this.panelScroll.get(panel) || 0)));
+  }
 
-        const delta = top - prev;
-        const maxScroll = panel.scrollHeight - panel.clientHeight;
-        // Back near top -> return to the standard height
-        if (top <= 6) {
-          this.autoFullscreenPaused = false;
-          this.setAutoFullscreen(false);
-          return;
-        }
-
-        // Go full screen when reading genuinely scrollable content
-        if (delta > 6 && top > 20 && maxScroll > 40) {
-          this.setAutoFullscreen(true);
-        }
-      },
-      { passive: true }
-    );
+  /** Shifts the other panels to where they will open, so they slide in at the right place. */
+  alignPanels() {
+    clearTimeout(this.alignTimer);
+    const top = this.scroller.scrollTop;
+    for (const panel of this.swipeTrack.children) {
+      panel.style.transform = panel === this.activePanel ? '' : `translateY(${top - this.scrollTopFor(panel)}px)`;
+    }
   }
 
   buildTabStructure() {
@@ -546,9 +589,8 @@ export class VerseSheet {
       )
       .join('');
 
-    this.swipeTrack.querySelectorAll('.sheet-panel').forEach((panel) => {
-      this.attachPanelScrollListener(panel);
-    });
+    this.panelSizes.disconnect();
+    for (const panel of this.swipeTrack.children) this.panelSizes.observe(panel);
 
     this.applyTrackTransform();
   }
@@ -566,36 +608,44 @@ export class VerseSheet {
 
   refreshLanguage() {
     if (!this.isOpen) return;
-    this.syncFullscreenLabel();
     this.syncSavedVerse();
     this.refreshTabsIfOrderChanged();
   }
 
   setActiveTab(idx) {
     const tabs = getVisibleTabs();
+    const from = this.activePanel;
+    const top = this.scroller.scrollTop;
     this.activeTabIndex = Math.max(0, Math.min(tabs.length - 1, idx));
+    const to = this.activePanel;
+    if (to !== from) {
+      this.panelScroll.set(from, top);
+      const target = this.scrollTopFor(to);
+      this.fitActivePanel();
+      this.scrollPageTo(target);
+      // The tab being left stays where it was on screen until it has slid away
+      clearTimeout(this.alignTimer);
+      for (const panel of this.swipeTrack.children) panel.style.transform = '';
+      from.style.transform = `translateY(${this.scroller.scrollTop - top}px)`;
+      this.alignTimer = setTimeout(() => {
+        from.style.transform = '';
+      }, 300);
+    }
     this.syncActiveTabUI();
-    const activePanel = this.swipeTrack.querySelectorAll('.sheet-panel')[this.activeTabIndex];
-    const top = activePanel ? activePanel.scrollTop : 0;
-    this.setAutoFullscreen(top > 20);
   }
 
   syncActiveTabUI() {
-    const tabs = getVisibleTabs().map(formatTab);
-    const activeTab = tabs[this.activeTabIndex];
     this.tabsEl.querySelectorAll('.sheet-tab').forEach((btn, i) => {
       const isAct = i === this.activeTabIndex;
       btn.classList.toggle('active', isAct);
       btn.setAttribute('aria-selected', String(isAct));
       if (isAct) {
-        if (i === 0) {
-          this.tabsEl.scrollTo({ left: 0, behavior: 'smooth' });
-        } else {
-          btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-        }
+        const strip = this.tabsEl.getBoundingClientRect();
+        const tab = btn.getBoundingClientRect();
+        this.tabsEl.scrollBy({ left: tab.left + tab.width / 2 - strip.left - strip.width / 2, behavior: 'smooth' });
       }
     });
-    this.footerTab.textContent = activeTab?.label || '';
+    this.fitActivePanel();
     this.applyTrackTransform();
     this.syncWordHint();
   }
@@ -609,10 +659,6 @@ export class VerseSheet {
     const bm = getState().bookmark;
     const isCurrent = bm.surah === this.surah && bm.ayah === this.ayah;
     this.btnBookmark.classList.toggle('is-current-bm', isCurrent);
-    const label = this.btnBookmark.querySelector('.sheet-bm-text');
-    if (label) {
-      label.textContent = isCurrent ? t('bookmarked') : t('bookmark');
-    }
     this.btnBookmark.title = isCurrent
       ? t('titleSheetBookmarkCurrent')
       : t('titleSheetBookmarkMove');
@@ -645,7 +691,7 @@ export class VerseSheet {
     this.onSavedChange();
   }
 
-  /** The heart button, and the verse's note or a way to add one. */
+  /** The heart button, and the Note button, highlighted while the verse has a note. */
   syncSavedVerse() {
     const saved = getSavedVerse(this.surah, this.ayah);
     const label = t(saved ? 'unsaveVerse' : 'saveVerse');
@@ -656,7 +702,6 @@ export class VerseSheet {
     this.noteEl.classList.toggle('has-note', Boolean(saved?.note));
     this.noteEl.classList.toggle('is-question', Boolean(saved?.question));
     this.noteEl.setAttribute('aria-label', saved?.question ? `${t('question')}: ${saved.note}` : saved?.note || t('addNote'));
-    this.noteTextEl.textContent = saved?.note || t('addNote');
   }
 
   stepVerse(delta) {
@@ -677,9 +722,25 @@ export class VerseSheet {
 
     this.surah = s;
     this.ayah = a;
-    this.autoFullscreenPaused = false;
-    this.setAutoFullscreen(false);
     this.loadVerseContent();
+  }
+
+  /** One source's text: its name in a small line above, and a line below to part it from the next. */
+  studyBlock({ name, dir = 'ltr', body, id = '' }) {
+    return `
+      <article class="study-block"${id ? ` data-tafsir-block="${id}"` : ''}>
+        <h3 class="study-source" dir="${dir}">${escapeHtml(name)}</h3>
+        <div class="study-body">${body}</div>
+      </article>
+    `;
+  }
+
+  /** Below the last text, opens the Settings page where its sources are chosen. */
+  editSourcesButton(page, label) {
+    return `<button class="study-edit" type="button" data-edit-sources="${page}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <span>${escapeHtml(label)}</span>
+    </button>`;
   }
 
   loadingMarkup(label) {
@@ -692,16 +753,13 @@ export class VerseSheet {
     const a = this.ayah;
     const meta = getSurahMeta(s);
 
-    // Update header & footer immediately
-    this.refEl.textContent = `${formatSurahName(meta)} ${s}:${a}`;
-    this.footerRef.textContent = `${s}:${a}`;
-    this.metaEl.textContent = t('pageLabel', { page: this.page });
+    // Update the buttons & footer immediately
+    this.footerRef.textContent = `${formatSurahName(meta)} ${s}:${a}`;
     this.btnPrev.disabled = s === 1 && a === 1;
     this.btnNext.disabled = s === 114 && a === meta.v;
     this.syncBookmarkButton();
     this.syncSavedVerse();
-    const activeTab = formatTab(getVisibleTabs()[this.activeTabIndex]);
-    this.footerTab.textContent = activeTab?.label || '';
+    this.syncAudioState(this.audioSnapshot);
 
     // Show cached Arabic text right away if available (with Tajweed when enabled)
     const useTajweed = getState().tajweedEnabled;
@@ -714,7 +772,6 @@ export class VerseSheet {
     const cachedTj = useTajweed ? getCachedVerseTajweed(s, a) : null;
     if (cached) {
       this.page = cached.page;
-      this.metaEl.textContent = `${t('pageLabel', { page: cached.page })} · ${t('juzLabel', { juz: cached.juz })}`;
       this.arabicEl.innerHTML = renderVersePanelHtml(cached.text, cachedTj);
       if (useTajweed && !cachedTj) {
         fetchVerseTajweed(s, a)
@@ -733,19 +790,17 @@ export class VerseSheet {
         .then(([v, rawTj]) => {
           if (token !== this.renderToken) return;
           this.page = v.page;
-          this.metaEl.textContent = `${t('pageLabel', { page: v.page })} · ${t('juzLabel', { juz: v.juz })}`;
           this.arabicEl.innerHTML = renderVersePanelHtml(v.text, rawTj);
           this.syncBookmarkButton();
         })
         .catch(() => {});
     }
 
-    // Reset panel and Verse Panel scroll positions smoothly for the newly selected verse
-    this.swipeTrack.querySelectorAll('.sheet-panel').forEach((p) => {
-      p.scrollTop = 0;
-      this.lastPanelScrollTop.set(p, 0);
-    });
-    if (this.stickyVerseEl) this.stickyVerseEl.scrollTop = 0;
+    // Every verse starts at the top
+    this.panelScroll = new WeakMap();
+    this.verseExpanded = false;
+    this.syncVerseLength();
+    this.scrollPageTo(0);
 
     // Hydrate all 5 modules in parallel so horizontal swiping feels instantaneous
     this.populateTranslation(s, a, token);
@@ -773,27 +828,19 @@ export class VerseSheet {
       }
 
       const byId = new Map(enabled.map((e) => [e.id, e]));
-      inner.innerHTML = items
-        .map((ed) => {
-          const meta = byId.get(ed.id);
-          const dir = meta?.dir || 'ltr';
-          const lang = meta?.lang || 'en';
-          const title = meta?.name || ed.name;
-          const author = meta?.author || ed.translator;
-          return `
-          <article class="study-card">
-            <div class="study-card-head" dir="${dir}">
-              <div>
-                <div class="study-card-title">${escapeHtml(title)}</div>
-                <div class="study-card-sub">${escapeHtml(author)}</div>
-              </div>
-              <span class="lang-badge${dir === 'rtl' ? ' ar' : ''}">${lang.toUpperCase()}</span>
-            </div>
-            <div class="study-prose${dir === 'rtl' ? ' arabic' : ''}" dir="${dir}" lang="${lang}">${formatStudyTextToHtml(ed.text)}</div>
-          </article>
-        `;
-        })
-        .join('');
+      inner.innerHTML =
+        items
+          .map((ed) => {
+            const meta = byId.get(ed.id);
+            const dir = meta?.dir || 'ltr';
+            const lang = meta?.lang || 'en';
+            return this.studyBlock({
+              name: meta?.name || ed.name,
+              dir,
+              body: `<div class="study-prose${dir === 'rtl' ? ' arabic' : ''}" dir="${dir}" lang="${lang}">${formatStudyTextToHtml(ed.text)}</div>`,
+            });
+          })
+          .join('') + this.editSourcesButton('translations', t('editTranslations'));
     } catch {
       if (token !== this.renderToken) return;
       inner.innerHTML = `<div class="empty-state">${escapeHtml(t('errorTranslations'))}</div>`;
@@ -877,29 +924,17 @@ export class VerseSheet {
       const entries = await fetchArabicDictionary(s, a);
       if (token !== this.renderToken) return;
       if (!entries.length) {
-        inner.innerHTML = `
-          <div class="study-card">
-            <div class="study-card-head">
-              <div>
-                <div class="study-card-title" dir="rtl">السراج في بيان غريب القرآن</div>
-                <div class="study-card-sub">${escapeHtml(t('arDictSubShort'))}</div>
-              </div>
-              <span class="lang-badge ar">AR</span>
-            </div>
-            <div class="empty-state" style="padding:18px 8px;">${escapeHtml(t('arDictEmptyNote', { ref: `${s}:${a}` }))}</div>
-          </div>
-        `;
+        inner.innerHTML = this.studyBlock({
+          name: 'السراج في بيان غريب القرآن',
+          dir: 'rtl',
+          body: `<div class="empty-state" style="padding:18px 8px;">${escapeHtml(t('arDictEmptyNote', { ref: `${s}:${a}` }))}</div>`,
+        });
         return;
       }
-      inner.innerHTML = `
-        <article class="study-card">
-          <div class="study-card-head">
-            <div>
-              <div class="study-card-title" dir="rtl">معاني الكلمات — السراج في بيان غريب القرآن</div>
-              <div class="study-card-sub">${escapeHtml(t('arDictSub'))}</div>
-            </div>
-            <span class="lang-badge ar">AR</span>
-          </div>
+      inner.innerHTML = this.studyBlock({
+        name: 'السراج في بيان غريب القرآن',
+        dir: 'rtl',
+        body: `
           <div class="ar-dict-list">
             ${entries
               .map(
@@ -911,9 +946,8 @@ export class VerseSheet {
               `
               )
               .join('')}
-          </div>
-        </article>
-      `;
+          </div>`,
+      });
     } catch {
       if (token !== this.renderToken) return;
       inner.innerHTML = `<div class="empty-state">${escapeHtml(t('errorArDict'))}</div>`;
@@ -927,33 +961,13 @@ export class VerseSheet {
     try {
       const text = await fetchAsbabAlNuzul(s, a);
       if (token !== this.renderToken) return;
-      if (!text) {
-        inner.innerHTML = `
-          <div class="study-card">
-            <div class="study-card-head">
-              <div>
-                <div class="study-card-title">${escapeHtml(t('asbabShortTitle'))}</div>
-                <div class="study-card-sub">${escapeHtml(t('asbabAuthorShort'))}</div>
-              </div>
-              <span class="lang-badge">EN</span>
-            </div>
-            <div class="empty-state" style="padding:18px 8px;">${escapeHtml(t('asbabEmpty', { ref: `${s}:${a}` }))}</div>
-          </div>
-        `;
-        return;
-      }
-      inner.innerHTML = `
-        <article class="study-card">
-          <div class="study-card-head">
-            <div>
-              <div class="study-card-title">${escapeHtml(t('asbabTitle'))}</div>
-              <div class="study-card-sub">${escapeHtml(t('asbabAuthor'))}</div>
-            </div>
-            <span class="lang-badge">EN</span>
-          </div>
-          <div class="study-prose" dir="ltr" lang="en">${formatStudyTextToHtml(text)}</div>
-        </article>
-      `;
+      inner.innerHTML = this.studyBlock({
+        name: `${t('asbabShortTitle')} · ${t('asbabAuthorShort')}`,
+        dir: isRtl() ? 'rtl' : 'ltr',
+        body: text
+          ? `<div class="study-prose" dir="ltr" lang="en">${formatStudyTextToHtml(text)}</div>`
+          : `<div class="empty-state" style="padding:18px 8px;">${escapeHtml(t('asbabEmpty', { ref: `${s}:${a}` }))}</div>`,
+      });
     } catch {
       if (token !== this.renderToken) return;
       inner.innerHTML = `<div class="empty-state">${escapeHtml(t('errorAsbab'))}</div>`;
@@ -973,40 +987,28 @@ export class VerseSheet {
       return;
     }
 
-    // Create skeleton cards in exact configured order immediately so layout stays rock-steady
-    inner.innerHTML = books
-      .map(
-        (b) => `
-        <article class="study-card" data-tafsir-card="${b.id}">
-          <div class="study-card-head" dir="${b.dir}">
-            <div>
-              <div class="study-card-title">${escapeHtml(b.name)}</div>
-              <div class="study-card-sub">${escapeHtml(b.author)}</div>
-            </div>
-            <span class="lang-badge ${b.lang === 'ar' ? 'ar' : ''}">${b.lang.toUpperCase()}</span>
-          </div>
-          <div class="tafsir-card-body">${this.loadingMarkup(t('loadingCommentary'))}</div>
-        </article>
-      `
-      )
-      .join('');
+    // Every book's place first, in the chosen order, so nothing jumps as the texts arrive
+    inner.innerHTML =
+      books
+        .map((b) => this.studyBlock({ id: b.id, name: b.name, dir: b.dir, body: this.loadingMarkup(t('loadingCommentary')) }))
+        .join('') + this.editSourcesButton('tafsir', t('editTafsirBooks'));
 
-    // Fetch each commentary in parallel and slot straight into its ordered card
+    // Fetch each commentary in parallel and put it in its place
     await Promise.all(
       books.map(async (book) => {
-        const card = inner.querySelector(`[data-tafsir-card="${book.id}"] .tafsir-card-body`);
-        if (!card) return;
+        const body = inner.querySelector(`[data-tafsir-block="${book.id}"] .study-body`);
+        if (!body) return;
         try {
           const text = await fetchTafsirVerse(book.id, s, a);
           if (token !== this.renderToken) return;
           if (!text) {
-            card.innerHTML = `<div class="empty-state" style="padding:12px 6px;">${escapeHtml(t('noTafsirEntry', { ref: `${s}:${a}` }))}</div>`;
+            body.innerHTML = `<div class="empty-state" style="padding:12px 6px;">${escapeHtml(t('noTafsirEntry', { ref: `${s}:${a}` }))}</div>`;
           } else {
-            card.innerHTML = `<div class="study-prose ${book.lang === 'ar' ? 'arabic' : ''}" dir="${book.dir}" lang="${book.lang}">${formatStudyTextToHtml(text)}</div>`;
+            body.innerHTML = `<div class="study-prose ${book.lang === 'ar' ? 'arabic' : ''}" dir="${book.dir}" lang="${book.lang}">${formatStudyTextToHtml(text)}</div>`;
           }
         } catch {
           if (token !== this.renderToken) return;
-          card.innerHTML = `<div class="empty-state" style="padding:12px 6px;">${escapeHtml(t('errorTafsirBook', { name: book.shortName }))}</div>`;
+          body.innerHTML = `<div class="empty-state" style="padding:12px 6px;">${escapeHtml(t('errorTafsirBook', { name: book.shortName }))}</div>`;
         }
       })
     );

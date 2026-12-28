@@ -163,9 +163,9 @@ export class OnboardingController {
             isScroll
               ? `
             <div class="slider-control-row ob-slider-row" dir="ltr">
-              <span class="slider-glyph slider-glyph-sm slider-glyph-ar" aria-hidden="true" lang="ar">أ</span>
+              <span class="slider-glyph slider-glyph-sm slider-glyph-ar" aria-hidden="true" lang="ar">نص</span>
               <input id="ob-slider-quran-size" class="range-slider" type="range" min="22" max="50" step="1" value="${state.quranFontSize}" dir="ltr" />
-              <span class="slider-glyph slider-glyph-lg slider-glyph-ar" aria-hidden="true" lang="ar">أ</span>
+              <span class="slider-glyph slider-glyph-lg slider-glyph-ar" aria-hidden="true" lang="ar">نص</span>
             </div>
             <div class="type-preview-arabic ob-arabic-preview" dir="rtl" lang="ar">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
           `

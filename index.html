@@ -50,7 +50,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
@@ -169,47 +169,47 @@
 
   <!-- Tap-and-Hold Verse Sheet / Full-Screen Study Mode -->
   <div id="sheet-backdrop" class="sheet-backdrop hidden" aria-hidden="true"></div>
-  <aside id="verse-sheet" class="verse-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-verse-ref">
-    <div id="sheet-grab-area" class="sheet-grab-area">
-      <div class="sheet-grab-handle" aria-hidden="true"></div>
+  <aside id="verse-sheet" class="verse-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-footer-ref">
+    <div class="sheet-bar">
       <div class="sheet-header">
-        <div class="sheet-title-group">
-          <span id="sheet-verse-ref" class="sheet-verse-ref">Al-Fatihah 1:1</span>
-          <span id="sheet-verse-meta" class="sheet-verse-meta">Page 1 · Juz 1</span>
-        </div>
         <div class="sheet-header-actions">
-          <button id="btn-sheet-play" class="icon-btn icon-btn-subtle sheet-play-btn" type="button" title="Play from this verse" data-i18n-title="titlePlayFromVerse" aria-label="Play recitation from this verse" data-i18n-aria-label="ariaPlayFromVerse">
+          <button id="btn-sheet-play" class="sheet-action sheet-play-btn" type="button" title="Play from this verse" data-i18n-title="titlePlayFromVerse" aria-label="Play recitation from this verse" data-i18n-aria-label="ariaPlayFromVerse">
             <svg class="icon icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
             <svg class="icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+            <span id="sheet-play-label" data-i18n="sheetPlay">Play</span>
           </button>
-          <button id="btn-sheet-bookmark" class="icon-btn icon-btn-subtle sheet-bookmark-btn" type="button" title="Move Reading Bookmark Here" aria-label="Move reading bookmark to this verse" data-i18n-aria-label="ariaSheetBookmark">
+          <button id="sheet-note" class="sheet-action sheet-note" type="button">
+            <svg class="icon note-icon" viewBox="2 2 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5v17M13 8h2.5M13 12h2.5"/></svg>
+            <svg class="icon question-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.3h.01"/></svg>
+            <span data-i18n="noteTitle">Note</span>
+          </button>
+          <button id="btn-sheet-save" class="sheet-action sheet-save-btn" type="button" aria-pressed="false" title="Save verse" aria-label="Save verse">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5.4 5.4 0 0 0-7.7 0L12 6.7l-1.1-1.1a5.4 5.4 0 0 0-7.7 7.7L12 21l8.8-7.7a5.4 5.4 0 0 0 0-7.7z"/></svg>
+            <span data-i18n="sheetSave">Save</span>
+          </button>
+          <button id="btn-sheet-bookmark" class="sheet-action sheet-bookmark-btn" type="button" title="Move Reading Bookmark Here" aria-label="Move reading bookmark to this verse" data-i18n-aria-label="ariaSheetBookmark">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 3a2 2 0 0 0-2 2v16l8-4 8 4V5a2 2 0 0 0-2-2H6z"/>
             </svg>
+            <span data-i18n="bookmark">Bookmark</span>
           </button>
-          <button id="btn-sheet-save" class="icon-btn icon-btn-subtle sheet-save-btn" type="button" aria-pressed="false" title="Save verse" aria-label="Save verse">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5.4 5.4 0 0 0-7.7 0L12 6.7l-1.1-1.1a5.4 5.4 0 0 0-7.7 7.7L12 21l8.8-7.7a5.4 5.4 0 0 0 0-7.7z"/></svg>
-          </button>
-          <button id="btn-sheet-share" class="icon-btn icon-btn-subtle" type="button" title="Share verse" data-i18n-title="titleShareVerse" aria-label="Share verse" data-i18n-aria-label="titleShareVerse">
+          <button id="btn-sheet-share" class="sheet-action" type="button" title="Share verse" data-i18n-title="titleShareVerse" aria-label="Share verse" data-i18n-aria-label="titleShareVerse">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><polyline points="8 7 12 3 16 7"/><path d="M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/></svg>
+            <span data-i18n="shareModalTitle">Share</span>
           </button>
           <div class="sheet-more-wrap">
-            <button id="btn-sheet-more" class="icon-btn icon-btn-subtle" type="button" title="More options" data-i18n-title="titleMoreOptions" aria-label="More options" data-i18n-aria-label="ariaMoreOptions" aria-haspopup="menu" aria-expanded="false">
+            <button id="btn-sheet-more" class="sheet-action" type="button" title="More options" data-i18n-title="titleMoreOptions" aria-label="More options" data-i18n-aria-label="ariaMoreOptions" aria-haspopup="menu" aria-expanded="false">
               <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <circle cx="5" cy="12" r="1.8"/>
                 <circle cx="12" cy="12" r="1.8"/>
                 <circle cx="19" cy="12" r="1.8"/>
               </svg>
+              <span data-i18n="sheetMore">More</span>
             </button>
             <div id="sheet-more-menu" class="sheet-more-menu hidden" role="menu">
               <button id="btn-more-copy" class="sheet-more-item" type="button" role="menuitem">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 <span data-i18n="menuCopyVerse">Copy Arabic Verse</span>
-              </button>
-              <button id="btn-more-fullscreen" class="sheet-more-item" type="button" role="menuitem">
-                <svg class="icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                <svg class="icon-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                <span id="more-fullscreen-label">Full Screen</span>
               </button>
               <div class="sheet-more-sep" aria-hidden="true"></div>
               <button id="btn-more-play-single" class="sheet-more-item" type="button" role="menuitem">
@@ -231,27 +231,25 @@
               </button>
             </div>
           </div>
-          <button id="btn-sheet-close" class="icon-btn icon-btn-subtle" type="button" aria-label="Close verse sheet" data-i18n-aria-label="ariaCloseSheet">
+          <button id="btn-sheet-close" class="sheet-action" type="button" aria-label="Close Study Mode" data-i18n-aria-label="ariaCloseSheet">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"/>
               <line x1="6" y1="6" x2="18" y2="18"/>
             </svg>
+            <span data-i18n="sheetClose">Close</span>
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Sticky Arabic Verse Banner -->
-    <div id="sheet-sticky-verse" class="sheet-sticky-verse">
-      <p id="sheet-arabic-text" class="sheet-arabic-text" dir="rtl" lang="ar"></p>
+    <!-- The verse, tabs and panels scroll together; the bars above and below stay -->
+    <div id="sheet-scroll" class="sheet-scroll">
+    <div class="sheet-verse">
+      <div id="sheet-verse-clip" class="sheet-verse-clip">
+        <p id="sheet-arabic-text" class="sheet-arabic-text" dir="rtl" lang="ar"></p>
+      </div>
+      <button id="btn-verse-expand" class="sheet-verse-expand hidden" type="button" aria-expanded="false" aria-controls="sheet-verse-clip"></button>
     </div>
-
-    <!-- The verse's note, or a way to add one (which also saves the verse) -->
-    <button id="sheet-note" class="sheet-note" type="button">
-      <svg viewBox="2 2 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5v17M13 8h2.5M13 12h2.5"/></svg>
-      <svg class="question-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.3h.01"/></svg>
-      <span id="sheet-note-text" dir="auto"></span>
-    </button>
 
     <!-- Swipeable Tab Strip (order mirrors Settings -> Verse Study Tabs) -->
     <nav id="sheet-tabs" class="sheet-tabs" role="tablist" aria-label="Reference modules" data-i18n-aria-label="ariaReferenceModules">
@@ -267,6 +265,7 @@
     <div id="sheet-swipe-viewport" class="sheet-swipe-viewport">
       <div id="sheet-swipe-track" class="sheet-swipe-track"></div>
     </div>
+    </div>
 
     <!-- Locked Prev/Next Verse Footer -->
     <footer class="sheet-footer">
@@ -280,7 +279,6 @@
       </button>
       <div class="sheet-footer-center">
         <span id="sheet-footer-ref" class="sheet-footer-ref">1:1</span>
-        <span id="sheet-footer-tab" class="sheet-footer-tab">Translation</span>
       </div>
       <button id="btn-verse-next" class="verse-step-btn" type="button" aria-label="Next verse" data-i18n-aria-label="ariaNextVerse">
         <span data-i18n="next">Next</span>
@@ -402,12 +400,13 @@
                 <span data-i18n="arabicQuranText">Arabic Quran Text</span>
                 <span id="val-quran-size" class="slider-val">32 px</span>
               </div>
-              <div class="slider-control-row" dir="ltr">
-                <span class="slider-glyph slider-glyph-sm slider-glyph-ar" aria-hidden="true" lang="ar">أ</span>
+              <div class="slider-control-row" id="quran-size-row" dir="ltr">
+                <span class="slider-glyph slider-glyph-sm slider-glyph-ar" aria-hidden="true" lang="ar">نص</span>
                 <input id="slider-quran-size" class="range-slider" type="range" min="22" max="50" step="1" value="32" dir="ltr" />
-                <span class="slider-glyph slider-glyph-lg slider-glyph-ar" aria-hidden="true" lang="ar">أ</span>
+                <span class="slider-glyph slider-glyph-lg slider-glyph-ar" aria-hidden="true" lang="ar">نص</span>
               </div>
               <div class="type-preview-arabic" id="preview-arabic" dir="rtl" lang="ar">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
+              <div class="ob-note ob-page-fit-note hidden" id="quran-size-note" data-i18n="obSetupPageFitNote">Classic Page View auto-fits a full 15-line page to your screen.</div>
             </div>
 
             <div class="slider-field">
@@ -416,9 +415,9 @@
                 <span id="val-study-size" class="slider-val">16 px</span>
               </div>
               <div class="slider-control-row" dir="ltr">
-                <span class="slider-glyph slider-glyph-sm" aria-hidden="true"><span class="glyph-en">A</span><span class="glyph-ar" lang="ar">أ</span></span>
+                <span class="slider-glyph slider-glyph-sm" aria-hidden="true"><span class="glyph-en">A</span><span class="glyph-ar" lang="ar">نص</span></span>
                 <input id="slider-study-size" class="range-slider" type="range" min="14" max="24" step="1" value="16" dir="ltr" />
-                <span class="slider-glyph slider-glyph-lg" aria-hidden="true"><span class="glyph-en">A</span><span class="glyph-ar" lang="ar">أ</span></span>
+                <span class="slider-glyph slider-glyph-lg" aria-hidden="true"><span class="glyph-en">A</span><span class="glyph-ar" lang="ar">نص</span></span>
               </div>
               <div class="type-preview-study" id="preview-study" data-i18n="previewStudySample">In the name of Allah, the Entirely Merciful, the Especially Merciful.</div>
             </div>

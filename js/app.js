@@ -199,8 +199,8 @@ async function boot() {
     onSavedChange: () => reader.refreshSavedHighlights(),
     onEditNote: (verse) => modals.openNote(verse),
     onConfirmUnsave: (verse) => modals.openUnsaveConfirm(verse),
-    onEditTabs: () => {
-      modals.openSettings('study-tabs');
+    onEditTabs: (page = 'study-tabs') => {
+      modals.openSettings(page);
     },
     onOpenShare: ({ surah, ayah, page }) => {
       modals.openShare({ surah, ayah, page });

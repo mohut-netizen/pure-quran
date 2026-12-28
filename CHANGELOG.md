@@ -4,6 +4,13 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v120
+- Redesigned Study Mode: always full screen, labeled buttons, and the whole page scrolls
+- Drag down from the top to close Study Mode
+- Long verses are shortened, with a button to show the full verse
+- Translations and tafsir fill the full width, with buttons to edit your books
+- Easier-to-read Arabic font for tafsir and dictionary definitions
+
 ### v119
 - Restart button in the audio player plays the current verse from the beginning
 - Focus Mode now hides the audio player too, while the recitation carries on
@@ -46,7 +53,7 @@ The main updates to the app, newest first. Small fixes are left out.
 - The app reopens exactly where you left off
 
 ### v103
-- Full-screen study page
+- Full-screen Study Mode
 
 ### v100
 - Tajweed colors, with a color key and guide
@@ -58,7 +65,7 @@ The main updates to the app, newest first. Small fixes are left out.
 ## December 24–26, 2026 (before v100)
 
 - Two reading modes: continuous scroll and 15-line page view
-- Study page for every verse: translations, tafsir, word-by-word, Arabic dictionary and cause of revelation
+- Study Mode for every verse: translations, tafsir, word-by-word, Arabic dictionary and cause of revelation
 - Audio recitation with a choice of reciters
 - Share or copy a verse, a range or a full page, including audio as MP3
 - English and Arabic interface

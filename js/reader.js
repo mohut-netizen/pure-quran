@@ -194,7 +194,7 @@ export class QuranReader {
   }
 
   bindEvents() {
-    // Long-press or double-tap a verse to open Study Sheet; single-tap toggles chrome bars
+    // Long-press or double-tap a verse to open Study Mode; single-tap toggles chrome bars
     this.root.addEventListener('pointerdown', (e) => this.handlePointerDown(e));
     this.root.addEventListener('pointermove', (e) => this.handlePointerMove(e));
     this.root.addEventListener('pointerup', (e) => this.handlePointerUp(e));
@@ -324,7 +324,7 @@ export class QuranReader {
       const key = `${s}:${a}`;
       const now = Date.now();
 
-      // Double-tap on the same verse opens Study Sheet (alternative to tap-and-hold)
+      // Double-tap on the same verse opens Study Mode (alternative to tap-and-hold)
       if (this.lastVerseTapKey === key && now - this.lastVerseTapTime < 280) {
         this.lastVerseTapTime = 0;
         this.lastVerseTapKey = null;
@@ -1023,7 +1023,7 @@ export class QuranReader {
     const mode = getState().readingMode;
     const container = mode === 'page' ? this.pageBody : this.contPages;
     let target = container?.querySelector(selector);
-    // The reader stays still behind the study sheet
+    // The reader stays still behind Study Mode
     const canMove = () => !document.body.classList.contains('sheet-open');
 
     if (!target && canMove()) {

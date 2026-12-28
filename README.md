@@ -4,7 +4,7 @@ A distraction-free Progressive Web App designed for reading and understanding th
 
 ## Core Features
 - **Two reading modes**: Continuous Scroll reading with resizable text & Classic Page View with authentic **15-line Madani Mushaf (1441H print)** 
-- A quickly accessible **tap-and-hold study sheet** with multi-language Tafsir, translations, bilingual word-by-word view with native pronunciation, Arabic dictionary for special words, and *Asbab al-Nuzul* (circumstances of revelation).
+- A quickly accessible **tap-and-hold study mode** with multi-language Tafsir, translations, bilingual word-by-word view with native pronunciation, Arabic dictionary for special words, and *Asbab al-Nuzul* (circumstances of revelation).
 - **Tajweed mode** (color coded)
 - **Audio playback** with famous reciters, adjustable playback speeds, and options to loop verses
 - Reading bookmark for **one-tap navigation** to last bookmarked verse
@@ -24,7 +24,7 @@ These are also listed in the app under Settings → About → Sources & Credits.
 - **Quran font** (`UthmanicHafs1Ver18.woff2`): © 2010 King Fahd Glorious Quran Printing Complex. Free to use, copy and distribute; not to be sold or modified.
 - **Surah name font** (`sura_names.woff2`): [Quran Foundation](https://quran.foundation), from [quran.com-frontend-next](https://github.com/quran/quran.com-frontend-next).
 - **Bismillah font** (`bismillah.woff2`): source not yet identified. The file names no author or license.
-- **Interface fonts** (Amiri, Amiri Quran, IBM Plex Sans Arabic, Inter, Lora): [Google Fonts](https://fonts.google.com).
+- **Interface fonts** (Amiri, Amiri Quran, IBM Plex Sans Arabic, Inter, Lora, Noto Naskh Arabic): [Google Fonts](https://fonts.google.com).
 - **Quran text, words and translations**: [AlQuran Cloud](https://alquran.cloud/api) and [Quran.com API v4](https://api.quran.com). Translators are named in the app.
 - **Tafsir and Asbab al-Nuzul**: [`spa5k/tafsir_api`](https://github.com/spa5k/tafsir_api) via jsDelivr. Authors are named in the app.
 - **Arabic word meanings** (*Al-Siraj*): [QuranEnc](https://quranenc.com).

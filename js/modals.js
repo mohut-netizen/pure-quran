@@ -844,6 +844,12 @@ export class ModalsController {
 
     document.getElementById('slider-quran-size').value = String(state.quranFontSize);
     document.getElementById('val-quran-size').textContent = t('sizePx', { size: state.quranFontSize });
+    // Classic Page View sizes its own text, so the slider would do nothing there
+    const isPageView = state.readingMode === 'page';
+    for (const id of ['val-quran-size', 'quran-size-row', 'preview-arabic']) {
+      document.getElementById(id).classList.toggle('hidden', isPageView);
+    }
+    document.getElementById('quran-size-note').classList.toggle('hidden', !isPageView);
     document.getElementById('slider-study-size').value = String(state.studyFontSize);
     document.getElementById('val-study-size').textContent = t('sizePx', { size: state.studyFontSize });
 

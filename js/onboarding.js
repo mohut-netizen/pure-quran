@@ -10,14 +10,31 @@ import {
 import { applyLanguageToDocument, t } from './i18n.js';
 import { applyTheme } from './theme.js';
 
-const TOTAL_STEPS = 2;
+const TOTAL_STEPS = 3;
+
+const GESTURES = [
+  {
+    title: 'obGestureTap',
+    desc: 'obGestureTapDesc',
+    icon: '<circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="7.5"/>',
+  },
+  {
+    title: 'obGestureDouble',
+    desc: 'obGestureDoubleDesc',
+    icon: '<path d="M6.5 3.5h11a2 2 0 0 1 2 2V14l-6 6.5h-7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2z"/><path d="M19 14h-3.5a2 2 0 0 0-2 2v4M8.2 7.8h7.6M8.2 11.2h5"/>',
+  },
+  {
+    title: 'obGestureHold',
+    desc: 'obGestureHoldDesc',
+    icon: '<path d="M12 6.5C10 5 7 4.5 3.5 4.5v13.5c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.5C17 4.5 14 5 12 6.5zM12 6.5V20"/>',
+  },
+];
 
 export class OnboardingController {
-  constructor({ onLanguageChange, onModeChange, onSettingsSync, onComplete }) {
+  constructor({ onLanguageChange, onModeChange, onSettingsSync }) {
     this.onLanguageChange = onLanguageChange;
     this.onModeChange = onModeChange;
     this.onSettingsSync = onSettingsSync;
-    this.onComplete = onComplete;
 
     this.overlay = document.getElementById('onboarding-overlay');
     this.stage = document.getElementById('ob-stage');
@@ -79,7 +96,6 @@ export class OnboardingController {
       }
     }, 260);
     if (this.onSettingsSync) this.onSettingsSync();
-    if (this.onComplete) this.onComplete();
   }
 
   goToStep(idx) {
@@ -118,6 +134,24 @@ export class OnboardingController {
             <span class="ob-lang-name" lang="ar">العربية</span>
           </button>
         </div>
+      `;
+    }
+
+    if (this.step === 2) {
+      return `
+        <h2 class="ob-title">${escapeHtml(t('obGesturesTitle'))}</h2>
+        <ul class="ob-gestures">
+          ${GESTURES.map(({ title, desc, icon }) => `
+            <li class="ob-gesture">
+              <span class="ob-gesture-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>
+              </span>
+              <span>
+                <strong class="ob-gesture-title">${escapeHtml(t(title))}</strong>
+                <span class="ob-gesture-desc">${escapeHtml(t(desc))}</span>
+              </span>
+            </li>`).join('')}
+        </ul>
       `;
     }
 
@@ -233,6 +267,6 @@ export class OnboardingController {
     this.btnBack.textContent = t('obBack');
     this.btnBack.classList.toggle('invisible', this.step === 0);
 
-    this.btnNext.textContent = this.step === 0 ? t('obGetStarted') : t('obStartReading');
+    this.btnNext.textContent = this.step < TOTAL_STEPS - 1 ? t('obGetStarted') : t('obStartReading');
   }
 }

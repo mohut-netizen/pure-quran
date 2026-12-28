@@ -1,5 +1,5 @@
 import { getSurahMeta, hizbQuarterOnPage, TOTAL_PAGES } from './meta.js';
-import { dismissHint, getState } from './store.js';
+import { getState } from './store.js';
 import { initTheme, toggleLightDarkOverride } from './theme.js';
 import { refreshPrintColors } from './print-font.js';
 import { applyLanguageToDocument, formatHizbStart, formatSurahName, isRtl, setTopBarSurah, t } from './i18n.js';
@@ -155,23 +155,6 @@ async function boot() {
     onError: () => showToast(t('toastAudioError')),
   });
 
-  const scheduleGestureHint = () => {
-    const hint = document.getElementById('gesture-hint');
-    if (!hint || getState().hintDismissed) return;
-    let hideTimer = null;
-    const dismiss = () => {
-      if (hideTimer) clearTimeout(hideTimer);
-      hint.classList.add('hidden');
-      dismissHint();
-    };
-    setTimeout(() => {
-      if (onboarding?.isOpen) return;
-      hint.classList.remove('hidden');
-      hideTimer = setTimeout(dismiss, 10000);
-    }, 900);
-    document.getElementById('btn-dismiss-hint').addEventListener('click', dismiss, { once: true });
-  };
-
   onboarding = new OnboardingController({
     onLanguageChange: () => {
       updateHud({
@@ -195,7 +178,6 @@ async function boot() {
     onSettingsSync: () => {
       modals.syncSettingsUI();
     },
-    onComplete: () => scheduleGestureHint(),
   });
 
   sheet = new VerseSheet({
@@ -258,12 +240,7 @@ async function boot() {
       audio.pause();
       sheet.syncAudioState(audio.getSnapshot());
     },
-    onSaveVerse: (verse) => {
-      // The first-visit hint would sit behind the "Verse saved" message
-      const hint = document.getElementById('gesture-hint');
-      if (!hint.classList.contains('hidden')) document.getElementById('btn-dismiss-hint').click();
-      sheet.saveOrEditNote(verse);
-    },
+    onSaveVerse: (verse) => sheet.saveOrEditNote(verse),
     onToast: showToast,
     onHudUpdate: updateHud,
   });
@@ -394,11 +371,6 @@ async function boot() {
     const toastKey = next === 'dark' ? 'toastDarkMode' : next === 'sepia' ? 'toastSepiaMode' : 'toastLightMode';
     showToast(t(toastKey));
   });
-
-  // First-visit gentle gesture hint (deferred until onboarding is finished)
-  if (!onboarding.shouldShow()) {
-    scheduleGestureHint();
-  }
 
   // Keyboard shortcuts for desktop/iPad hardware keyboards
   document.addEventListener('keydown', (e) => {

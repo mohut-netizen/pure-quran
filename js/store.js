@@ -62,7 +62,6 @@ const DEFAULT_STATE = {
     overrideTheme: null, // 'light' | 'dark' | null
     overrideUntil: null, // epoch ms | null
   },
-  hintDismissed: false,
   wordHintSeen: false,
   onboardingCompleted: false,
   audio: {
@@ -165,7 +164,6 @@ function mergeState(saved) {
           ? 'sepia'
           : 'light',
     },
-    hintDismissed: Boolean(saved.hintDismissed),
     wordHintSeen: Boolean(saved.wordHintSeen),
     onboardingCompleted: Boolean(saved.onboardingCompleted),
     audio: {
@@ -568,12 +566,6 @@ export function updateThemePrefs(partial) {
   }
   state.theme = next;
   emit('theme');
-}
-
-export function dismissHint() {
-  if (state.hintDismissed) return;
-  state.hintDismissed = true;
-  persist();
 }
 
 /** Erases everything this app saved. Other sites on the same address keep their data. */

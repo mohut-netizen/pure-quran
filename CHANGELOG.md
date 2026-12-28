@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v124
+- New welcome page explaining the three gestures: tap, double-tap and hold
+- Removed the gesture popup that appeared while reading
+
 ### v123
 - Double-tap a verse to save it, or to open its note if it's already saved (hold a verse for Study Mode)
 - Saved verses are now green instead of red

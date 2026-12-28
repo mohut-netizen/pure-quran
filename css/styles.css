@@ -1203,9 +1203,9 @@ body.chrome-hidden .page-info {
 }
 
 /* ============================================================
-   Gesture Hint & Toast
+   Hint & Toast
    ============================================================ */
-.gesture-hint {
+.hint-bubble {
   position: fixed;
   bottom: calc(92px + var(--safe-bottom));
   left: 50%;
@@ -1228,7 +1228,7 @@ body.chrome-hidden .page-info {
   transition: opacity 0.28s ease;
 }
 
-html[lang="ar"] .gesture-hint {
+html[lang="ar"] .hint-bubble {
   font-size: 15px;
   line-height: 1.55;
   padding: 10px 16px 10px 12px;
@@ -1242,14 +1242,14 @@ html[lang="ar"] .gesture-hint {
 }
 
 @media (max-width: 520px) {
-  .gesture-hint {
+  .hint-bubble {
     width: max-content;
     white-space: normal;
     border-radius: 16px;
   }
 }
 
-.gesture-hint button {
+.hint-bubble button {
   flex-shrink: 0;
   border: none;
   background: rgba(255, 255, 255, 0.22);
@@ -3757,7 +3757,7 @@ html[dir="rtl"] .nav-pill {
   padding: 6px 4px 6px 10px;
 }
 
-html[dir="rtl"] .gesture-hint {
+html[dir="rtl"] .hint-bubble {
   padding: 7px 14px 7px 9px;
 }
 
@@ -4224,6 +4224,61 @@ html[lang="ar"] .ob-setup-label {
 .ob-page-fit-note {
   margin-top: 2px;
   text-align: center;
+}
+
+.ob-gestures {
+  list-style: none;
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.ob-gesture {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+  text-align: start;
+}
+
+.ob-gesture + .ob-gesture {
+  border-top: 1px solid var(--border);
+}
+
+.ob-gesture-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ob-gesture-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.ob-gesture-title {
+  display: block;
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ob-gesture-desc {
+  display: block;
+  margin-top: 3px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+html[lang="ar"] .ob-gesture-desc {
+  font-size: 15.5px;
+  line-height: 1.7;
 }
 
 .ob-footer .primary-btn,

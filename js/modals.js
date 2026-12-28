@@ -107,10 +107,11 @@ const questionLabel = () =>
   `<span class="question-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.3h.01"/></svg>${escapeHtml(t('question'))}</span>`;
 
 export class ModalsController {
-  constructor({ onNavigate, onModeChange, onSettingsChange, onAudioMode, onAudioReciter, onAudioSpeed, onAudioRepeat, onAudioPlayRange, onSavedChange, onUnsaveConfirmed, onToast }) {
+  constructor({ onNavigate, onModeChange, onSettingsChange, onHoldPlace, onAudioMode, onAudioReciter, onAudioSpeed, onAudioRepeat, onAudioPlayRange, onSavedChange, onUnsaveConfirmed, onToast }) {
     this.onNavigate = onNavigate;
     this.onModeChange = onModeChange;
     this.onSettingsChange = onSettingsChange;
+    this.onHoldPlace = onHoldPlace;
     this.onAudioMode = onAudioMode;
     this.onAudioReciter = onAudioReciter;
     this.onAudioSpeed = onAudioSpeed;
@@ -818,20 +819,8 @@ export class ModalsController {
     });
 
     // Typography sliders
-    const qSlider = document.getElementById('slider-quran-size');
-    const sSlider = document.getElementById('slider-study-size');
-    qSlider.addEventListener('input', () => {
-      const val = Number(qSlider.value);
-      setTypography({ quranFontSize: val });
-      document.documentElement.style.setProperty('--quran-font-size', `${val}px`);
-      document.getElementById('val-quran-size').textContent = t('sizePx', { size: val });
-    });
-    sSlider.addEventListener('input', () => {
-      const val = Number(sSlider.value);
-      setTypography({ studyFontSize: val });
-      document.documentElement.style.setProperty('--study-font-size', `${val}px`);
-      document.getElementById('val-study-size').textContent = t('sizePx', { size: val });
-    });
+    this.bindTextSize('quran', 'quranFontSize');
+    this.bindTextSize('study', 'studyFontSize');
 
     // Theme mode selector
     document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
@@ -949,6 +938,25 @@ export class ModalsController {
     document.getElementById('btn-reset-app-export').classList.toggle('hidden', isEmpty);
   }
 
+  /** A text size has a slider in Settings and one in the layout menu, where the text resizes in view. */
+  bindTextSize(name, setting) {
+    const inSettings = document.getElementById(`slider-${name}-size`);
+    const inMenu = document.getElementById(`menu-slider-${name}-size`);
+    let keepPlace = null;
+    for (const slider of [inSettings, inMenu]) {
+      slider.addEventListener('input', () => {
+        const val = Number(slider.value);
+        if (slider === inMenu) keepPlace ??= this.onHoldPlace();
+        setTypography({ [setting]: val });
+        document.documentElement.style.setProperty(`--${name}-font-size`, `${val}px`);
+        document.getElementById(`val-${name}-size`).textContent = t('sizePx', { size: val });
+        (slider === inMenu ? inSettings : inMenu).value = String(val);
+        keepPlace?.();
+      });
+      slider.addEventListener('change', () => { keepPlace = null; });
+    }
+  }
+
   syncSettingsUI() {
     const state = getState();
     this.syncSavedTransfer();
@@ -975,6 +983,13 @@ export class ModalsController {
     document.getElementById('quran-size-note').classList.toggle('hidden', !isPageView);
     document.getElementById('slider-study-size').value = String(state.studyFontSize);
     document.getElementById('val-study-size').textContent = t('sizePx', { size: state.studyFontSize });
+
+    // The layout menu shows only the sizes of text on screen
+    const isTranslation = state.readingMode === 'translation';
+    document.getElementById('menu-slider-quran-size').value = String(state.quranFontSize);
+    document.getElementById('menu-slider-study-size').value = String(state.studyFontSize);
+    document.getElementById('menu-quran-size').classList.toggle('hidden', isTranslation && !state.translationView.arabic);
+    document.getElementById('menu-study-size').classList.toggle('hidden', !isTranslation);
 
     // Tajweed colors toggle + Reference Sheet shortcut visibility
     const tjEnabled = Boolean(state.tajweedEnabled);

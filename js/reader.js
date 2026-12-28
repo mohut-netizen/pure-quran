@@ -696,6 +696,21 @@ export class QuranReader {
     }
   }
 
+  /** Remembers the verse being read; the function it returns puts that verse back after its text changes size. */
+  holdPlace() {
+    const line = this.readingTop();
+    const verse = [...this.contPages.querySelectorAll('.ayah-span')].find((v) => v.getBoundingClientRect().bottom > line);
+    if (!verse) return () => {};
+    const { top, height } = verse.getBoundingClientRect();
+    const below = Math.max(0, top - line);
+    const share = Math.max(0, line - top) / height;
+    return () => {
+      const rect = verse.getBoundingClientRect();
+      if (!rect.height) return;
+      window.scrollBy({ top: rect.top + share * rect.height - line - below, behavior: 'instant' });
+    };
+  }
+
   /** Loads the previous or next page whenever the text's start or end is near the screen. */
   loadNearbyPages() {
     if (getState().readingMode === 'page' || !this.loadedPages.length) return;

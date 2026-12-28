@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v132
+- Change the text size from the layout menu and watch the page resize as you drag, without losing your place
+- On phones, surah headers grow with larger text so they stay easy to read
+
 ### v131
 - On phones, one drag raises the surah details and keeps scrolling the text
 

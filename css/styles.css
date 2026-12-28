@@ -514,6 +514,9 @@ body:not(.mode-translation) .translation-options {
   bottom: calc(100% + 16px);
   z-index: 2;
   min-width: 236px;
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 84px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
@@ -558,6 +561,29 @@ html[dir="rtl"] .layout-menu {
 .layout-menu .toggle-row {
   min-height: 42px;
   color: var(--text-primary);
+}
+
+.menu-text-sizes {
+  margin-top: 6px;
+  padding: 8px 14px 6px;
+  border-top: 1px solid var(--border);
+}
+
+/* Classic Page View sizes its own text */
+body.mode-page .menu-text-sizes {
+  display: none;
+}
+
+.menu-text-sizes label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* A taller touch area than the thin line that is drawn */
+.menu-text-sizes .range-slider {
+  height: 36px;
+  background: linear-gradient(var(--border-strong), var(--border-strong)) center / 100% 4px no-repeat;
 }
 
 .settings-section .translation-options {
@@ -792,6 +818,8 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
   margin: 24px auto 14px;
   width: 100%;
   aspect-ratio: 640 / 62;
+  /* Grows from its usual height with text above the default size, on phones up to 50px */
+  min-height: min(50px, calc((100vw - 36px) * 62 / 640 + max(0px, var(--quran-font-size) - 32px) * 0.83));
   user-select: none;
 }
 
@@ -813,7 +841,8 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
 /* Unified stylized Thuluth SurahNames calligraphy across ALL 114 surahs */
 .surah-banner-calligraphy {
   font-family: 'SurahNames', var(--font-arabic);
-  font-size: clamp(24px, 5.6vw, 40px);
+  /* Follows the text above its default size, up to 34px where it would be smaller */
+  font-size: max(clamp(24px, 5.6vw, 40px), min(34px, calc(24px + (var(--quran-font-size) - 32px) * 0.56)));
   line-height: 1;
   color: var(--text-arabic);
   display: inline-flex;

@@ -259,6 +259,7 @@ async function boot() {
     onModeChange: (mode) => {
       reader.switchMode(mode);
     },
+    onHoldPlace: () => reader.holdPlace(),
     onSettingsChange: (key) => {
       if (key === 'displayPrefs') {
         reader.refreshBreakLabels();
@@ -377,7 +378,7 @@ async function boot() {
     toggleLayoutMenu(layoutMenu.classList.contains('hidden'));
   });
   document.addEventListener('click', (e) => {
-    if (e.target.closest('#btn-layout-quick, #layout-menu .translation-options, #layout-menu [data-setting-mode="translation"]')) return;
+    if (e.target.closest('#btn-layout-quick, #layout-menu .translation-options, #layout-menu .menu-text-sizes, #layout-menu [data-setting-mode="translation"]')) return;
     toggleLayoutMenu(false);
   });
 

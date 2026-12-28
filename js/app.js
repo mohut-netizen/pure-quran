@@ -258,6 +258,12 @@ async function boot() {
       audio.pause();
       sheet.syncAudioState(audio.getSnapshot());
     },
+    onSaveVerse: (verse) => {
+      // The first-visit hint would sit behind the "Verse saved" message
+      const hint = document.getElementById('gesture-hint');
+      if (!hint.classList.contains('hidden')) document.getElementById('btn-dismiss-hint').click();
+      sheet.saveOrEditNote(verse);
+    },
     onToast: showToast,
     onHudUpdate: updateHud,
   });

@@ -661,14 +661,14 @@ export class VerseSheet {
   }
 
   /** Kept with a saved verse, so the list shows how it begins, also offline. */
-  getSavedText() {
-    const text = getCachedVerse(this.surah, this.ayah)?.text || '';
-    return stripLeadingBismillah(text, this.surah, this.ayah);
+  getSavedText(surah, ayah) {
+    const text = getCachedVerse(surah, ayah)?.text || '';
+    return stripLeadingBismillah(text, surah, ayah);
   }
 
-  /** The first tap saves the verse and offers a note; later taps open its note. */
-  saveOrEditNote() {
-    const verse = { surah: this.surah, ayah: this.ayah, text: this.getSavedText() };
+  /** The first time saves the verse and offers a note; after that, opens its note. */
+  saveOrEditNote({ surah, ayah } = this) {
+    const verse = { surah, ayah, text: this.getSavedText(surah, ayah) };
     if (getSavedVerse(verse.surah, verse.ayah)) {
       this.onEditNote(verse);
       return;

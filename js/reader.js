@@ -61,8 +61,9 @@ function savedVerseKeys() {
 }
 
 export class QuranReader {
-  constructor({ onOpenVerse, onToast, onHudUpdate }) {
+  constructor({ onOpenVerse, onSaveVerse, onToast, onHudUpdate }) {
     this.onOpenVerse = onOpenVerse;
+    this.onSaveVerse = onSaveVerse;
     this.onToast = onToast;
     this.onHudUpdate = onHudUpdate;
 
@@ -194,7 +195,7 @@ export class QuranReader {
   }
 
   bindEvents() {
-    // Long-press or double-tap a verse to open Study Mode; single-tap toggles chrome bars
+    // Long-press a verse to open Study Mode, double-tap to save it; single-tap toggles chrome bars
     this.root.addEventListener('pointerdown', (e) => this.handlePointerDown(e));
     this.root.addEventListener('pointermove', (e) => this.handlePointerMove(e));
     this.root.addEventListener('pointerup', (e) => this.handlePointerUp(e));
@@ -320,11 +321,10 @@ export class QuranReader {
     if (ayahEl) {
       const s = Number(ayahEl.dataset.surah);
       const a = Number(ayahEl.dataset.ayah);
-      const p = Number(ayahEl.dataset.page);
       const key = `${s}:${a}`;
       const now = Date.now();
 
-      // Double-tap on the same verse opens Study Mode (alternative to tap-and-hold)
+      // Double-tap on the same verse saves it, or opens its note if already saved
       if (this.lastVerseTapKey === key && now - this.lastVerseTapTime < 280) {
         this.lastVerseTapTime = 0;
         this.lastVerseTapKey = null;
@@ -336,8 +336,7 @@ export class QuranReader {
         if (navigator.vibrate) {
           try { navigator.vibrate(10); } catch {}
         }
-        this.setSelectedVerse(s, a);
-        this.onOpenVerse({ surah: s, ayah: a, page: p });
+        this.onSaveVerse({ surah: s, ayah: a });
         return;
       }
 

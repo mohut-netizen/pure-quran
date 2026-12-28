@@ -38,7 +38,7 @@ const DEFAULT_STATE = {
     page: 1,
     updatedAt: null,
   },
-  // Verses kept with the heart button, newest first: { surah, ayah, text, note }
+  // Verses kept with the Save button, newest first: { surah, ayah, text, note }
   savedVerses: [],
   tabOrder: REFERENCE_TABS.map((t) => t.id),
   hiddenTabs: [],

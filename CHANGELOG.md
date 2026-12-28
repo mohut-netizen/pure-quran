@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v123
+- Double-tap a verse to save it, or to open its note if it's already saved (hold a verse for Study Mode)
+- Saved verses are now green instead of red
+
 ### v122
 - One Save button: save a verse in one tap, then add a note if you want
 - Edit notes and remove verses right from the Saved tab

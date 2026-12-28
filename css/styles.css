@@ -708,7 +708,8 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
 
 .bismillah-line {
   font-family: 'BismillahCalligraphy', var(--font-arabic);
-  font-size: calc(var(--quran-font-size) * 1.48);
+  /* One glyph, 6.42em wide, that cannot wrap: it grows with the text only until it fills the column */
+  font-size: min(calc(var(--quran-font-size) * 1.48), calc((100vw - 36px) / 6.42));
   line-height: 1.05;
   color: var(--text-arabic);
   text-align: center;

@@ -217,9 +217,13 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                 <span data-i18n="menuPlaySingle">Play This Verse Only</span>
               </button>
+              <button id="btn-more-play-range" class="sheet-more-item" type="button" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14M19 5v14M9 12h6"/></svg>
+                <span data-i18n="menuPlayRange">Play a Range…</span>
+              </button>
               <button id="btn-more-audio-settings" class="sheet-more-item" type="button" role="menuitem">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-                <span data-i18n="menuAudioSettings">Audio Settings…</span>
+                <span data-i18n="menuAudioSettings">Playback Options…</span>
               </button>
               <div class="sheet-more-sep" aria-hidden="true"></div>
               <button id="btn-more-edit-tabs" class="sheet-more-item" type="button" role="menuitem">
@@ -243,9 +247,10 @@
       <p id="sheet-arabic-text" class="sheet-arabic-text" dir="rtl" lang="ar"></p>
     </div>
 
-    <!-- Note on a saved verse (only shown while the verse is saved) -->
-    <button id="sheet-note" class="sheet-note hidden" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    <!-- The verse's note, or a way to add one (which also saves the verse) -->
+    <button id="sheet-note" class="sheet-note" type="button">
+      <svg viewBox="2 2 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5v17M13 8h2.5M13 12h2.5"/></svg>
+      <svg class="question-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.3h.01"/></svg>
       <span id="sheet-note-text" dir="auto"></span>
     </button>
 
@@ -328,6 +333,10 @@
         </div>
 
         <div id="nav-panel-saved" class="nav-panel hidden">
+          <div id="saved-filter" class="segmented saved-filter hidden" role="group" aria-label="Show" data-i18n-aria-label="ariaSavedFilter">
+            <button type="button" class="seg-btn active" data-saved-filter="all" data-i18n="savedFilterAll">All</button>
+            <button type="button" class="seg-btn" data-saved-filter="questions" data-i18n="savedFilterQuestions">Questions</button>
+          </div>
           <div id="saved-list" class="surah-list"></div>
         </div>
 
@@ -549,6 +558,7 @@
                 <button type="button" id="btn-import-saved" class="secondary-btn settings-tour-btn" data-i18n="btnImport">Import</button>
                 <input type="file" id="import-saved-file" class="hidden" accept=".json,application/json" />
               </div>
+              <button type="button" id="btn-delete-saved" class="secondary-btn settings-tour-btn danger-text" data-i18n="btnDeleteSaved">Delete All Saved Verses &amp; Notes</button>
             </div>
             <p class="settings-hint" data-i18n="resetAppHint">Clears everything saved on this device and starts the app like new.</p>
             <button type="button" id="btn-reset-app" class="secondary-btn settings-tour-btn danger-text" data-i18n="btnResetApp">Reset App</button>
@@ -837,6 +847,22 @@
     </div>
   </div>
 
+  <div id="delete-saved-modal" class="modal-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="delete-saved-title" aria-describedby="delete-saved-warning">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="delete-saved-title" data-i18n="deleteSavedTitle">Delete all saved verses?</h2>
+      </div>
+      <div class="modal-body">
+        <p id="delete-saved-warning" class="reset-app-warning" data-i18n="deleteSavedWarning">This deletes every saved verse and all your notes. It can't be undone. Your bookmark and settings stay.</p>
+        <button type="button" id="btn-delete-saved-export" class="secondary-btn settings-tour-btn reset-app-export" data-i18n="btnExportSaved">Export Saved Verses &amp; Notes</button>
+        <div class="reset-app-actions">
+          <button type="button" id="btn-delete-saved-cancel" class="secondary-btn settings-tour-btn" data-close-modal="delete-saved-modal" data-i18n="cancel">Cancel</button>
+          <button type="button" id="btn-delete-saved-confirm" class="primary-btn danger-btn" data-i18n="btnDeleteSavedConfirm">Delete All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="note-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="note-modal-title">
     <div class="modal-card">
       <div class="modal-header">
@@ -850,6 +876,11 @@
       </div>
       <div class="modal-body">
         <textarea id="note-input" class="feedback-textarea note-input" rows="5" maxlength="2000" dir="auto" placeholder="Write your note…" data-i18n-placeholder="notePlaceholder" aria-labelledby="note-modal-title"></textarea>
+        <label class="note-question-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.3h.01"/></svg>
+          <span data-i18n="markAsQuestion">Mark as question</span>
+          <input type="checkbox" id="note-question" class="ios-switch" />
+        </label>
         <button type="button" id="btn-note-save" class="primary-btn note-save-btn" data-i18n="noteSave">Save Note</button>
       </div>
     </div>
@@ -903,13 +934,13 @@
       </button>
     </div>
 
-    <div class="audio-mini-info">
-      <div id="audio-mini-ref" class="audio-mini-ref">Al-Faatiha 1:1</div>
-      <div id="audio-mini-sub" class="audio-mini-sub">Alafasy · 1x</div>
-    </div>
+    <button id="btn-audio-info" class="audio-mini-info" type="button" title="Playback Options" data-i18n-title="audioSettingsTitle">
+      <span id="audio-mini-ref" class="audio-mini-ref">Al-Faatiha 1:1</span>
+      <span id="audio-mini-sub" class="audio-mini-sub">Alafasy · 1x</span>
+    </button>
 
     <div class="audio-mini-right">
-      <button id="btn-audio-settings" class="icon-btn icon-btn-subtle audio-mini-btn" type="button" title="Audio settings" data-i18n-title="audioSettingsTitle" aria-label="Audio settings" data-i18n-aria-label="audioSettingsTitle">
+      <button id="btn-audio-settings" class="icon-btn icon-btn-subtle audio-mini-btn" type="button" title="Playback Options" data-i18n-title="audioSettingsTitle" aria-label="Playback Options" data-i18n-aria-label="audioSettingsTitle">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
       </button>
       <button id="btn-audio-close" class="icon-btn icon-btn-subtle audio-mini-btn" type="button" aria-label="Stop recitation" data-i18n-aria-label="ariaStopAudio">
@@ -918,11 +949,11 @@
     </div>
   </div>
 
-  <!-- Audio Settings Modal (Advanced options tucked cleanly away) -->
+  <!-- Playback Options Modal (Advanced options tucked cleanly away) -->
   <div id="audio-settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="audio-settings-title">
     <div class="modal-card modal-card-tall">
       <div class="modal-header">
-        <h2 id="audio-settings-title" data-i18n="audioSettingsTitle">Audio Settings</h2>
+        <h2 id="audio-settings-title" data-i18n="audioSettingsTitle">Playback Options</h2>
         <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="audio-settings-modal" aria-label="Close" data-i18n-aria-label="ariaCloseAudioSettings">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>

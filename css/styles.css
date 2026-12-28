@@ -1166,8 +1166,9 @@ body.chrome-hidden .page-info {
   visibility: visible;
 }
 
+/* Just below the status bar, in the space the hidden top bar leaves */
 .page-info-top {
-  bottom: calc(100% - var(--mushaf-inset, 0px));
+  top: calc(-1 * (var(--chrome-h) + 4px));
 }
 
 .page-info-bottom {
@@ -1177,13 +1178,13 @@ body.chrome-hidden .page-info {
 /* The player covers the details below the text, so they move above it */
 body:has(.audio-mini-bar:not(.hidden)) .page-info-bottom {
   top: auto;
-  bottom: calc(100% - var(--mushaf-inset, 0px) + 22px);
+  bottom: calc(100% - var(--mushaf-inset, 0px));
 }
 
 @media (orientation: landscape) and (max-height: 499px) {
   .page-info.page-info-bottom.page-info-bottom {
     top: auto;
-    bottom: calc(100% + 22px);
+    bottom: 100%;
   }
 }
 
@@ -2167,6 +2168,12 @@ html[dir="rtl"] .audio-mini-controls {
 }
 
 .audio-mini-info {
+  border: none;
+  background: transparent;
+  padding: 4px 0;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -2435,6 +2442,17 @@ html[dir="rtl"] .audio-mini-controls {
 .sheet-note span {
   flex: 1;
   min-width: 0;
+}
+
+/* A question note shows the question mark in place of the notebook */
+.sheet-note:not(.is-question) .question-icon,
+.sheet-note.is-question svg:not(.question-icon) {
+  display: none;
+}
+
+.sheet-note.is-question .question-icon,
+.question-icon {
+  color: var(--accent);
 }
 
 /* Tab Strip */
@@ -2984,6 +3002,23 @@ html[dir="rtl"] .audio-mini-controls {
   font-size: 13px;
   line-height: 1.45;
   color: var(--text-secondary);
+}
+
+.saved-row-note-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.saved-row-note-line .question-icon {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin-top: 5px;
+}
+
+.saved-filter {
+  margin-bottom: 10px;
 }
 
 /* Juz Grid */
@@ -3671,6 +3706,10 @@ html[lang="ar"] .study-prose[lang="en"] {
   margin: 3px 0 10px;
 }
 
+#btn-delete-saved {
+  margin-top: 10px;
+}
+
 .saved-transfer-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3731,13 +3770,37 @@ html[lang="ar"] .study-prose[lang="en"] {
   resize: none;
 }
 
+.note-question-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.note-question-row svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.note-question-row span {
+  flex: 1;
+}
+
 .note-save-btn {
   width: 100%;
   margin-top: 12px;
 }
 
 /* Above Settings, which stays open behind it */
-#reset-app-modal {
+#reset-app-modal,
+#delete-saved-modal {
   z-index: 95;
 }
 

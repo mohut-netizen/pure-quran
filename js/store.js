@@ -190,6 +190,7 @@ function mergeSavedVerses(list) {
       ayah: v.ayah,
       text: typeof v.text === 'string' ? v.text : '',
       note: typeof v.note === 'string' ? v.note : '',
+      question: v.question === true && Boolean(v.note),
     }));
 }
 
@@ -328,16 +329,20 @@ function storeSavedVerses(next) {
   return false;
 }
 
-export function saveVerse({ surah, ayah, text = '' }) {
+export function saveVerse({ surah, ayah, text = '', note = '', question = false }) {
   if (getSavedVerse(surah, ayah)) return true;
-  return storeSavedVerses([{ surah, ayah, text, note: '' }, ...state.savedVerses]);
+  return storeSavedVerses([{ surah, ayah, text, note, question }, ...state.savedVerses]);
 }
 
 export function unsaveVerse(surah, ayah) {
   return storeSavedVerses(state.savedVerses.filter((v) => v.surah !== surah || v.ayah !== ayah));
 }
 
-/** Changes a saved verse's note or its stored text. */
+export function deleteAllSavedVerses() {
+  return storeSavedVerses([]);
+}
+
+/** Changes a saved verse's note, whether the note is a question, or its stored text. */
 export function updateSavedVerse(surah, ayah, changes) {
   return storeSavedVerses(
     state.savedVerses.map((v) => (v.surah === surah && v.ayah === ayah ? { ...v, ...changes } : v))
@@ -373,7 +378,11 @@ export function importSavedVerses(fileText) {
   const byRef = new Map(imported.map((v) => [`${v.surah}:${v.ayah}`, v]));
   const current = state.savedVerses.map((v) => {
     const match = byRef.get(`${v.surah}:${v.ayah}`);
-    return match ? { ...v, text: v.text || match.text, note: combineNotes(v.note, match.note) } : v;
+    if (!match) return v;
+    const note = combineNotes(v.note, match.note);
+    // An older file must not reopen a question that has been answered here since
+    const question = v.question || (match.question && note !== v.note);
+    return { ...v, text: v.text || match.text, note, question };
   });
   const added = imported.filter((v) => !getSavedVerse(v.surah, v.ayah));
   return storeSavedVerses([...current, ...added]) ? { added: added.length } : { error: 'full' };

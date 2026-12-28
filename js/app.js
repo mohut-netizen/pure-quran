@@ -102,7 +102,13 @@ async function boot() {
     }
     if (miniSub && snap.active) {
       const reciterName = isRtl() ? snap.reciter.shortAr : snap.reciter.shortEn;
-      miniSub.textContent = `${reciterName} · ${snap.speed}x`;
+      const mode =
+        snap.playingMode === 'single'
+          ? t('audioModeSingle')
+          : snap.playingMode === 'range'
+            ? t('playerRange', { from: snap.range.fromAyah, to: snap.range.toAyah })
+            : '';
+      miniSub.textContent = [mode, reciterName, `${snap.speed}x`].filter(Boolean).join(' · ');
     }
     if (reader) {
       if (snap.active) {
@@ -191,16 +197,26 @@ async function boot() {
     onPlayFrom: ({ surah, ayah }) => {
       sheet.stopWord();
       const snap = audio.getSnapshot();
-      if (snap.active && snap.surah === surah && snap.ayah === ayah && snap.isPlaying) {
+      const isPlayingThis = snap.active && snap.surah === surah && snap.ayah === ayah && snap.isPlaying;
+      if (isPlayingThis || audio.isPausedSingle(surah, ayah)) {
         audio.togglePlayPause();
       } else {
-        if (sheet.isOpen) sheet.close();
+        // A single verse can be studied while it plays; continuous reading moves on without the sheet
+        if (sheet.isOpen && snap.mode !== 'single') sheet.close();
         audio.playFrom({ surah, ayah });
       }
     },
     onPlaySingle: ({ surah, ayah }) => {
       sheet.stopWord();
       audio.playSingle({ surah, ayah });
+    },
+    onPlayRange: ({ surah, ayah }) => {
+      modals.openAudioSettings({
+        snapshot: audio.getSnapshot(),
+        defaultSurah: surah,
+        defaultAyah: ayah,
+        newRange: true,
+      });
     },
     onOpenAudioSettings: ({ surah, ayah }) => {
       modals.openAudioSettings({
@@ -289,14 +305,16 @@ async function boot() {
   btnAudioPrev?.addEventListener('click', () => audio.prevVerse());
   btnAudioNext?.addEventListener('click', () => audio.nextVerse());
   btnAudioClose?.addEventListener('click', () => audio.stop());
-  btnAudioSettings?.addEventListener('click', () => {
+  const openPlaybackOptions = () => {
     const snap = audio.getSnapshot();
     modals.openAudioSettings({
       snapshot: snap,
       defaultSurah: snap.active ? snap.surah : reader.currentSurah,
       defaultAyah: snap.active ? snap.ayah : reader.currentAyah,
     });
-  });
+  };
+  btnAudioSettings?.addEventListener('click', openPlaybackOptions);
+  document.getElementById('btn-audio-info').addEventListener('click', openPlaybackOptions);
 
   // Top & bottom chrome controls
   document.getElementById('btn-nav-jump').addEventListener('click', () => {
@@ -356,7 +374,7 @@ async function boot() {
       const audioEl = document.getElementById('audio-settings-modal');
       const tajweedEl = document.getElementById('tajweed-guide-modal');
       const resetEl = document.getElementById('reset-app-modal');
-      const topDialog = [modals.unsaveModal, modals.noteModal, resetEl].find((el) => !el.classList.contains('hidden'));
+      const topDialog = [modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl].find((el) => !el.classList.contains('hidden'));
       if (topDialog) {
         modals.closeOverlay(topDialog);
       } else if (tajweedEl && !tajweedEl.classList.contains('hidden')) {

@@ -19,7 +19,10 @@ export class AudioPlayer {
     this.isLoading = false;
     this.surah = 1;
     this.ayah = 1;
-    this.mode = 'continuous'; // 'continuous' | 'single' | 'range'
+    this.mode = 'continuous'; // what is playing now: 'continuous' | 'single' | 'range'
+    // The choice in Playback Options, followed by Play and Listen: 'continuous' | 'single'.
+    // Not saved, so Listen never stops after one verse days later.
+    this.preferredMode = 'continuous';
     this.range = { surah: 1, fromAyah: 1, toAyah: 7 };
     this.playToken = 0;
 
@@ -78,7 +81,6 @@ export class AudioPlayer {
   }
 
   getNextRef(s = this.surah, a = this.ayah) {
-    if (this.mode === 'single') return null;
     if (this.mode === 'range') {
       if (s !== this.range.surah || a >= this.range.toAyah) return null;
       return { surah: s, ayah: a + 1 };
@@ -103,6 +105,7 @@ export class AudioPlayer {
   }
 
   preloadNext() {
+    if (this.mode === 'single') return;
     const next = this.getNextRef();
     if (!next) return;
     const url = this.buildUrl(next.surah, next.ayah);
@@ -150,10 +153,11 @@ export class AudioPlayer {
   }
 
   playFrom({ surah, ayah }) {
-    return this.play({ surah, ayah, mode: 'continuous' });
+    return this.play({ surah, ayah, mode: this.preferredMode });
   }
 
   playRange({ surah, fromAyah, toAyah }) {
+    this.preferredMode = 'continuous'; // for whatever is started after the range
     const s = Math.max(1, Math.min(114, Number(surah) || 1));
     const maxV = getSurahMeta(s).v;
     const a1 = Math.max(1, Math.min(maxV, Number(fromAyah) || 1));
@@ -181,7 +185,8 @@ export class AudioPlayer {
   }
 
   handleEnded() {
-    const next = this.getNextRef();
+    // A single verse stops here; the Next button can still step on from it
+    const next = this.mode === 'single' ? null : this.getNextRef();
     if (!next) {
       this.isPlaying = false;
       this.isLoading = false;
@@ -214,7 +219,8 @@ export class AudioPlayer {
   }
 
   setMode(mode) {
-    if (!['continuous', 'single', 'range'].includes(mode)) return;
+    if (!['continuous', 'single'].includes(mode)) return;
+    this.preferredMode = mode;
     this.mode = mode;
     this.emitState();
   }
@@ -233,6 +239,12 @@ export class AudioPlayer {
       }
     }
     this.emitState();
+  }
+
+  /** Whether this verse is playing on its own and paused partway. */
+  isPausedSingle(surah, ayah) {
+    return this.active && this.mode === 'single' && this.surah === surah && this.ayah === ayah
+      && !this.isPlaying && !this.audio.ended && this.audio.currentTime > 0;
   }
 
   setSpeed(speed) {
@@ -259,7 +271,8 @@ export class AudioPlayer {
       isLoading: this.isLoading,
       surah: this.surah,
       ayah: this.ayah,
-      mode: this.mode,
+      mode: this.mode === 'range' ? 'range' : this.preferredMode,
+      playingMode: this.mode,
       range: { ...this.range },
       reciter: this.getReciter(),
       speed: this.getSpeed(),

@@ -2,6 +2,7 @@ import { JUZ_LIST, RECITERS, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_
 import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchVerse, formatVersesForCopy, normalizeForKfgqpc, stripLeadingBismillah } from './api.js';
 import { buildAudioFile, canShareAudioFiles, canShareText, downloadFile, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
+  deleteAllSavedVerses,
   eraseSavedData,
   exportSavedVerses,
   adaptToLanguageSwitch,
@@ -20,6 +21,7 @@ import {
   setTranslationOrder,
   setTypography,
   setVisibleTabOrder,
+  saveVerse,
   updateSavedVerse,
   updateThemePrefs,
 } from './store.js';
@@ -97,6 +99,9 @@ function getPageSummary(pageNum) {
   return t('pageSummary', { page: p, surah: formatSurahName(surah), juz: juz.j });
 }
 
+const questionIcon = () =>
+  `<svg class="question-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${t('question')}"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.3h.01"/></svg>`;
+
 export class ModalsController {
   constructor({ onNavigate, onModeChange, onSettingsChange, onAudioMode, onAudioReciter, onAudioSpeed, onAudioPlayRange, onSavedChange, onUnsaveConfirmed, onToast }) {
     this.onNavigate = onNavigate;
@@ -118,8 +123,12 @@ export class ModalsController {
     this.resetAppModal = document.getElementById('reset-app-modal');
     this.noteModal = document.getElementById('note-modal');
     this.noteInput = document.getElementById('note-input');
+    this.noteQuestion = document.getElementById('note-question');
+    this.savedFilter = 'all'; // 'all' | 'questions'
     this.unsaveModal = document.getElementById('unsave-modal');
+    this.deleteSavedModal = document.getElementById('delete-saved-modal');
     this.savedList = document.getElementById('saved-list');
+    this.savedFilterBar = document.getElementById('saved-filter');
 
     this.surahSearch = document.getElementById('surah-search-input');
     this.surahList = document.getElementById('surah-list');
@@ -155,7 +164,7 @@ export class ModalsController {
     });
 
     // Not the note: a stray tap beside it would lose what was typed
-    [this.navModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.resetAppModal, this.unsaveModal].forEach((overlay) => {
+    [this.navModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal].forEach((overlay) => {
       if (!overlay) return;
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeOverlay(overlay);
@@ -192,25 +201,51 @@ export class ModalsController {
   }
 
   initSavedVerseModals() {
+    this.savedFilterBar.querySelectorAll('[data-saved-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.savedFilter = btn.dataset.savedFilter;
+        this.renderSavedList();
+      });
+    });
     document.getElementById('btn-note-save').addEventListener('click', () => {
-      const { surah, ayah } = this.noteVerse;
-      if (!updateSavedVerse(surah, ayah, { note: this.noteInput.value.trim() })) {
+      const { surah, ayah, text } = this.noteVerse;
+      const note = this.noteInput.value.trim();
+      const isNew = !getSavedVerse(surah, ayah);
+      if (isNew && !note) {
+        this.noteInput.focus({ preventScroll: true });
+        return;
+      }
+      const question = this.noteQuestion.checked && Boolean(note);
+      const stored = isNew
+        ? saveVerse({ surah, ayah, text, note, question })
+        : updateSavedVerse(surah, ayah, { note, question });
+      if (!stored) {
         this.onToast(t('toastSaveFailed'));
         return;
       }
+      if (isNew) this.onToast(t('toastVerseSaved'));
       this.noteInput.blur();
       this.closeOverlay(this.noteModal);
       this.onSavedChange();
     });
+    this.noteQuestion.addEventListener('change', () => this.syncNotePlaceholder());
     document.getElementById('btn-unsave-confirm').addEventListener('click', () => {
       this.closeOverlay(this.unsaveModal);
       this.onUnsaveConfirmed(this.unsaveTarget);
     });
   }
 
-  openNote({ surah, ayah }) {
-    this.noteVerse = { surah, ayah };
-    this.noteInput.value = getSavedVerse(surah, ayah)?.note || '';
+  syncNotePlaceholder() {
+    this.noteInput.placeholder = t(this.noteQuestion.checked ? 'questionPlaceholder' : 'notePlaceholder');
+  }
+
+  /** A verse that isn't saved yet is saved with its note. */
+  openNote({ surah, ayah, text = '' }) {
+    this.noteVerse = { surah, ayah, text };
+    const saved = getSavedVerse(surah, ayah);
+    this.noteInput.value = saved?.note || '';
+    this.noteQuestion.checked = Boolean(saved?.question);
+    this.syncNotePlaceholder();
     document.getElementById('note-modal-ref').textContent = `${formatSurahName(getSurahMeta(surah))} ${surah}:${ayah}`;
     this.openOverlay(this.noteModal);
     this.noteInput.focus({ preventScroll: true });
@@ -409,17 +444,26 @@ export class ModalsController {
   }
 
   renderSavedList() {
-    const { savedVerses } = getState();
+    const allSaved = getState().savedVerses;
+    const hasQuestions = allSaved.some((v) => v.question);
+    if (!hasQuestions) this.savedFilter = 'all';
+    const savedVerses = this.savedFilter === 'questions' ? allSaved.filter((v) => v.question) : allSaved;
+    this.savedFilterBar.classList.toggle('hidden', !hasQuestions);
+    this.savedFilterBar.querySelectorAll('[data-saved-filter]').forEach((btn) => {
+      const isActive = btn.dataset.savedFilter === this.savedFilter;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
     this.savedList.innerHTML = savedVerses.length
       ? savedVerses
           .map(
-            ({ surah, ayah, text, note }) => `
+            ({ surah, ayah, text, note, question }) => `
           <button type="button" class="surah-row saved-row" data-saved="${surah}:${ayah}">
             <span class="surah-num-badge surah-num-badge-verse">${surah}:${ayah}</span>
             <span class="surah-row-info">
               <div class="surah-row-name">${escapeHtml(formatSurahName(getSurahMeta(surah)))}</div>
               <div class="saved-row-text" dir="rtl" lang="ar">${escapeHtml(normalizeForKfgqpc(text))}</div>
-              ${note ? `<div class="saved-row-note" dir="auto">${escapeHtml(note)}</div>` : ''}
+              ${note ? `<div class="saved-row-note-line">${question ? questionIcon() : ''}<div class="saved-row-note" dir="auto">${escapeHtml(note)}</div></div>` : ''}
             </span>
           </button>`
           )
@@ -609,6 +653,19 @@ export class ModalsController {
       this.onToast(t('toastImported', { count: result.added }));
     });
 
+    document.getElementById('btn-delete-saved').addEventListener('click', () => {
+      this.openOverlay(this.deleteSavedModal);
+      document.getElementById('btn-delete-saved-cancel').focus({ preventScroll: true });
+    });
+    document.getElementById('btn-delete-saved-export').addEventListener('click', () => this.exportSaved());
+    document.getElementById('btn-delete-saved-confirm').addEventListener('click', () => {
+      const deleted = deleteAllSavedVerses();
+      this.closeOverlay(this.deleteSavedModal);
+      this.syncSavedTransfer();
+      this.onSavedChange();
+      this.onToast(t(deleted ? 'toastSavedDeleted' : 'toastSaveFailed'));
+    });
+
     // Advanced: erase everything after a warning
     document.getElementById('btn-reset-app').addEventListener('click', () => {
       this.openOverlay(this.resetAppModal);
@@ -767,10 +824,11 @@ export class ModalsController {
     this.onToast(t('toastExported'));
   }
 
-  /** Nothing to export until a verse is saved. */
+  /** Nothing to export or delete until a verse is saved. */
   syncSavedTransfer() {
     const isEmpty = !getState().savedVerses.length;
     document.getElementById('btn-export-saved').disabled = isEmpty;
+    document.getElementById('btn-delete-saved').disabled = isEmpty;
     document.getElementById('btn-reset-app-export').classList.toggle('hidden', isEmpty);
   }
 
@@ -1820,6 +1878,7 @@ export class ModalsController {
     this.audioSettingsModal.querySelectorAll('[data-audio-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const mode = btn.dataset.audioMode;
+        this.isChoosingRange = mode === 'range';
         this.audioRangeSection?.classList.toggle('hidden', mode !== 'range');
         this.audioSettingsModal.querySelectorAll('[data-audio-mode]').forEach((b) => {
           b.classList.toggle('active', b.dataset.audioMode === mode);
@@ -1940,7 +1999,8 @@ export class ModalsController {
 
   syncAudioSettingsUI(snapshot) {
     if (!this.audioSettingsModal) return;
-    const mode = snapshot?.mode || 'continuous';
+    // A verse change or new speed must not close the range while it is being filled in
+    const mode = this.isChoosingRange ? 'range' : snapshot?.mode || 'continuous';
     const speed = snapshot?.speed || getState().audio?.speed || 1;
     this.audioRangeSection?.classList.toggle('hidden', mode !== 'range');
     this.audioSettingsModal.querySelectorAll('[data-audio-mode]').forEach((b) => {
@@ -1954,18 +2014,21 @@ export class ModalsController {
     this.renderAudioReciterList();
   }
 
-  openAudioSettings({ snapshot, defaultSurah, defaultAyah }) {
+  /** With newRange, opens straight on the range form, starting from the given verse. */
+  openAudioSettings({ snapshot, defaultSurah, defaultAyah, newRange = false }) {
     if (!this.audioSettingsModal) return;
     this.populateAudioRangeSurahs();
-    const s = Math.max(1, Math.min(114, Number(snapshot?.range?.surah || defaultSurah || 1)));
+    this.isChoosingRange = newRange;
+    const playingRange = !newRange && snapshot?.mode === 'range' ? snapshot.range : null;
+    const s = Math.max(1, Math.min(114, Number(playingRange?.surah || defaultSurah || 1)));
     const m = getSurahMeta(s);
     const a1 =
-      snapshot?.mode === 'range' && snapshot?.range?.fromAyah
-        ? snapshot.range.fromAyah
+      playingRange?.fromAyah
+        ? playingRange.fromAyah
         : Math.max(1, Math.min(m.v, Number(defaultAyah || 1)));
     const a2 =
-      snapshot?.mode === 'range' && snapshot?.range?.toAyah
-        ? snapshot.range.toAyah
+      playingRange?.toAyah
+        ? playingRange.toAyah
         : m.v;
     this.audioRangeSurah.value = String(s);
     this.audioFromAyah.max = String(m.v);

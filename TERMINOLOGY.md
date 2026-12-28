@@ -12,19 +12,20 @@ Shared terms for referring to the app's screens, bars, and controls.
 | **Page Details** | Shown in Classic Page View during **Focus Mode**: surah and juz above the text, page number below it in one corner, and the hizb in the other corner on pages where a new quarter begins |
 | **Top Bar** | Auto-hiding top bar (Surah/Verse/Juz/Page navigation pill with a small chevron · Bookmark pill · Settings) |
 | **Bottom Bar** | Auto-hiding bottom bar (**Sun/Moon** theme toggle and **Layout Switch** on the left · page number · **Listen** chip on the right; same sides in every language). The buttons can be hidden, and the hizb shown under the page number, in Settings → General → Advanced → **Customize UI**, which can also show the Top Bar surah name in Arabic while the app is in English |
-| **Audio Mini-Player** | Floating playback bar shown while reciting (Prev · Play/Pause · Next · Ref/Reciter · Audio settings · Stop) |
+| **Audio Mini-Player** | Floating playback bar shown while reciting (Prev · Play/Pause · Next · Ref/Mode/Reciter · Playback Options · Stop); the mode shows only for **This Verse** and ranges, and tapping the text opens **Playback Options** |
 
 ## Study Page
 
 | Term | What it refers to |
 |---|---|
 | **Study Page** | Popup opened by holding or double-tapping a verse (`Standard` `76dvh`, or `Full-Screen Mode` by dragging up, scrolling, or **Full Screen** in the `⋯` menu; drag down or tap **Exit Full Screen** to leave) |
-| **Grab Bar** | Top handle + verse ref/title + action icons (`Play`, `Bookmark` for the one reading place, `Save` heart for a **Saved Verse**, `Share`, `⋯` More, `Close`); `⋯` holds **Copy Arabic Verse**, **Full Screen**, **Play This Verse Only**, **Audio Settings** and **Customize study tabs** |
+| **Grab Bar** | Top handle + verse ref/title + action icons (`Play`, `Bookmark` for the one reading place, `Save` heart for a **Saved Verse**, `Share`, `⋯` More, `Close`); `⋯` holds **Copy Arabic Verse**, **Full Screen**, **Play This Verse Only**, **Play a Range**, **Playback Options** and **Customize study tabs** |
 | **Share Modal** | Unified share sheet for **This Verse**, **Range (A–B)**, or **Full Page** with **Share Text**, **Copy Text**, and **Share Audio (MP3)** |
 | **Verse Panel** | Scrollable 2-line Arabic ayah strip right below the Grab Bar |
-| **Saved Verse** | A verse kept with the heart button, with an optional **Note**; saved verses are listed under `Saved` in the **Navigate Modal**, and their number circle is tinted in the heart's color in the reader |
-| **Saved Verses & Notes** | Export and Import buttons in Settings → General → Advanced; the file holds only **Saved Verses** and their notes, and importing adds to them. The Reset App warning also offers the export |
+| **Saved Verse** | A verse kept with the heart button, or by adding a **Note** from the `Add Note` row, which is on every verse; the note can be marked as a **Question** (`?`) to review later with the `All / Questions` filter; saved verses are listed under `Saved` in the **Navigate Modal**, and their number circle is tinted in the heart's color in the reader |
+| **Saved Verses & Notes** | Export, Import and Delete All buttons in Settings → General → Advanced; the file holds only **Saved Verses** and their notes, and importing adds to them. The Delete All and Reset App warnings also offer the export |
 | **Note Strip** | **Add Note**, or the note itself, under the **Verse Panel** while the verse is saved; tap to write or edit |
+| **Playback Options** | Playback mode (Continuous, This Verse, Range), speed and reciter; Play and **Listen** follow the mode, which returns to Continuous when the app is opened fresh |
 | **Study Stack** | Row of all enabled **Study Tabs** inside the **Study Page** |
 | **Study Tab** | One section in the **Study Stack** (`Tafsir`, `Word-by-Word`, `Arabic Dictionary`, `Cause of Revelation`, `Translation`) |
 | **Edit Tabs Pill** | Pencil icon at the very end of the **Study Stack** |

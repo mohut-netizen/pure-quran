@@ -33,7 +33,7 @@ import { formatSurahName, formatTab, isRtl, t } from './i18n.js';
 import { attachHorizontalDragReorder } from './drag.js';
 
 export class VerseSheet {
-  constructor({ onClose, onBookmarkChange, onSavedChange, onEditNote, onConfirmUnsave, onEditTabs, onOpenShare, onPlayFrom, onPlaySingle, onPlayWord, onOpenAudioSettings, onToast }) {
+  constructor({ onClose, onBookmarkChange, onSavedChange, onEditNote, onConfirmUnsave, onEditTabs, onOpenShare, onPlayFrom, onPlaySingle, onPlayRange, onPlayWord, onOpenAudioSettings, onToast }) {
     this.onClose = onClose;
     this.onBookmarkChange = onBookmarkChange;
     this.onSavedChange = onSavedChange;
@@ -43,6 +43,7 @@ export class VerseSheet {
     this.onOpenShare = onOpenShare;
     this.onPlayFrom = onPlayFrom;
     this.onPlaySingle = onPlaySingle;
+    this.onPlayRange = onPlayRange;
     this.onPlayWord = onPlayWord;
     this.onOpenAudioSettings = onOpenAudioSettings;
     this.onToast = onToast;
@@ -137,7 +138,9 @@ export class VerseSheet {
     });
 
     this.btnSave.addEventListener('click', () => this.toggleSaved());
-    this.noteEl.addEventListener('click', () => this.onEditNote({ surah: this.surah, ayah: this.ayah }));
+    this.noteEl.addEventListener('click', () => {
+      this.onEditNote({ surah: this.surah, ayah: this.ayah, text: this.getSavedText() });
+    });
 
     // 1-tap Play from this verse (continuous)
     this.btnPlay?.addEventListener('click', () => {
@@ -152,6 +155,11 @@ export class VerseSheet {
       if (this.onPlaySingle) {
         this.onPlaySingle({ surah: this.surah, ayah: this.ayah });
       }
+    });
+
+    document.getElementById('btn-more-play-range').addEventListener('click', () => {
+      this.closeMoreMenu();
+      this.onPlayRange({ surah: this.surah, ayah: this.ayah });
     });
 
     this.btnMoreAudioSettings?.addEventListener('click', () => {
@@ -610,13 +618,17 @@ export class VerseSheet {
       : t('titleSheetBookmarkMove');
   }
 
+  /** Kept with a saved verse, so the list shows how it begins, also offline. */
+  getSavedText() {
+    const text = getCachedVerse(this.surah, this.ayah)?.text || '';
+    return stripLeadingBismillah(text, this.surah, this.ayah);
+  }
+
   toggleSaved() {
     const { surah, ayah } = this;
     const saved = getSavedVerse(surah, ayah);
     if (!saved) {
-      // The list shows how the verse begins, also offline
-      const text = getCachedVerse(surah, ayah)?.text || '';
-      const stored = saveVerse({ surah, ayah, text: stripLeadingBismillah(text, surah, ayah) });
+      const stored = saveVerse({ surah, ayah, text: this.getSavedText() });
       this.onToast(t(stored ? 'toastVerseSaved' : 'toastSaveFailed'));
       this.onSavedChange();
     } else if (saved.note) {
@@ -633,7 +645,7 @@ export class VerseSheet {
     this.onSavedChange();
   }
 
-  /** The heart button, and the verse's note (or a way to add one) while it is saved. */
+  /** The heart button, and the verse's note or a way to add one. */
   syncSavedVerse() {
     const saved = getSavedVerse(this.surah, this.ayah);
     const label = t(saved ? 'unsaveVerse' : 'saveVerse');
@@ -641,8 +653,9 @@ export class VerseSheet {
     this.btnSave.setAttribute('aria-pressed', String(Boolean(saved)));
     this.btnSave.setAttribute('aria-label', label);
     this.btnSave.title = label;
-    this.noteEl.classList.toggle('hidden', !saved);
     this.noteEl.classList.toggle('has-note', Boolean(saved?.note));
+    this.noteEl.classList.toggle('is-question', Boolean(saved?.question));
+    this.noteEl.setAttribute('aria-label', saved?.question ? `${t('question')}: ${saved.note}` : saved?.note || t('addNote'));
     this.noteTextEl.textContent = saved?.note || t('addNote');
   }
 

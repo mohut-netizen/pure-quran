@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v131
+- On phones, one drag raises the surah details and keeps scrolling the text
+
 ### v130
 - The surah details show the full introduction right away, with no Read more button. On phones, pull the sheet up to read on
 

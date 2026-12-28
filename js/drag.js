@@ -394,7 +394,8 @@ export function attachHorizontalDragReorder(container, {
 }
 
 /**
- * A bottom sheet opens part-way. Dragging up, or scrolling its text, raises it (`is-raised`).
+ * A bottom sheet opens part-way. Dragging up raises it (`is-raised`), and the same movement
+ * carries on into scrolling its text. Scrolling it in any other way raises it too.
  * Dragging down closes it: from its header at any time, or from its text once that is at the
  * top. Same distances as Study Mode (handlePullStart in sheet.js).
  */
@@ -402,6 +403,39 @@ export function attachSheetDrag(overlay, onClose) {
   const card = overlay.querySelector('.modal-card');
   const body = overlay.querySelector('.modal-body');
   let stop = null;
+  let endGlide = null;
+
+  /** Leaves the sheet at its full height, or lets it settle back to part-way. */
+  const settle = (isRaised) => {
+    overlay.classList.toggle('is-raised', isRaised);
+    overlay.classList.remove('is-pulled');
+    card.style.maxHeight = '';
+  };
+
+  /** Keeps moving after a flick, slowing down like the phone's own scrolling. */
+  const glide = (follow, from, startSpeed) => {
+    let distance = from;
+    let speed = startSpeed; // px per ms, upwards
+    let last = performance.now();
+    let frame = 0;
+    endGlide = () => {
+      endGlide = null;
+      cancelAnimationFrame(frame);
+      settle(true);
+    };
+    const step = () => {
+      const now = performance.now();
+      const elapsed = Math.min(64, now - last);
+      last = now;
+      distance += speed * elapsed;
+      speed *= 0.998 ** elapsed;
+      follow(distance);
+      const isAtEnd = body.scrollTop > 0 && body.scrollTop >= body.scrollHeight - body.clientHeight - 1;
+      if (speed < 0.02 || isAtEnd || !overlay.classList.contains('open')) endGlide?.();
+      else frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+  };
 
   // The reader stays still, including under the finger that opened the sheet
   document.addEventListener(
@@ -421,6 +455,7 @@ export function attachSheetDrag(overlay, onClose) {
 
   card.addEventListener('touchstart', (e) => {
     stop?.(false);
+    endGlide?.();
     if (e.touches.length !== 1) return;
     const target = e.target; // followed on this element, so the drag survives new content
     const fromHeader = !body.contains(target);
@@ -436,6 +471,13 @@ export function attachSheetDrag(overlay, onClose) {
     let lastY = startY;
     let lastTime = e.timeStamp;
 
+    // The sheet grows with the finger; what is left once it is at full height scrolls the text
+    const follow = (up) => {
+      card.style.maxHeight = `min(86dvh, ${startHeight + up}px)`;
+      const rest = startHeight + up - card.offsetHeight;
+      if (!fromHeader) body.scrollTop = rest > 1 ? rest : 0; // heights are rounded to a pixel
+    };
+
     const move = (ev) => {
       if (ev.touches.length !== 1) return stop(false);
       const { clientX: x, clientY: y } = ev.touches[0];
@@ -450,11 +492,11 @@ export function attachSheetDrag(overlay, onClose) {
       if (raising) {
         if (ev.cancelable) ev.preventDefault();
         const elapsed = ev.timeStamp - lastTime;
-        if (elapsed > 0) speed = (y - lastY) / elapsed;
+        if (elapsed > 0) speed = speed * 0.3 + ((y - lastY) / elapsed) * 0.7;
         lastY = y;
         lastTime = ev.timeStamp;
         distance = Math.max(0, startY - y);
-        card.style.maxHeight = `min(86dvh, ${startHeight + distance}px)`;
+        follow(distance);
         return;
       }
       if (!pulling) {
@@ -487,8 +529,18 @@ export function attachSheetDrag(overlay, onClose) {
       if (raising) {
         if (ev.cancelable) ev.preventDefault();
         const isMovingDown = !isHeld && speed > 0.2;
-        if (distance > 30 && !isMovingDown) overlay.classList.add('is-raised');
+        const isRaised = body.scrollTop > 0 || (distance > 30 && !isMovingDown);
+        const upSpeed = isHeld ? 0 : -speed;
+        // Far enough to reach full height and go on: a glide covers about 500 times its speed
+        const isGlide = !fromHeader && upSpeed > 0.2 && startHeight + distance + upSpeed * 500 > window.innerHeight * 0.86;
         stop(false);
+        if (isRaised && isGlide) {
+          overlay.classList.add('is-pulled');
+          follow(distance);
+          glide(follow, distance, upSpeed);
+        } else {
+          settle(isRaised);
+        }
         return;
       }
       const isFlick = !hasScrolled && !isHeld && speed > 0.5 && distance > 30;

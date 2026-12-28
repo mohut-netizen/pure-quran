@@ -899,7 +899,6 @@ export class QuranReader {
 
       this.pageBody.innerHTML = renderedHtml;
       this.pageBody.scrollTop = 0;
-      document.body.classList.toggle('print-lettering', Boolean(printFamily));
 
       this.fitMushafPage();
 

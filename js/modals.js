@@ -2257,20 +2257,6 @@ export class ModalsController {
         exampleHtml: 'إِ<span class="tj-ghunnah">نَّ</span>',
       },
       {
-        varName: '--tj-ikhfa',
-        titleKey: 'tjRuleIkhfaTitle',
-        badgeKey: 'tjRuleIkhfaBadge',
-        descKey: 'tjRuleIkhfaDesc',
-        exampleHtml: 'مِ<span class="tj-ikhfa">ن س</span>ِجِّيلٍ',
-      },
-      {
-        varName: '--tj-iqlab',
-        titleKey: 'tjRuleIqlabTitle',
-        badgeKey: 'tjRuleIqlabBadge',
-        descKey: 'tjRuleIqlabDesc',
-        exampleHtml: 'أَلِي<span class="tj-iqlab">مُۢ ب</span>ِمَا',
-      },
-      {
         varName: '--tj-qalqalah',
         titleKey: 'tjRuleQalqalahTitle',
         badgeKey: 'tjRuleQalqalahBadge',

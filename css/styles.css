@@ -1888,8 +1888,6 @@ html[lang="ar"] .hint-bubble {
 [data-theme="light"] {
   --tj-silent: #767C85;
   --tj-ghunnah: #12883B;
-  --tj-ikhfa: #00838F;
-  --tj-iqlab: #9333EA;
   --tj-qalqalah: #1F62F0;
   --tj-madd-normal: #C75A00;
   --tj-madd-obligatory: #E11D2E;
@@ -1899,8 +1897,6 @@ html[lang="ar"] .hint-bubble {
 [data-theme="sepia"] {
   --tj-silent: #7A7062;
   --tj-ghunnah: #08812D;
-  --tj-ikhfa: #007B8A;
-  --tj-iqlab: #8F2BEB;
   --tj-qalqalah: #1B5AEF;
   --tj-madd-normal: #C04F00;
   --tj-madd-obligatory: #D8102A;
@@ -1910,8 +1906,6 @@ html[lang="ar"] .hint-bubble {
 [data-theme="dark"] {
   --tj-silent: #878E99;
   --tj-ghunnah: #4ADE80;
-  --tj-ikhfa: #22D3D8;
-  --tj-iqlab: #C084FC;
   --tj-qalqalah: #60A5FA;
   --tj-madd-normal: #FBA63C;
   --tj-madd-obligatory: #FF6B5E;
@@ -1920,8 +1914,6 @@ html[lang="ar"] .hint-bubble {
 
 .tj-silent,
 .tj-ghunnah,
-.tj-ikhfa,
-.tj-iqlab,
 .tj-qalqalah,
 .tj-madd-normal,
 .tj-madd-obligatory,
@@ -1934,8 +1926,6 @@ html[lang="ar"] .hint-bubble {
 
 .tj-silent { color: var(--tj-silent); }
 .tj-ghunnah { color: var(--tj-ghunnah); }
-.tj-ikhfa { color: var(--tj-ikhfa); }
-.tj-iqlab { color: var(--tj-iqlab); }
 .tj-qalqalah { color: var(--tj-qalqalah); }
 .tj-madd-normal { color: var(--tj-madd-normal); }
 .tj-madd-obligatory { color: var(--tj-madd-obligatory); }
@@ -1957,8 +1947,6 @@ html[lang="ar"] .hint-bubble {
 
 .tj-dot-silent { background: var(--tj-silent); }
 .tj-dot-ghunnah { background: var(--tj-ghunnah); }
-.tj-dot-ikhfa { background: var(--tj-ikhfa); }
-.tj-dot-iqlab { background: var(--tj-iqlab); }
 .tj-dot-qalqalah { background: var(--tj-qalqalah); }
 .tj-dot-madd-normal { background: var(--tj-madd-normal); }
 .tj-dot-obligatory { background: var(--tj-madd-obligatory); }
@@ -1991,25 +1979,11 @@ html[lang="ar"] .hint-bubble {
   background: var(--accent-soft);
 }
 
-/* The print has one color for ghunnah, ikhfa and iqlab */
-body.mode-page.print-lettering .tj-mini-simple-only,
-body:not(.mode-page.print-lettering) .tajweed-print-note {
-  display: none;
-}
-
-body.mode-page.print-lettering .tj-mini-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.tajweed-print-note {
-  margin: 0 2px 10px;
-}
-
 .tj-mini-grid {
   max-width: 720px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3px 6px;
 }
 

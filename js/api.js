@@ -217,9 +217,10 @@ const TAJWEED_CLASS_MAP = {
   ghunnah: 'tj-ghunnah',
   idgham_ghunnah: 'tj-ghunnah',
   idgham_shafawi: 'tj-ghunnah',
-  ikhafa: 'tj-ikhfa',
-  ikhafa_shafawi: 'tj-ikhfa',
-  iqlab: 'tj-iqlab',
+  // Read with a ghunnah too, and the same color in the print's font
+  ikhafa: 'tj-ghunnah',
+  ikhafa_shafawi: 'tj-ghunnah',
+  iqlab: 'tj-ghunnah',
   qalaqah: 'tj-qalqalah',
   madda_normal: 'tj-madd-normal',
   madda_permissible: 'tj-madd-normal',

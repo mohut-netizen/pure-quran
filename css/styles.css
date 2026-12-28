@@ -892,6 +892,12 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
 }
 
 /* Saved verses: the number's circle takes the Save button's color */
+/* A saved verse whose note is a question */
+.ayah-span.is-question {
+  --saved: var(--question);
+  --saved-soft: var(--question-soft);
+}
+
 .ayah-span.is-saved .ayah-orb {
   color: var(--saved);
 }
@@ -4450,6 +4456,18 @@ html[lang="ar"] .ob-gesture-desc {
 .ob-footer .primary-btn,
 .ob-footer .secondary-btn {
   min-height: 48px;
+  font-size: 16px;
+}
+
+.whats-new-body {
+  padding-top: 26px;
+  text-align: center;
+}
+
+.whats-new-body .primary-btn {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
   font-size: 16px;
 }
 

@@ -735,6 +735,12 @@
         <!-- Tab 3: About (Feedback & Credits) -->
         <div class="settings-page hidden" data-settings-page="about">
           <section class="settings-section">
+            <h3 class="settings-heading" data-i18n="whatsNewTitle">What's New</h3>
+            <label class="toggle-row"><span data-i18n="whatsNewToggle">Show after updates</span><input id="toggle-whats-new" type="checkbox" class="ios-switch" /></label>
+            <button type="button" id="btn-whats-new" class="secondary-btn settings-tour-btn" data-i18n="whatsNewOpen">See What's New</button>
+          </section>
+
+          <section class="settings-section">
             <h3 class="settings-heading" data-i18n="feedbackHeading">Send Feedback</h3>
             <p class="settings-hint" data-i18n="feedbackHint">Report a bug, suggest a feature, or flag a translation issue.</p>
 
@@ -903,6 +909,17 @@
         </label>
         <button type="button" id="btn-note-save" class="primary-btn note-save-btn" data-i18n="noteSave">Save Note</button>
         <button type="button" id="btn-note-remove" class="note-remove-btn danger-text" data-i18n="btnNoteRemove">Remove from Saved</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Highlights shown once after an update (js/whatsnew.js) -->
+  <div id="whats-new-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="whats-new-title">
+    <div class="modal-card">
+      <div class="modal-body whats-new-body">
+        <h2 id="whats-new-title" class="ob-title" data-i18n="whatsNewTitle">What's New</h2>
+        <ul id="whats-new-list" class="ob-gestures"></ul>
+        <button type="button" id="btn-whats-new-close" class="primary-btn" data-close-modal="whats-new-modal" data-i18n="obGetStarted">Continue</button>
       </div>
     </div>
   </div>

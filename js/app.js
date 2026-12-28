@@ -1,5 +1,5 @@
 import { getSurahMeta, hizbQuarterOnPage, TOTAL_PAGES } from './meta.js';
-import { getState } from './store.js';
+import { getState, setWhatsNewSeen } from './store.js';
 import { initTheme, toggleLightDarkOverride } from './theme.js';
 import { refreshPrintColors } from './print-font.js';
 import { applyLanguageToDocument, formatHizbStart, formatSurahName, isRtl, setTopBarSurah, t } from './i18n.js';
@@ -8,6 +8,7 @@ import { VerseSheet } from './sheet.js';
 import { ModalsController } from './modals.js';
 import { OnboardingController } from './onboarding.js';
 import { AudioPlayer } from './audio.js';
+import { LATEST_RELEASE } from './whatsnew.js';
 
 // Same choices as Playback Speed in Playback Options
 const AUDIO_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
@@ -407,7 +408,7 @@ async function boot() {
       const audioEl = document.getElementById('audio-settings-modal');
       const tajweedEl = document.getElementById('tajweed-guide-modal');
       const resetEl = document.getElementById('reset-app-modal');
-      const topDialog = [modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl].find((el) => !el.classList.contains('hidden'));
+      const topDialog = [modals.whatsNewModal, modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl].find((el) => !el.classList.contains('hidden'));
       if (topDialog) {
         modals.closeOverlay(topDialog);
       } else if (tajweedEl && !tajweedEl.classList.contains('hidden')) {
@@ -443,7 +444,11 @@ async function boot() {
 
   if (onboarding.shouldShow()) {
     onboarding.open();
+  } else if (getState().showWhatsNew && getState().whatsNewSeen < LATEST_RELEASE) {
+    modals.openWhatsNew(getState().whatsNewSeen);
   }
+  // Also when nothing was shown: new readers and those who turned it off should not get old news later
+  setWhatsNewSeen(LATEST_RELEASE);
 
   // Prevent accidental pinch-zoom (including iOS Safari gesture events)
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {

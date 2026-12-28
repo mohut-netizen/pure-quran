@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v128
+- What's New card after an update, with a switch and a button to read it again in Settings → About
+- Verses saved with a question are now blue instead of green
+
 ### v127
 - Undo a save right from the "Verse saved" message
 - The welcome screens explain that double-tapping a saved verse edits its note

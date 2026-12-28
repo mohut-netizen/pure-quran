@@ -15,6 +15,7 @@ import {
   resetTabsToDefault,
   setBottomBarItem,
   setLanguage,
+  setShowWhatsNew,
   setTranslationView,
   setTafsirOrder,
   setTabVisibility,
@@ -29,6 +30,7 @@ import {
 } from './store.js';
 import { applyTheme, clearThemeOverride, getScheduleSummary } from './theme.js';
 import { attachVerticalDragReorder } from './drag.js';
+import { buildWhatsNewHtml } from './whatsnew.js';
 import { FEEDBACK_FORM, isFeedbackConfigured, submitFeedback } from './feedback.js';
 import {
   applyLanguageToDocument,
@@ -130,6 +132,7 @@ export class ModalsController {
     this.savedFilter = 'all'; // 'all' | 'questions'
     this.unsaveModal = document.getElementById('unsave-modal');
     this.deleteSavedModal = document.getElementById('delete-saved-modal');
+    this.whatsNewModal = document.getElementById('whats-new-modal');
     this.savedList = document.getElementById('saved-list');
     this.savedFilterBar = document.getElementById('saved-filter');
 
@@ -167,7 +170,7 @@ export class ModalsController {
     });
 
     // Not the note: a stray tap beside it would lose what was typed
-    [this.navModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal].forEach((overlay) => {
+    [this.navModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal, this.whatsNewModal].forEach((overlay) => {
       if (!overlay) return;
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeOverlay(overlay);
@@ -271,6 +274,13 @@ export class ModalsController {
     this.unsaveTarget = verse;
     this.openOverlay(this.unsaveModal);
     document.getElementById('btn-unsave-cancel').focus({ preventScroll: true });
+  }
+
+  /** The highlights of the releases after `seen`, or the latest ones. */
+  openWhatsNew(seen = 0) {
+    document.getElementById('whats-new-list').innerHTML = buildWhatsNewHtml(seen);
+    this.openOverlay(this.whatsNewModal);
+    document.getElementById('btn-whats-new-close').focus({ preventScroll: true });
   }
 
   openSettings(page = 'general') {
@@ -741,6 +751,9 @@ export class ModalsController {
       });
     });
 
+    document.getElementById('toggle-whats-new').addEventListener('change', (e) => setShowWhatsNew(e.target.checked));
+    document.getElementById('btn-whats-new').addEventListener('click', () => this.openWhatsNew());
+
     // Translation Mode options, in Settings and the layout menu
     document.querySelectorAll('[data-translation-part]').forEach((toggle) => {
       toggle.addEventListener('change', () => {
@@ -893,6 +906,7 @@ export class ModalsController {
       b.classList.toggle('active', isActive);
       b.setAttribute('aria-pressed', String(isActive));
     });
+    document.getElementById('toggle-whats-new').checked = state.showWhatsNew;
     document.querySelectorAll('[data-translation-part]').forEach((toggle) => {
       toggle.checked = state.translationView[toggle.dataset.translationPart];
     });

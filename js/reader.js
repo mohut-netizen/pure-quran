@@ -56,8 +56,9 @@ const SURAH_HEADER_SVG = `<svg viewBox="0 0 640 62" preserveAspectRatio="none" c
   <g transform="translate(640, 0) scale(-1, 1)">${SURAH_HEADER_END_ORNAMENT}</g>
 </svg>`;
 
-function savedVerseKeys() {
-  return new Set(getState().savedVerses.map((v) => `${v.surah}:${v.ayah}`));
+/** Map<"s:a", classes>: saved verses are green, or blue when their note is a question. */
+function savedVerseClasses() {
+  return new Map(getState().savedVerses.map((v) => [`${v.surah}:${v.ayah}`, v.question ? 'is-saved is-question' : 'is-saved']));
 }
 
 export class QuranReader {
@@ -471,7 +472,7 @@ export class QuranReader {
     }
 
     const bm = getState().bookmark;
-    const saved = savedVerseKeys();
+    const saved = savedVerseClasses();
     let cursor = 0;
     const rowsHtml = [];
     // Pages 1 and 2 are set inside a round frame in print, so none of their lines are stretched
@@ -490,7 +491,7 @@ export class QuranReader {
           const isSel = this.selectedVerseKey === `${w.surah}:${w.ayah}`;
           const cls = ['ayah-span', 'mushaf-word'];
           if (isBm) cls.push('is-bookmarked');
-          if (saved.has(`${w.surah}:${w.ayah}`)) cls.push('is-saved');
+          if (saved.has(`${w.surah}:${w.ayah}`)) cls.push(saved.get(`${w.surah}:${w.ayah}`));
           if (isSel) cls.push('is-selected');
           if (this.playingVerseKey === `${w.surah}:${w.ayah}`) cls.push('is-playing');
           if (idx > 0 && lineWords[idx - 1].isEnd) cls.push('is-verse-start');
@@ -526,7 +527,7 @@ export class QuranReader {
   /** With `translation` ({ book, texts, transliteration }), each verse gets its own block for Translation Mode. */
   buildPageInnerHtml(ayahs, pageNum, { isPageMode = false, tajweedMap = null, translation = null } = {}) {
     const bm = getState().bookmark;
-    const saved = savedVerseKeys();
+    const saved = savedVerseClasses();
     const useTajweed = getState().tajweedEnabled;
     let html = '';
 
@@ -564,7 +565,7 @@ export class QuranReader {
       const isPlay = this.playingVerseKey === `${s.number}:${a.numberInSurah}`;
       const classes = ['ayah-span'];
       if (isBm) classes.push('is-bookmarked');
-      if (saved.has(`${s.number}:${a.numberInSurah}`)) classes.push('is-saved');
+      if (saved.has(`${s.number}:${a.numberInSurah}`)) classes.push(saved.get(`${s.number}:${a.numberInSurah}`));
       if (isSel) classes.push('is-selected');
       if (isPlay) classes.push('is-playing');
 
@@ -1088,9 +1089,11 @@ export class QuranReader {
   }
 
   refreshSavedHighlights() {
-    const saved = savedVerseKeys();
+    const saved = savedVerseClasses();
     document.querySelectorAll('.ayah-span').forEach((el) => {
-      el.classList.toggle('is-saved', saved.has(`${el.dataset.surah}:${el.dataset.ayah}`));
+      const classes = saved.get(`${el.dataset.surah}:${el.dataset.ayah}`) || '';
+      el.classList.toggle('is-saved', classes.includes('is-saved'));
+      el.classList.toggle('is-question', classes.includes('is-question'));
     });
   }
 

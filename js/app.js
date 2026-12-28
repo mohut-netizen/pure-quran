@@ -265,7 +265,10 @@ async function boot() {
         setTopBarSurah(document.getElementById('hud-surah'), getSurahMeta(reader.currentSurah));
       } else if (key === 'tabOrder') {
         sheet.refreshTabsIfOrderChanged();
+      } else if (key === 'translationView') {
+        reader.refreshTranslation();
       } else if (key === 'translationOrder' || key === 'tafsirOrder') {
+        reader.refreshTranslation();
         if (sheet.isOpen) {
           sheet.loadVerseContent();
         }
@@ -285,6 +288,7 @@ async function boot() {
           juz: reader.currentJuz,
         });
         reader.refreshLocalizedContent();
+        reader.refreshTranslation();
         if (sheet.isOpen) {
           sheet.refreshLanguage();
         }
@@ -358,11 +362,21 @@ async function boot() {
     showToast(t('toastResumedBookmark', { surah: formatSurahName(meta), ref: `${bm.surah}:${bm.ayah}` }));
   });
 
-  // Bottom quick layout chip (toggles Continuous Scroll <-> Classic Page View)
-  document.getElementById('btn-layout-quick').addEventListener('click', () => {
-    const mode = getState().readingMode === 'page' ? 'scroll' : 'page';
-    reader.switchMode(mode);
-    showToast(t(mode === 'page' ? 'toastModePage' : 'toastModeScroll'));
+  // Layout menu above its button in the bottom bar. It stays open on Translation Mode, to show its options
+  const btnLayout = document.getElementById('btn-layout-quick');
+  const layoutMenu = document.getElementById('layout-menu');
+  const toggleLayoutMenu = (open) => {
+    layoutMenu.classList.toggle('hidden', !open);
+    document.getElementById('layout-backdrop').classList.toggle('hidden', !open);
+    btnLayout.setAttribute('aria-expanded', String(open));
+  };
+  btnLayout.addEventListener('click', () => {
+    modals.syncSettingsUI();
+    toggleLayoutMenu(layoutMenu.classList.contains('hidden'));
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#btn-layout-quick, #layout-menu .translation-options, #layout-menu [data-setting-mode="translation"]')) return;
+    toggleLayoutMenu(false);
   });
 
   // Bottom quick theme chip (toggles Dark <-> preferred daytime theme: Light or Sepia)
@@ -383,6 +397,9 @@ async function boot() {
     if (e.key === 'Escape' && !audioRepeatMenu.classList.contains('hidden')) {
       toggleRepeatMenu(false);
       btnAudioRepeat.focus();
+    } else if (e.key === 'Escape' && !layoutMenu.classList.contains('hidden')) {
+      toggleLayoutMenu(false);
+      btnLayout.focus();
     } else if (e.key === 'Escape') {
       const settingsEl = document.getElementById('settings-modal');
       const navEl = document.getElementById('nav-modal');

@@ -3,6 +3,7 @@ import { SEED_PAGES, getSurahMeta, pageGaps, pageOfVerse, toArabicIndic } from '
 const ALQURAN_BASE = 'https://api.alquran.cloud/v1';
 const QURAN_COM_BASE = 'https://api.quran.com/api/v4';
 const TAFSIR_CDN_BASE = 'https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir';
+const TRANSLITERATION_BASE = 'https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quran-la';
 const QURANENC_BASE = 'https://quranenc.com/api/v1';
 
 const pageCache = new Map();       // pageNum -> ayahs[]
@@ -541,6 +542,41 @@ export async function fetchTranslations(surah, ayah, editionIds = ['en.sahih']) 
   }
 
   return ids.map((id) => transEntryCache.get(`${surah}:${ayah}:${id}`)).filter(Boolean);
+}
+
+const editionPageLoaders = new Map(); // editionId -> page loader
+
+/** A page's verses in one translation, as Map<"s:a", text>. */
+export async function fetchPageEdition(page, editionId) {
+  if (!editionPageLoaders.has(editionId)) {
+    editionPageLoaders.set(editionId, memoPageLoader(async (p) => {
+      const res = await fetch(`${ALQURAN_BASE}/page/${p}/${editionId}`);
+      if (!res.ok) throw new Error(`Page ${p} ${editionId} fetch failed (${res.status})`);
+      return (await res.json())?.data?.ayahs || [];
+    }));
+  }
+  const verses = await collectPageVerses(page, editionPageLoaders.get(editionId), (a) => [a.surah.number, a.numberInSurah]);
+  return new Map(verses.map((a) => [`${a.surah.number}:${a.numberInSurah}`, a.text]));
+}
+
+/** Written closer to how it is said: "alssamawati" becomes "assamawati", and AA becomes ʿ. */
+function tidyTransliteration(text) {
+  return text.replace(/(a)l(th|sh|dh|kh|[tdrzsn])\2/gi, '$1$2$2').replace(/AA/g, 'ʿ');
+}
+
+/**
+ * A surah's transliteration (Tanzil's), as Map<ayah, text>. AlQuran Cloud's own edition is not
+ * used because some of its verses hold another verse's text (50:19, 37:60).
+ */
+const loadTransliteration = memoPageLoader(async (surah) => {
+  const res = await fetch(`${TRANSLITERATION_BASE}/${surah}.min.json`);
+  if (!res.ok) throw new Error(`Transliteration ${surah} fetch failed (${res.status})`);
+  return new Map((await res.json()).chapter.map((v) => [v.verse, tidyTransliteration(v.text)]));
+});
+
+export async function fetchPageTransliteration(page) {
+  const verses = (await fetchPage(page)).map((a) => [a.surah.number, a.numberInSurah]);
+  return new Map(await Promise.all(verses.map(async ([s, a]) => [`${s}:${a}`, (await loadTransliteration(s)).get(a)])));
 }
 
 /**

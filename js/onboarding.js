@@ -12,11 +12,17 @@ import { applyTheme } from './theme.js';
 
 const TOTAL_STEPS = 3;
 
+const MODES = [
+  ['scroll', 'modeScrollFull'],
+  ['page', 'modePageFull'],
+  ['translation', 'modeTranslationFull'],
+];
+
 const GESTURES = [
   {
     title: 'obGestureTap',
     desc: 'obGestureTapDesc',
-    icon: '<circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="7.5"/>',
+    icon: '<path d="M8 13V4.5a1.5 1.5 0 0 1 3 0V12M11 11.5v-2a1.5 1.5 0 0 1 3 0V12M14 10.5a1.5 1.5 0 0 1 3 0V12M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1.792a6 6 0 0 1-5.012-2.7L7 19c-.312-.479-1.407-2.388-3.286-5.728a1.5 1.5 0 0 1 .536-2.022 1.867 1.867 0 0 1 2.28.28L8 13M5 3 4 2M4 7H3M14 3l1-1M15 6h1"/>',
   },
   {
     title: 'obGestureDouble',
@@ -156,7 +162,7 @@ export class OnboardingController {
     }
 
     const activeTheme = state.theme.mode === 'sepia' || state.theme.mode === 'dark' ? state.theme.mode : 'light';
-    const isScroll = state.readingMode === 'scroll';
+    const isPage = state.readingMode === 'page';
 
     return `
       <div class="ob-setup">
@@ -165,8 +171,7 @@ export class OnboardingController {
         <div class="ob-setup-group">
           <span class="ob-setup-label">${escapeHtml(t('settingsReaderLayout'))}</span>
           <div class="segmented ob-segmented" role="group" aria-label="${escapeHtml(t('ariaDefaultReadingMode'))}">
-            <button type="button" class="seg-btn${isScroll ? ' active' : ''}" data-ob-mode="scroll">${escapeHtml(t('modeScrollFull'))}</button>
-            <button type="button" class="seg-btn${!isScroll ? ' active' : ''}" data-ob-mode="page">${escapeHtml(t('modePageFull'))}</button>
+            ${MODES.map(([mode, label]) => `<button type="button" class="seg-btn${mode === state.readingMode ? ' active' : ''}" data-ob-mode="${mode}"><svg class="mode-icon" aria-hidden="true"><use href="#icon-mode-${mode}"/></svg><span>${escapeHtml(t(label))}</span></button>`).join('')}
           </div>
         </div>
 
@@ -191,10 +196,10 @@ export class OnboardingController {
         <div class="ob-setup-group">
           <div class="slider-header ob-slider-header">
             <span class="ob-setup-label">${escapeHtml(t('arabicQuranText'))}</span>
-            ${isScroll ? `<span id="ob-val-quran-size" class="slider-val">${escapeHtml(t('sizePx', { size: state.quranFontSize }))}</span>` : ''}
+            ${!isPage ? `<span id="ob-val-quran-size" class="slider-val">${escapeHtml(t('sizePx', { size: state.quranFontSize }))}</span>` : ''}
           </div>
           ${
-            isScroll
+            !isPage
               ? `
             <div class="slider-control-row ob-slider-row" dir="ltr">
               <span class="slider-glyph slider-glyph-sm slider-glyph-ar" aria-hidden="true" lang="ar">نص</span>
@@ -206,6 +211,24 @@ export class OnboardingController {
               : `<div class="ob-note ob-page-fit-note">${escapeHtml(t('obSetupPageFitNote'))}</div>`
           }
         </div>
+        ${
+          state.readingMode === 'translation'
+            ? `
+        <div class="ob-setup-group">
+          <div class="slider-header ob-slider-header">
+            <span class="ob-setup-label">${escapeHtml(t('translationText'))}</span>
+            <span id="ob-val-study-size" class="slider-val">${escapeHtml(t('sizePx', { size: state.studyFontSize }))}</span>
+          </div>
+          <div class="slider-control-row ob-slider-row" dir="ltr">
+            <span class="slider-glyph slider-glyph-sm" aria-hidden="true">A</span>
+            <input id="ob-slider-study-size" class="range-slider" type="range" min="14" max="24" step="1" value="${state.studyFontSize}" aria-label="${escapeHtml(t('translationText'))}" dir="ltr" />
+            <span class="slider-glyph slider-glyph-lg" aria-hidden="true">A</span>
+          </div>
+          <div class="type-preview-study" dir="ltr" lang="en">In the name of Allah, the Entirely Merciful, the Especially Merciful.</div>
+        </div>
+          `
+            : ''
+        }
       </div>
     `;
   }
@@ -243,17 +266,19 @@ export class OnboardingController {
       });
     });
 
-    // Bind Step 2 Arabic text size slider (Continuous Scroll only)
-    const sizeSlider = this.stage.querySelector('#ob-slider-quran-size');
-    const sizeVal = this.stage.querySelector('#ob-val-quran-size');
-    if (sizeSlider) {
-      sizeSlider.addEventListener('input', () => {
-        const val = Number(sizeSlider.value);
-        setTypography({ quranFontSize: val });
-        document.documentElement.style.setProperty('--quran-font-size', `${val}px`);
-        if (sizeVal) sizeVal.textContent = t('sizePx', { size: val });
+    // Bind Step 2 text size sliders: Arabic (not in Classic Page View) and translation (Translation Mode only)
+    [
+      ['quran-size', 'quranFontSize', '--quran-font-size'],
+      ['study-size', 'studyFontSize', '--study-font-size'],
+    ].forEach(([id, setting, cssVar]) => {
+      const slider = this.stage.querySelector(`#ob-slider-${id}`);
+      slider?.addEventListener('input', () => {
+        const val = Number(slider.value);
+        setTypography({ [setting]: val });
+        document.documentElement.style.setProperty(cssVar, `${val}px`);
+        this.stage.querySelector(`#ob-val-${id}`).textContent = t('sizePx', { size: val });
       });
-    }
+    });
 
     // Update indicator dots
     this.dotsEl.innerHTML = Array.from({ length: TOTAL_STEPS }, (_, idx) =>

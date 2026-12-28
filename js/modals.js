@@ -15,6 +15,7 @@ import {
   resetTabsToDefault,
   setBottomBarItem,
   setLanguage,
+  setTranslationView,
   setTafsirOrder,
   setTabVisibility,
   setTajweedEnabled,
@@ -739,6 +740,15 @@ export class ModalsController {
       });
     });
 
+    // Translation Mode options, in Settings and the layout menu
+    document.querySelectorAll('[data-translation-part]').forEach((toggle) => {
+      toggle.addEventListener('change', () => {
+        setTranslationView({ [toggle.dataset.translationPart]: toggle.checked });
+        this.syncSettingsUI();
+        this.onSettingsChange('translationView');
+      });
+    });
+
     // Typography sliders
     const qSlider = document.getElementById('slider-quran-size');
     const sSlider = document.getElementById('slider-study-size');
@@ -878,7 +888,12 @@ export class ModalsController {
       b.classList.toggle('active', b.dataset.langChoice === state.language);
     });
     document.querySelectorAll('[data-setting-mode]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.settingMode === state.readingMode);
+      const isActive = b.dataset.settingMode === state.readingMode;
+      b.classList.toggle('active', isActive);
+      b.setAttribute('aria-pressed', String(isActive));
+    });
+    document.querySelectorAll('[data-translation-part]').forEach((toggle) => {
+      toggle.checked = state.translationView[toggle.dataset.translationPart];
     });
 
     document.getElementById('slider-quran-size').value = String(state.quranFontSize);

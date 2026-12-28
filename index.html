@@ -55,6 +55,13 @@
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body class="mode-scroll">
+  <!-- Reader layout icons, shared by the bottom bar, its layout menu, Settings and the welcome screens -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="icon-mode-scroll" viewBox="0 0 24 24"><path d="M4 6h9M4 12h9M4 18h9M19 5v14M16 16l3 3 3-3"/></symbol>
+    <symbol id="icon-mode-page" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h6"/></symbol>
+    <symbol id="icon-mode-translation" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></symbol>
+  </svg>
+
   <!-- Subtle Top Reader Chrome (single-tap toggles visibility) -->
   <header id="top-chrome" class="chrome chrome-top" aria-label="Reader controls" data-i18n-aria-label="ariaReaderControls">
     <div class="chrome-top-inner">
@@ -121,6 +128,8 @@
     </section>
   </main>
 
+  <div id="layout-backdrop" class="menu-backdrop layout-backdrop hidden"></div>
+
   <!-- Subtle Bottom Reader Chrome (single-tap toggles visibility) -->
   <footer id="bottom-chrome" class="chrome chrome-bottom" aria-label="Page progress" data-i18n-aria-label="ariaPageProgress">
     <button id="tajweed-mini-legend" class="tajweed-mini-legend hidden" type="button" aria-label="Open Tajweed color guide" data-i18n-aria-label="ariaTajweedGuideQuick" title="Open Tajweed color guide" data-i18n-title="ariaTajweedGuideQuick">
@@ -147,10 +156,20 @@
               <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
             </svg>
           </button>
-          <button id="btn-layout-quick" data-bar-item="layout" class="text-chip theme-icon-chip" type="button" title="Switch reading layout" data-i18n-title="titleLayoutQuick" aria-label="Switch reading layout" data-i18n-aria-label="titleLayoutQuick">
-            <svg class="icon-layout-page" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h6"/></svg>
-            <svg class="icon-layout-scroll" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M4 12h9M4 18h9M19 5v14M16 16l3 3 3-3"/></svg>
+          <button id="btn-layout-quick" data-bar-item="layout" class="text-chip theme-icon-chip" type="button" title="Reader Layout" data-i18n-title="settingsReaderLayout" aria-label="Reader Layout" data-i18n-aria-label="settingsReaderLayout" aria-haspopup="true" aria-expanded="false">
+            <svg class="mode-icon icon-current-scroll" aria-hidden="true"><use href="#icon-mode-scroll"/></svg>
+            <svg class="mode-icon icon-current-page" aria-hidden="true"><use href="#icon-mode-page"/></svg>
+            <svg class="mode-icon icon-current-translation" aria-hidden="true"><use href="#icon-mode-translation"/></svg>
           </button>
+          <div id="layout-menu" class="layout-menu hidden" role="group" aria-label="Reader Layout" data-i18n-aria-label="settingsReaderLayout">
+            <button type="button" class="layout-menu-item" data-setting-mode="scroll"><svg class="mode-icon" aria-hidden="true"><use href="#icon-mode-scroll"/></svg><span data-i18n="modeScrollFull">Continuous Scroll</span></button>
+            <button type="button" class="layout-menu-item" data-setting-mode="page"><svg class="mode-icon" aria-hidden="true"><use href="#icon-mode-page"/></svg><span data-i18n="modePageFull">Classic Page View</span></button>
+            <button type="button" class="layout-menu-item" data-setting-mode="translation"><svg class="mode-icon" aria-hidden="true"><use href="#icon-mode-translation"/></svg><span data-i18n="modeTranslationFull">Translation Mode</span></button>
+            <div class="translation-options">
+              <label class="toggle-row"><span data-i18n="translationArabic">Arabic Verse</span><input type="checkbox" class="ios-switch" data-translation-part="arabic" /></label>
+              <label class="toggle-row"><span data-i18n="translationTransliteration">Transliteration</span><input type="checkbox" class="ios-switch" data-translation-part="transliteration" /></label>
+            </div>
+          </div>
         </div>
         <span class="bottom-page-label"><span id="bottom-page-label" data-bar-text="page">Page 1 of 604</span><span id="bottom-hizb-label" class="hidden" data-bar-item="hizb" data-bar-text="hizb"></span></span>
         <button id="btn-audio-quick" data-bar-item="listen" class="text-chip audio-quick-chip" type="button" title="Listen to recitation" data-i18n-title="titleListenQuick" aria-label="Listen to recitation" data-i18n-aria-label="ariaListenQuick">
@@ -381,9 +400,14 @@
         <div class="settings-page" data-settings-page="general">
           <section class="settings-section">
             <h3 class="settings-heading" data-i18n="settingsReaderLayout">Reader Layout</h3>
-            <div class="segmented" role="group" aria-label="Default reading mode" data-i18n-aria-label="ariaDefaultReadingMode">
-              <button type="button" class="seg-btn" data-setting-mode="scroll" data-i18n="modeScrollFull">Continuous Scroll</button>
-              <button type="button" class="seg-btn" data-setting-mode="page" data-i18n="modePageFull">Classic Page View</button>
+            <div class="segmented mode-segmented" role="group" aria-label="Default reading mode" data-i18n-aria-label="ariaDefaultReadingMode">
+              <button type="button" class="seg-btn" data-setting-mode="scroll"><svg class="mode-icon" aria-hidden="true"><use href="#icon-mode-scroll"/></svg><span data-i18n="modeScrollFull">Continuous Scroll</span></button>
+              <button type="button" class="seg-btn" data-setting-mode="page"><svg class="mode-icon" aria-hidden="true"><use href="#icon-mode-page"/></svg><span data-i18n="modePageFull">Classic Page View</span></button>
+              <button type="button" class="seg-btn" data-setting-mode="translation"><svg class="mode-icon" aria-hidden="true"><use href="#icon-mode-translation"/></svg><span data-i18n="modeTranslationFull">Translation Mode</span></button>
+            </div>
+            <div class="translation-options">
+              <label class="toggle-row"><span data-i18n="translationArabic">Arabic Verse</span><input type="checkbox" class="ios-switch" data-translation-part="arabic" /></label>
+              <label class="toggle-row"><span data-i18n="translationTransliteration">Transliteration</span><input type="checkbox" class="ios-switch" data-translation-part="transliteration" /></label>
             </div>
           </section>
 
@@ -405,7 +429,7 @@
 
             <div class="slider-field">
               <div class="slider-header">
-                <span data-i18n="translationTafsirText">Study Tabs Text</span>
+                <span data-i18n="translationTafsirText">Translation &amp; Study Text</span>
                 <span id="val-study-size" class="slider-val">16 px</span>
               </div>
               <div class="slider-control-row" dir="ltr">
@@ -743,6 +767,7 @@
             <h3 class="settings-heading" data-i18n="creditsHeading">Sources &amp; Credits</h3>
             <dl class="credits-list">
               <div><dt data-i18n="creditsText">Quran text, words and translations</dt><dd><a href="https://alquran.cloud" target="_blank" rel="noopener noreferrer" dir="ltr">AlQuran Cloud</a> · <a href="https://quran.com" target="_blank" rel="noopener noreferrer" dir="ltr">Quran.com</a></dd></div>
+              <div><dt data-i18n="creditsTransliteration">Transliteration</dt><dd><a href="https://tanzil.net" target="_blank" rel="noopener noreferrer" dir="ltr">Tanzil</a> · <a href="https://github.com/fawazahmed0/quran-api" target="_blank" rel="noopener noreferrer" dir="ltr">quran-api (fawazahmed0)</a></dd></div>
               <div><dt data-i18n="creditsLayout">Page layout</dt><dd><a href="https://qul.tarteel.ai/resources/mushaf-layout/kfgqpc-v4-layout-1441h-print" target="_blank" rel="noopener noreferrer" dir="ltr">Quranic Universal Library (Tarteel)</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" dir="ltr">CC BY 4.0</a> · <span data-i18n="creditsLayoutChange">converted to JSON</span></dd></div>
               <div><dt data-i18n="creditsFonts">Quran fonts</dt><dd><span data-i18n="creditsKingFahd">King Fahd Glorious Quran Printing Complex</span></dd></div>
               <div><dt data-i18n="creditsTajweed">Page view Tajweed colors</dt><dd><span dir="ltr">Ayman, Rania, Syeds, Naveed, Zahid, Tooba, Anza</span> · <span data-i18n="creditsHostedBy">font hosted by</span> <a href="https://quran.com" target="_blank" rel="noopener noreferrer" dir="ltr">Quran.com</a></dd></div>
@@ -916,7 +941,7 @@
   </div>
 
   <!-- Takes the bottom bar's place while a verse plays; the highlighted verse shows what is playing -->
-  <div id="audio-repeat-backdrop" class="audio-repeat-backdrop hidden"></div>
+  <div id="audio-repeat-backdrop" class="menu-backdrop hidden"></div>
   <div id="audio-mini-bar" class="audio-mini-bar hidden" role="region" aria-label="Audio recitation player" data-i18n-aria-label="ariaAudioPlayer">
     <div id="audio-repeat-menu" class="audio-repeat-menu hidden" role="radiogroup" aria-label="Repeat Each Verse" data-i18n-aria-label="audioRepeatHeading">
       <button type="button" role="radio" data-repeat-choice="1" data-i18n="audioRepeatOff">Off</button>

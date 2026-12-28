@@ -1,6 +1,6 @@
 import { TOTAL_PAGES, getSurahMeta, pageOfVerse, renderAyahOrb } from './meta.js';
-import { fetchPage, fetchPageTajweed, fetchV4Layout, fetchPageWords, fetchVerse, stripLeadingBismillah, normalizeForKfgqpc, renderTajweedHtml, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
-import { getState, setLastPosition, setReadingMode } from './store.js';
+import { fetchPage, fetchPageEdition, fetchPageTajweed, fetchPageTransliteration, fetchV4Layout, fetchPageWords, fetchVerse, stripLeadingBismillah, normalizeForKfgqpc, renderTajweedHtml, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
+import { getReaderTranslation, getState, setLastPosition, setReadingMode } from './store.js';
 import { formatSurahName, t } from './i18n.js';
 import { loadPrintFont } from './print-font.js';
 
@@ -127,14 +127,14 @@ export class QuranReader {
     await this.jumpTo({ page: pos.page, surah: pos.surah, ayah: pos.ayah, offset: pos.offset, highlight: false });
     // Text set before its font arrives changes height
     document.fonts?.ready.then(() => {
-      if (getState().readingMode === 'scroll' && this.hasJumpTarget()) this.scrollToJumpTarget();
+      if (getState().readingMode !== 'page' && this.hasJumpTarget()) this.scrollToJumpTarget();
     });
   }
 
   /** Saves the exact scroll place, so the app reopens where the reader left off. */
   savePlace() {
     clearTimeout(this.savePlaceTimer);
-    if (getState().readingMode !== 'scroll' || this.hasJumpTarget()) return;
+    if (getState().readingMode === 'page' || this.hasJumpTarget()) return;
     const rect = this.contPages
       .querySelector(`.ayah-span[data-surah="${this.currentSurah}"][data-ayah="${this.currentAyah}"]`)
       ?.getBoundingClientRect();
@@ -150,9 +150,10 @@ export class QuranReader {
   applyModeClasses(mode) {
     document.body.classList.toggle('mode-scroll', mode === 'scroll');
     document.body.classList.toggle('mode-page', mode === 'page');
+    document.body.classList.toggle('mode-translation', mode === 'translation');
     document.documentElement.style.overflow = mode === 'page' ? 'hidden' : '';
     document.documentElement.style.overscrollBehavior = mode === 'page' ? 'none' : '';
-    this.contView.classList.toggle('hidden', mode !== 'scroll');
+    this.contView.classList.toggle('hidden', mode === 'page');
     this.pageView.classList.toggle('hidden', mode !== 'page');
     if (mode === 'page') {
       window.scrollTo(0, 0);
@@ -172,7 +173,7 @@ export class QuranReader {
     window.addEventListener(
       'scroll',
       () => {
-        if (getState().readingMode !== 'scroll') return;
+        if (getState().readingMode === 'page') return;
         clearTimeout(this.savePlaceTimer);
         this.savePlaceTimer = setTimeout(() => this.savePlace(), 250);
         if (this.scrollTick) return;
@@ -515,7 +516,15 @@ export class QuranReader {
       : `<div class="mushaf-lines">${rowsHtml.join('')}</div>`;
   }
 
-  buildPageInnerHtml(ayahs, pageNum, { isPageMode = false, tajweedMap = null } = {}) {
+  /** What the scrolling pages show: changes with the layout, the translation and its options. */
+  contentKey() {
+    const { readingMode, translationView } = getState();
+    if (readingMode !== 'translation') return 'scroll';
+    return ['translation', getReaderTranslation().id, translationView.arabic, translationView.transliteration].join();
+  }
+
+  /** With `translation` ({ book, texts, transliteration }), each verse gets its own block for Translation Mode. */
+  buildPageInnerHtml(ayahs, pageNum, { isPageMode = false, tajweedMap = null, translation = null } = {}) {
     const bm = getState().bookmark;
     const saved = savedVerseKeys();
     const useTajweed = getState().tajweedEnabled;
@@ -538,7 +547,7 @@ export class QuranReader {
         }
       }
 
-      if (!openFlow) {
+      if (!openFlow && !translation) {
         html += `<div class="scroll-page-flow" dir="rtl" lang="ar">`;
         openFlow = true;
       }
@@ -554,6 +563,20 @@ export class QuranReader {
       if (saved.has(`${s.number}:${a.numberInSurah}`)) classes.push('is-saved');
       if (isSel) classes.push('is-selected');
       if (isPlay) classes.push('is-playing');
+
+      if (translation) {
+        const key = `${s.number}:${a.numberInSurah}`;
+        const { book, texts, transliteration } = translation;
+        const arabic = `<div class="scroll-page-flow verse-arabic" dir="rtl" lang="ar">${ayahHtml}${renderAyahOrb(a.numberInSurah)}</div>`;
+        classes.push('verse-block');
+        html += `<div class="${classes.join(' ')}" tabindex="0" role="group" aria-label="${escapeHtml(t('ariaAyahLabel', { surah: formatSurahName(getSurahMeta(s.number)), ayah: a.numberInSurah }))}" data-surah="${s.number}" data-ayah="${a.numberInSurah}" data-page="${pageNum}" data-juz="${a.juz}">
+          <span class="verse-ref" dir="ltr">${key}</span>
+          ${getState().translationView.arabic ? arabic : ''}
+          ${transliteration ? `<p class="verse-transliteration" dir="ltr" lang="ar-Latn">${escapeHtml(transliteration.get(key) || '')}</p>` : ''}
+          <p class="study-prose${book.dir === 'rtl' ? ' arabic' : ''}" dir="${book.dir}" lang="${book.lang}">${escapeHtml(texts.get(key) || '')}</p>
+        </div>`;
+        continue;
+      }
 
       html += `<span class="${classes.join(' ')}" tabindex="0" role="button" aria-label="${escapeHtml(t('ariaAyahLabel', { surah: formatSurahName(getSurahMeta(s.number)), ayah: a.numberInSurah }))}" data-surah="${s.number}" data-ayah="${a.numberInSurah}" data-page="${pageNum}" data-juz="${a.juz}">${ayahHtml}${renderAyahOrb(a.numberInSurah)}</span> `;
     }
@@ -579,14 +602,11 @@ export class QuranReader {
     // The old text stays until the new page is ready: an empty reader would flash, and on
     // desktop lose its scroll bar for a moment, shifting everything sideways
     this.loadedPages = [];
+    this.shownContent = this.contentKey();
 
     try {
-      const [ayahs, tajweedMap] = await Promise.all([
-        fetchPage(p),
-        getState().tajweedEnabled ? fetchPageTajweed(p).catch(() => null) : Promise.resolve(null),
-      ]);
+      const [ayahs, block] = await Promise.all([fetchPage(p), this.fetchScrollBlock(p)]);
       if (request !== this.contRequest) return; // a newer jump has started since
-      const block = this.createScrollBlock(p, ayahs, tajweedMap);
       this.contPages.replaceChildren(block);
       this.loadedPages.push(p);
       // Room to scroll any verse to the top before the next page arrives. Not at the very end,
@@ -659,7 +679,7 @@ export class QuranReader {
 
   /** Loads the previous or next page whenever the text's start or end is near the screen. */
   loadNearbyPages() {
-    if (getState().readingMode !== 'scroll' || !this.loadedPages.length) return;
+    if (getState().readingMode === 'page' || !this.loadedPages.length) return;
     // After a failure (offline), wait before trying again
     if (Date.now() - this.lastLoadFailure < 4000) return;
     const rect = this.contPages.getBoundingClientRect();
@@ -667,11 +687,11 @@ export class QuranReader {
     if (rect.top > -600) this.prependPrevPage();
   }
 
-  createScrollBlock(pageNum, ayahs, tajweedMap = null) {
+  createScrollBlock(pageNum, ayahs, options) {
     const block = document.createElement('div');
     block.className = 'scroll-page-block';
     block.dataset.page = String(pageNum);
-    block.innerHTML = this.buildPageInnerHtml(ayahs, pageNum, { isPageMode: false, tajweedMap });
+    block.innerHTML = this.buildPageInnerHtml(ayahs, pageNum, options);
     return block;
   }
 
@@ -727,11 +747,14 @@ export class QuranReader {
   }
 
   async fetchScrollBlock(page) {
-    const [ayahs, tajweedMap] = await Promise.all([
+    const book = this.shownContent === 'scroll' ? null : getReaderTranslation();
+    const [ayahs, tajweedMap, texts, transliteration] = await Promise.all([
       fetchPage(page),
-      getState().tajweedEnabled ? fetchPageTajweed(page).catch(() => null) : Promise.resolve(null),
+      getState().tajweedEnabled ? fetchPageTajweed(page).catch(() => null) : null,
+      book && fetchPageEdition(page, book.id),
+      book && getState().translationView.transliteration ? fetchPageTransliteration(page) : null,
     ]);
-    return this.createScrollBlock(page, ayahs, tajweedMap);
+    return this.createScrollBlock(page, ayahs, { tajweedMap, translation: book && { book, texts, transliteration } });
   }
 
   reportLoadFailure(page) {
@@ -949,12 +972,12 @@ export class QuranReader {
     const mode = getState().readingMode;
     const verseRef = surah && ayah ? { surah, ayah } : null;
 
-    if (mode === 'scroll') {
+    if (mode !== 'page') {
       const existingEl = verseRef
         ? this.contPages.querySelector(`.ayah-span[data-surah="${verseRef.surah}"][data-ayah="${verseRef.ayah}"]`)
         : this.contPages.querySelector(`.scroll-page-block[data-page="${page}"]`);
 
-      if (existingEl && this.loadedPages.includes(page)) {
+      if (existingEl && this.loadedPages.includes(page) && this.shownContent === this.contentKey()) {
         this.startJump({ page, verse: verseRef, smooth });
         if (verseRef && highlight) this.flashVerse(verseRef.surah, verseRef.ayah);
         this.currentPage = page;
@@ -974,9 +997,15 @@ export class QuranReader {
     }
   }
 
+  /** Redraws Translation Mode after its translation or options change, from the verse being read. */
+  refreshTranslation() {
+    if (getState().readingMode !== 'translation' || this.shownContent === this.contentKey()) return;
+    this.jumpTo({ page: this.currentPage, surah: this.currentSurah, ayah: this.currentAyah, highlight: false, smooth: false });
+  }
+
   /** Marks the verse last studied, moving the reader only if that verse is off screen. */
   returnToVerse({ page, surah, ayah }) {
-    if (getState().readingMode === 'scroll') {
+    if (getState().readingMode !== 'page') {
       const rect = this.contPages
         .querySelector(`.ayah-span[data-surah="${surah}"][data-ayah="${ayah}"]`)
         ?.getBoundingClientRect();
@@ -1039,12 +1068,17 @@ export class QuranReader {
     if (this.playingVerseKey !== key) return;
     document.querySelectorAll(selector).forEach((el) => el.classList.add('is-playing'));
 
-    if (target && mode === 'scroll' && canMove()) {
+    if (target && mode !== 'page' && canMove()) {
       const rect = target.getBoundingClientRect();
       const vh = window.innerHeight || 700;
       if (rect.top < 84 || rect.bottom > vh - 130) {
         this.jumpTarget = null;
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (rect.height > vh - 214) {
+          // Too tall to fit: center would hide how the verse begins
+          window.scrollBy({ top: rect.top - this.readingTop(), behavior: 'smooth' });
+        } else {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
       }
     }
   }
@@ -1080,7 +1114,6 @@ export class QuranReader {
   }
 
   async refreshTajweedDisplay() {
-    const useTajweed = getState().tajweedEnabled;
     if (getState().readingMode === 'page') {
       // Drop hidden scroll blocks so switching modes re-renders them with the new setting
       this.contRequest += 1;
@@ -1095,11 +1128,7 @@ export class QuranReader {
         const p = Number(block.dataset.page);
         if (!p) return;
         try {
-          const [ayahs, tajweedMap] = await Promise.all([
-            fetchPage(p),
-            useTajweed ? fetchPageTajweed(p).catch(() => null) : Promise.resolve(null),
-          ]);
-          block.innerHTML = this.buildPageInnerHtml(ayahs, p, { isPageMode: false, tajweedMap });
+          block.innerHTML = (await this.fetchScrollBlock(p)).innerHTML;
         } catch {
           // Leave existing block untouched if offline
         }

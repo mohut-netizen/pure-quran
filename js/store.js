@@ -23,9 +23,12 @@ function buildDefaultTafsirOrder(lang = 'en') {
 // Choices on the Customize UI screen: the bottom bar's items and the surah name in the top bar
 const DEFAULT_BOTTOM_BAR = { theme: true, layout: true, listen: true, hizb: false, arabicSurah: false };
 
+export const READING_MODES = ['scroll', 'page', 'translation'];
+
 const DEFAULT_STATE = {
   language: 'en', // 'en' | 'ar'
-  readingMode: 'scroll', // 'scroll' | 'page'
+  readingMode: 'scroll', // one of READING_MODES
+  translationView: { arabic: true, transliteration: false }, // shown with the translation in Translation Mode
   lastPosition: {
     surah: 1,
     ayah: 1,
@@ -125,7 +128,11 @@ function mergeState(saved) {
 
   return {
     language: saved.language === 'ar' ? 'ar' : 'en',
-    readingMode: saved.readingMode === 'page' ? 'page' : 'scroll',
+    readingMode: READING_MODES.includes(saved.readingMode) ? saved.readingMode : 'scroll',
+    translationView: {
+      arabic: saved.translationView?.arabic !== false,
+      transliteration: saved.translationView?.transliteration === true,
+    },
     lastPosition: {
       surah: clampInt(saved.lastPosition?.surah, 1, 114, 1),
       ayah: clampInt(saved.lastPosition?.ayah, 1, 286, 1),
@@ -291,10 +298,15 @@ export function resetBottomBar() {
 }
 
 export function setReadingMode(mode) {
-  const next = mode === 'page' ? 'page' : 'scroll';
+  const next = READING_MODES.includes(mode) ? mode : 'scroll';
   if (state.readingMode === next) return;
   state.readingMode = next;
   emit('readingMode');
+}
+
+export function setTranslationView(partial) {
+  state.translationView = { ...state.translationView, ...partial };
+  emit('translationView');
 }
 
 export function setLastPosition(pos) {
@@ -606,6 +618,11 @@ export function getEnabledTranslations() {
   return state.translationOrder
     .filter((item) => item.enabled && byId.has(item.id))
     .map((item) => byId.get(item.id));
+}
+
+/** Translation Mode shows the top translation, even when none is enabled for Study Mode. */
+export function getReaderTranslation() {
+  return getEnabledTranslations()[0] || TRANSLATION_CATALOG.find((b) => b.id === state.translationOrder[0].id);
 }
 
 export function getEnabledTafsirBooks() {

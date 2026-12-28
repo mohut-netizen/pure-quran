@@ -4,6 +4,12 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v125
+- New Translation Mode: read one verse at a time with its translation below, and turn the Arabic verse or transliteration on or off
+- The layout button now opens a small menu with all three reader layouts
+- Reader layouts have matching icons in Settings and the welcome screens
+- Set the translation text size on the welcome screens when you choose Translation Mode
+
 ### v124
 - New welcome page explaining the three gestures: tap, double-tap and hold
 - Removed the gesture popup that appeared while reading

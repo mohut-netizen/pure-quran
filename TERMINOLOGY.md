@@ -6,7 +6,9 @@ Shared terms for referring to the app's screens, bars, and controls.
 
 | Term | What it refers to |
 |---|---|
-| **Reader Surface** | Main Quran reading area (**Continuous Scroll** or **Classic Page View** / 15-line Mushaf) |
+| **Reader Surface** | Main Quran reading area (**Continuous Scroll**, **Classic Page View** / 15-line Mushaf, or **Translation Mode**) |
+| **Translation Mode** | Scrolling layout with one block per verse: reference, Arabic Verse (optional, on), Transliteration (optional, off) and the top translation from Settings |
+| **Layout Menu** | Small vertical menu above the **Layout Switch** listing the three layouts; on **Translation Mode** it also holds its two switches, which are in Settings too. The button shows the current layout's icon |
 | **Standard View** | Default reading state with the **Top Bar** and **Bottom Bar** visible; tap the **Reader Surface** to switch to **Focus Mode** |
 | **Focus Mode** (or Reading Mode) | Distraction-free reading with the **Top Bar**, **Bottom Bar** and **Mini Player** hidden (a recitation carries on); tap the **Reader Surface** to enter or leave it |
 | **Page Details** | Shown in Classic Page View during **Focus Mode**: surah and juz above the text, page number below it in one corner, and the hizb in the other corner on pages where a new quarter begins |

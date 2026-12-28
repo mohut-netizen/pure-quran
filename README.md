@@ -4,12 +4,13 @@ A distraction-free iOS Progressive Web App designed for reading and understandin
 
 ## Core Features
 - Two reading modes: continuous-scroll reading with resizable text, & authentic **15-line Madani Mushaf (1441H print)** Classic Page View
-- A quickly accessible tap-and-hold study sheet with multi-language Tafsir, translations, word-by-word vocabulary with pronunciation, Arabic word meanings, and *Asbab al-Nuzul* (circumstances of revelation).
-- Tajweed mode (color coded)
-- Quran recitation with famous reciters, adjustable playback speeds, and options to loop verses
-- Reading progress bookmark for one-tap navigation to last saved verse
-- Verse saving with optional notes
-- Sharing for verse, verse range, or full page, alongside optional sharing of audio
+- A quickly accessible **tap-and-hold study sheet** with multi-language Tafsir, translations, bilingual word-by-word view with native pronunciation, Arabic dictionary for special words, and *Asbab al-Nuzul* (circumstances of revelation).
+- **Tajweed mode** (color coded)
+- **Audio playback** with famous reciters, adjustable playback speeds, and options to loop verses
+- Reading bookmark for **one-tap navigation** to last saved verse
+- **Verse saving** with optional notes
+- **Advanced sharing options** for verse, verse range, or full page, and audio
+- **Customizable home UI** for advanced users
 
 
 ## Attributions & Licences

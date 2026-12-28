@@ -7,10 +7,12 @@ A distraction-free Progressive Web App designed for reading and understanding th
 - A quickly accessible **tap-and-hold study sheet** with multi-language Tafsir, translations, bilingual word-by-word view with native pronunciation, Arabic dictionary for special words, and *Asbab al-Nuzul* (circumstances of revelation).
 - **Tajweed mode** (color coded)
 - **Audio playback** with famous reciters, adjustable playback speeds, and options to loop verses
-- Reading bookmark for **one-tap navigation** to last saved verse
+- Reading bookmark for **one-tap navigation** to last bookmarked verse
 - **Verse saving** with optional notes
 - **Advanced sharing options** for verse, verse range, or full page, and audio
 - **Customizable home UI** for advanced users
+- **Bilingual support** for English and Arabic
+- **Built for Charity**: open source with zero ads or in-app purchases
 
 
 ## Attributions & Licences

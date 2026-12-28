@@ -1,0 +1,60 @@
+# Pure Quran — Changelog
+
+The main updates to the app, newest first. Small fixes are left out.
+
+## December 27, 2026
+
+### v118
+- Bigger text in page view when the phone is held sideways
+
+### v116
+- Repeat each verse 2, 3, 5 or 10 times, or until stopped
+- Simpler audio player with speed, repeat and stop buttons
+
+### v114
+- Add a note to any verse, and mark notes as questions to review later
+- Play a range of verses
+
+### v113
+- Export and import saved verses and notes
+- Saved verses are marked in the reader
+
+### v112
+- Save verses with the heart button, and find them in the Saved tab
+
+### v111
+- Option to show the surah name in Arabic in the top bar
+
+### v109
+- Choose which buttons appear in the bottom bar
+
+### v108
+- Switch between scrolling and page view with one tap
+
+### v105
+- More reciters, with portraits
+- Tap a word in Word-by-Word to hear it
+- Reset App option in Settings
+
+### v104
+- The app reopens exactly where you left off
+
+### v103
+- Full-screen study page
+
+### v100
+- Tajweed colors, with a color key and guide
+- Page view uses the printed Madani Mushaf's lettering
+- Go to any surah or verse from the top bar
+- Focus Mode shows the surah, juz, page and hizb
+- The verse being recited is highlighted
+
+## December 24–26, 2026 (before v100)
+
+- Two reading modes: continuous scroll and 15-line page view
+- Study page for every verse: translations, tafsir, word-by-word, Arabic dictionary and cause of revelation
+- Audio recitation with a choice of reciters
+- Share or copy a verse, a range or a full page, including audio as MP3
+- English and Arabic interface
+- Light, sepia and dark themes
+- Reading bookmark

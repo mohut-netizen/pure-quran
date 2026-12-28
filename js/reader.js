@@ -542,6 +542,10 @@ export class QuranReader {
           openFlow = false;
         }
         html += this.buildSurahBannerHtml(s.number);
+        if (translation) {
+          const meta = getSurahMeta(s.number);
+          html += `<div class="surah-english-name" dir="ltr" lang="en"><b>${escapeHtml(meta.en)}</b> · ${escapeHtml(meta.tr)}</div>`;
+        }
         if (s.number !== 1 && s.number !== 9) {
           html += `<div class="bismillah-line" dir="rtl" lang="ar" aria-label="Bismillah ir-Rahman ir-Rahim">\uFDFD</div>`;
         }

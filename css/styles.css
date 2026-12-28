@@ -855,6 +855,19 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
   user-select: none;
 }
 
+/* Translation Mode: the surah's name in English, under its header */
+.surah-english-name {
+  margin-bottom: 14px;
+  font-size: 15px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.surah-english-name b {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
 /* Individual Interactive Ayah Span */
 .ayah-span {
   display: inline;
@@ -4121,21 +4134,26 @@ html[lang="ar"] .study-prose[lang="en"] {
   z-index: 110;
   background: var(--bg-page);
   display: flex;
-  align-items: center;
-  justify-content: center;
   padding: max(18px, var(--safe-top)) max(16px, var(--safe-right)) max(20px, var(--safe-bottom)) max(16px, var(--safe-left));
   opacity: 0;
   transition: opacity 0.26s ease;
   overflow-y: auto;
+  scrollbar-gutter: stable both-edges; /* its scrollbar must not shift the card */
 }
 
 .onboarding-overlay.open {
   opacity: 1;
 }
 
+/* The page behind has a scrollbar in some layouts only, which would shift the card */
+html:has(.onboarding-overlay.open) {
+  overflow: hidden !important;
+}
+
 .onboarding-card {
   width: 100%;
   max-width: 460px;
+  margin: auto; /* centers, but unlike align-items keeps the top reachable when too tall */
   min-height: min(560px, calc(100dvh - 44px - var(--safe-top) - var(--safe-bottom)));
   background: var(--bg-surface);
   border: 1px solid var(--border);

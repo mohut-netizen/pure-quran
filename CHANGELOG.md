@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v126
+- Translation Mode shows each surah's English name and meaning under its header
+- The welcome screen stays in place when you switch reader layouts, and its top is no longer cut off on small screens
+
 ### v125
 - New Translation Mode: read one verse at a time with its translation below, and turn the Arabic verse or transliteration on or off
 - The layout button now opens a small menu with all three reader layouts

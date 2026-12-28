@@ -43,6 +43,7 @@ export class OnboardingController {
     this.onSettingsSync = onSettingsSync;
 
     this.overlay = document.getElementById('onboarding-overlay');
+    this.card = this.overlay.querySelector('.onboarding-card');
     this.stage = document.getElementById('ob-stage');
     this.dotsEl = document.getElementById('ob-dots');
     this.stepCounter = document.getElementById('ob-step-counter');
@@ -71,6 +72,10 @@ export class OnboardingController {
       } else {
         this.finish();
       }
+    });
+
+    window.addEventListener('resize', () => {
+      this.card.style.marginTop = '';
     });
 
     // Clickable step indicator dots
@@ -106,7 +111,9 @@ export class OnboardingController {
 
   goToStep(idx) {
     this.step = Math.max(0, Math.min(TOTAL_STEPS - 1, idx));
+    this.card.style.marginTop = ''; // centered again
     this.render();
+    this.overlay.scrollTop = 0;
   }
 
   selectLanguage(lang) {
@@ -247,6 +254,8 @@ export class OnboardingController {
     this.stage.querySelectorAll('[data-ob-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const mode = btn.dataset.obMode;
+        // The card's height depends on the layout: keep its top in place instead of centering it again
+        this.card.style.marginTop = getComputedStyle(this.card).marginTop;
         if (this.onModeChange) this.onModeChange(mode);
         if (this.onSettingsSync) this.onSettingsSync();
         this.render();

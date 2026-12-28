@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v129
+- Hold a surah's header to read about it: where it was revealed, its verses, its place in the order of revelation and a short introduction
+- Study Mode's tabs and Previous/Next buttons line up with the text on wide screens
+
 ### v128
 - What's New card after an update, with a switch and a button to read it again in Settings → About
 - Verses saved with a question are now blue instead of green

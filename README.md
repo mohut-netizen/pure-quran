@@ -28,6 +28,7 @@ These are also listed in the app under Settings → About → Sources & Credits.
 - **Quran text, words and translations**: [AlQuran Cloud](https://alquran.cloud/api) and [Quran.com API v4](https://api.quran.com). Translators are named in the app.
 - **Transliteration**: [Tanzil](https://tanzil.net), via [`fawazahmed0/quran-api`](https://github.com/fawazahmed0/quran-api) on jsDelivr. Spelling is lightly simplified.
 - **Tafsir and Asbab al-Nuzul**: [`spa5k/tafsir_api`](https://github.com/spa5k/tafsir_api) via jsDelivr. Authors are named in the app.
+- **Surah introductions**: Maududi's *Tafhim al-Qur'an* from [Quran.com API v4](https://api.quran.com) in English, and al-Qasimi's *Mahasin al-Ta'wil* from [`spa5k/tafsir_api`](https://github.com/spa5k/tafsir_api) in Arabic.
 - **Arabic word meanings** (*Al-Siraj*): [QuranEnc](https://quranenc.com).
 - **Recitations**: [Islamic Network](https://alquran.cloud/cdn) and [EveryAyah](https://everyayah.com) for listening, EveryAyah for shared audio, and [Quran.com](https://quran.com) for single words. Reciters are named in the app.
 - **Icons**: the tap gesture from [Tabler Icons](https://tabler.io/icons) (MIT) and the Translation Mode icon from [Lucide](https://lucide.dev) (ISC).

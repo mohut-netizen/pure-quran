@@ -2701,7 +2701,7 @@ body.chrome-hidden .audio-mini-bar {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 8px 12px;
+  padding: 8px max(12px, calc((100% - 720px) / 2)); /* on wide screens, starts where the text below does */
   overflow-x: auto;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
@@ -2976,7 +2976,7 @@ body.chrome-hidden .audio-mini-bar {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 14px calc(10px + var(--safe-bottom));
+  padding: 10px max(14px, calc((100% - 720px) / 2)) calc(10px + var(--safe-bottom));
   border-top: 1px solid var(--border);
   background: var(--bg-surface);
 }
@@ -4469,6 +4469,148 @@ html[lang="ar"] .ob-gesture-desc {
   min-height: 48px;
   margin-top: 10px;
   font-size: 16px;
+}
+
+/* A window that slides up from the bottom edge and can be dragged down to close */
+.modal-overlay.bottom-sheet {
+  align-items: flex-end;
+  padding: 0;
+  opacity: 1;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: background-color 0.3s ease;
+}
+
+.modal-overlay.bottom-sheet.open {
+  background: var(--backdrop);
+}
+
+.bottom-sheet .modal-card {
+  border-radius: 24px 24px 0 0;
+  border-bottom: none;
+  opacity: 1;
+  transform: translateY(104%);
+  transition: transform 0.3s ease-in;
+}
+
+.bottom-sheet.open .modal-card {
+  transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.bottom-sheet.is-pulled .modal-card {
+  transition: none;
+}
+
+.bottom-sheet .modal-header {
+  position: relative;
+  padding-top: 22px;
+  touch-action: none;
+}
+
+.bottom-sheet .modal-header::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 2px;
+  background: var(--text-secondary);
+  opacity: 0.35;
+}
+
+.bottom-sheet .modal-body {
+  overscroll-behavior: contain;
+}
+
+/* A window in the middle where there is room for one */
+@media (min-width: 640px) and (min-height: 500px) {
+  .modal-overlay.bottom-sheet {
+    align-items: center;
+    padding: 20px;
+  }
+
+  .bottom-sheet .modal-card {
+    border-radius: 22px;
+    border-bottom: 1px solid var(--border);
+    opacity: 0;
+    transform: translateY(20px);
+    transition: transform 0.3s var(--ease-out), opacity 0.24s ease;
+  }
+
+  .bottom-sheet.open .modal-card {
+    opacity: 1;
+    transition: transform 0.3s var(--ease-out), opacity 0.24s ease;
+  }
+
+  .bottom-sheet .modal-header {
+    padding-top: 15px;
+  }
+
+  .bottom-sheet .modal-header::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-sheet .modal-card,
+  .bottom-sheet.open .modal-card {
+    transition: none;
+  }
+}
+
+/* Surah details, opened by holding a surah's header */
+.surah-info-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 12px 6px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  text-align: center;
+}
+
+.surah-info-facts dt {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.surah-info-facts dd {
+  margin: 2px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.surah-info-text {
+  white-space: normal;
+}
+
+.surah-info-text h3 {
+  margin: 1.3em 0 0.4em;
+  font-size: 1.05em;
+}
+
+.surah-info-text h3:first-child {
+  margin-top: 0;
+}
+
+.surah-info-status {
+  color: var(--text-secondary);
+}
+
+.surah-info-more {
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.surah-info-source {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
 /* Visual Mini-Mockups (Steps 2–5) */

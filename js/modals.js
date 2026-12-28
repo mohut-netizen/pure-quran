@@ -1,5 +1,5 @@
-import { JUZ_LIST, RECITERS, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta, hizbQuarterOnPage, pageOfVerse } from './meta.js';
-import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchVerse, formatVersesForCopy, normalizeForKfgqpc, stripLeadingBismillah } from './api.js';
+import { JUZ_LIST, RECITERS, REVELATION_ORDER, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta, hizbQuarterOnPage, pageOfVerse } from './meta.js';
+import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchSurahInfo, fetchVerse, formatVersesForCopy, normalizeForKfgqpc, stripLeadingBismillah } from './api.js';
 import { buildAudioFile, canShareAudioFiles, canShareText, downloadFile, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
   deleteAllSavedVerses,
@@ -29,7 +29,7 @@ import {
   updateThemePrefs,
 } from './store.js';
 import { applyTheme, clearThemeOverride, getScheduleSummary } from './theme.js';
-import { attachVerticalDragReorder } from './drag.js';
+import { attachPullToClose, attachVerticalDragReorder } from './drag.js';
 import { buildWhatsNewHtml } from './whatsnew.js';
 import { FEEDBACK_FORM, isFeedbackConfigured, submitFeedback } from './feedback.js';
 import {
@@ -133,6 +133,7 @@ export class ModalsController {
     this.unsaveModal = document.getElementById('unsave-modal');
     this.deleteSavedModal = document.getElementById('delete-saved-modal');
     this.whatsNewModal = document.getElementById('whats-new-modal');
+    this.surahInfoModal = document.getElementById('surah-info-modal');
     this.savedList = document.getElementById('saved-list');
     this.savedFilterBar = document.getElementById('saved-filter');
 
@@ -170,20 +171,37 @@ export class ModalsController {
     });
 
     // Not the note: a stray tap beside it would lose what was typed
-    [this.navModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal, this.whatsNewModal].forEach((overlay) => {
+    [this.navModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal, this.whatsNewModal, this.surahInfoModal].forEach((overlay) => {
       if (!overlay) return;
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeOverlay(overlay);
       });
     });
+    attachPullToClose(this.surahInfoModal, () => this.closeOverlay(this.surahInfoModal));
   }
 
   openOverlay(overlay) {
     if (!overlay) return;
     overlay.classList.remove('hidden');
+    // Drawn out of view first, so that a sheet always slides in
+    if (overlay.classList.contains('bottom-sheet')) overlay.getBoundingClientRect();
     requestAnimationFrame(() => {
       overlay.classList.add('open');
     });
+  }
+
+  /** Changes what a bottom sheet holds; it slides up to its new height instead of jumping. */
+  resizeSheet(overlay, change) {
+    const card = overlay.querySelector('.modal-card');
+    const before = card.offsetHeight;
+    change();
+    const isAtBottom = getComputedStyle(overlay).alignItems === 'flex-end';
+    const growth = card.offsetHeight - before;
+    if (!growth || !isAtBottom || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    card.animate(
+      [{ transform: `translateY(${growth}px)` }, { transform: 'translateY(0)' }],
+      { duration: 380, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', composite: 'add' }
+    );
   }
 
   closeOverlay(overlay) {
@@ -193,7 +211,7 @@ export class ModalsController {
       if (!overlay.classList.contains('open')) {
         overlay.classList.add('hidden');
       }
-    }, 260);
+    }, overlay.classList.contains('bottom-sheet') ? 340 : 260);
   }
 
   openNav({ page: currentPage = 1, surah = 1, ayah = 1 } = {}) {
@@ -274,6 +292,51 @@ export class ModalsController {
     this.unsaveTarget = verse;
     this.openOverlay(this.unsaveModal);
     document.getElementById('btn-unsave-cancel').focus({ preventScroll: true });
+  }
+
+  /** Opened by holding a surah's header. The facts show at once, and offline; the introduction is fetched. */
+  async openSurahInfo(surah) {
+    const meta = getSurahMeta(surah);
+    const lang = getState().language === 'ar' ? 'ar' : 'en';
+    const facts = [
+      ['surahInfoRevealed', formatRevelationType(meta.type)],
+      ['surahInfoVerses', meta.v],
+      ['surahInfoOrder', REVELATION_ORDER[surah - 1]],
+    ];
+    document.getElementById('surah-info-title').textContent = formatSurahName(meta);
+    document.getElementById('surah-info-meaning').textContent = lang === 'ar' ? '' : meta.tr;
+    document.getElementById('surah-info-facts').innerHTML = facts
+      .map(([label, value]) => `<div><dt>${escapeHtml(t(label))}</dt><dd>${escapeHtml(value)}</dd></div>`)
+      .join('');
+    const text = document.getElementById('surah-info-text');
+    const more = document.getElementById('btn-surah-info-more');
+    const source = document.getElementById('surah-info-source');
+    text.className = `study-prose surah-info-text${lang === 'ar' ? ' arabic' : ''}`;
+    text.innerHTML = `<p class="surah-info-status">${escapeHtml(t('surahInfoLoading'))}</p>`;
+    more.classList.add('hidden');
+    source.classList.add('hidden');
+    this.surahInfoModal.querySelector('.modal-body').scrollTop = 0;
+    this.openOverlay(this.surahInfoModal);
+
+    const request = (this.surahInfoRequest = {});
+    let info;
+    try {
+      info = await fetchSurahInfo(surah, lang);
+    } catch {
+      info = null;
+    }
+    if (request !== this.surahInfoRequest) return; // another surah was opened since
+    this.resizeSheet(this.surahInfoModal, () => {
+      text.innerHTML = info ? info.short : `<p class="surah-info-status">${escapeHtml(t('surahInfoOffline'))}</p>`;
+      source.classList.toggle('hidden', !info?.short);
+      more.classList.toggle('hidden', !info?.full);
+    });
+    more.onclick = () => {
+      this.resizeSheet(this.surahInfoModal, () => {
+        text.innerHTML = info.full;
+        more.classList.add('hidden');
+      });
+    };
   }
 
   /** The highlights of the releases after `seen`, or the latest ones. */

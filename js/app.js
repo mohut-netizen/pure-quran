@@ -241,6 +241,7 @@ async function boot() {
       audio.pause();
       sheet.syncAudioState(audio.getSnapshot());
     },
+    onOpenSurahInfo: (surah) => modals.openSurahInfo(surah),
     onSaveVerse: (verse) => sheet.saveOrEditNote(verse),
     onToast: showToast,
     onHudUpdate: updateHud,
@@ -408,7 +409,7 @@ async function boot() {
       const audioEl = document.getElementById('audio-settings-modal');
       const tajweedEl = document.getElementById('tajweed-guide-modal');
       const resetEl = document.getElementById('reset-app-modal');
-      const topDialog = [modals.whatsNewModal, modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl].find((el) => !el.classList.contains('hidden'));
+      const topDialog = [modals.surahInfoModal, modals.whatsNewModal, modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl].find((el) => !el.classList.contains('hidden'));
       if (topDialog) {
         modals.closeOverlay(topDialog);
       } else if (tajweedEl && !tajweedEl.classList.contains('hidden')) {

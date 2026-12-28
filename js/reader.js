@@ -62,7 +62,8 @@ function savedVerseClasses() {
 }
 
 export class QuranReader {
-  constructor({ onOpenVerse, onSaveVerse, onToast, onHudUpdate }) {
+  constructor({ onOpenVerse, onOpenSurahInfo, onSaveVerse, onToast, onHudUpdate }) {
+    this.onOpenSurahInfo = onOpenSurahInfo;
     this.onOpenVerse = onOpenVerse;
     this.onSaveVerse = onSaveVerse;
     this.onToast = onToast;
@@ -292,6 +293,19 @@ export class QuranReader {
         const p = Number(ayahEl.dataset.page);
         this.setSelectedVerse(s, a);
         this.onOpenVerse({ surah: s, ayah: a, page: p });
+      }, 400);
+      return;
+    }
+
+    const banner = e.target.closest('[data-surah-banner]');
+    if (banner) {
+      this.longPressTimer = setTimeout(() => {
+        this.longPressTriggered = true;
+        this.clearSelection();
+        if (navigator.vibrate) {
+          try { navigator.vibrate(12); } catch {}
+        }
+        this.onOpenSurahInfo(Number(banner.dataset.surahBanner));
       }, 400);
     }
   }

@@ -392,3 +392,97 @@ export function attachHorizontalDragReorder(container, {
     container.removeEventListener('click', onClickCapture, true);
   };
 }
+
+/**
+ * Lets a bottom sheet be dragged down to close: from its header at any time, or from its text
+ * once that is at the top. Same distances as Study Mode (handlePullStart in sheet.js).
+ */
+export function attachPullToClose(overlay, onClose) {
+  const card = overlay.querySelector('.modal-card');
+  const body = overlay.querySelector('.modal-body');
+  let stop = null;
+
+  // The reader stays still, including under the finger that opened the sheet
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!overlay.classList.contains('open') || !e.cancelable) return;
+      if (body.contains(e.target) && body.scrollHeight > body.clientHeight + 1) return;
+      e.preventDefault();
+    },
+    { passive: false }
+  );
+
+  card.addEventListener('touchstart', (e) => {
+    stop?.(false);
+    // Only where it is a sheet: on larger screens it is a window in the middle
+    if (e.touches.length !== 1 || getComputedStyle(overlay).alignItems !== 'flex-end') return;
+    const target = e.target; // followed on this element, so the drag survives new content
+    const fromHeader = !body.contains(target);
+    const { clientX: startX, clientY: startY } = e.touches[0];
+    let hasScrolled = !fromHeader && body.scrollTop > 0;
+    let isVertical = false;
+    let pulling = false;
+    let pullFrom = startY;
+    let distance = 0;
+    let speed = 0; // px per ms, downwards
+    let lastY = startY;
+    let lastTime = e.timeStamp;
+
+    const move = (ev) => {
+      if (ev.touches.length !== 1) return stop(false);
+      const { clientX: x, clientY: y } = ev.touches[0];
+      if (!isVertical) {
+        if (x === startX && y === startY) return;
+        if (Math.abs(y - startY) <= Math.abs(x - startX) || !window.getSelection().isCollapsed) return stop(false);
+        isVertical = true;
+      }
+      if (!pulling) {
+        if ((!fromHeader && body.scrollTop > 0) || y <= lastY) {
+          hasScrolled ||= !fromHeader;
+          lastY = y;
+          lastTime = ev.timeStamp;
+          return;
+        }
+        pulling = true;
+        pullFrom = lastY;
+        overlay.classList.add('is-pulled');
+      }
+      if (ev.cancelable) ev.preventDefault();
+      const elapsed = ev.timeStamp - lastTime;
+      if (elapsed > 0) speed = (y - lastY) / elapsed;
+      lastY = y;
+      lastTime = ev.timeStamp;
+      distance = Math.max(0, y - pullFrom);
+      card.style.transform = `translateY(${distance}px)`;
+      if (!distance && !fromHeader) {
+        pulling = false;
+        hasScrolled = true;
+        overlay.classList.remove('is-pulled');
+        card.style.transform = '';
+      }
+    };
+    const end = (ev) => {
+      const isHeld = ev.timeStamp - lastTime > 100;
+      const isFlick = !hasScrolled && !isHeld && speed > 0.5 && distance > 30;
+      const isMovingBack = !isHeld && speed < -0.2;
+      if (pulling && ev.cancelable) ev.preventDefault(); // letting go over a button does not press it
+      stop(isFlick || (distance > (hasScrolled ? 180 : 130) && !isMovingBack));
+    };
+    const cancel = () => stop(false);
+
+    stop = (shouldClose) => {
+      stop = null;
+      target.removeEventListener('touchmove', move);
+      target.removeEventListener('touchend', end);
+      target.removeEventListener('touchcancel', cancel);
+      if (!pulling) return;
+      overlay.classList.remove('is-pulled');
+      card.style.transform = '';
+      if (shouldClose) onClose();
+    };
+    target.addEventListener('touchmove', move, { passive: false });
+    target.addEventListener('touchend', end);
+    target.addEventListener('touchcancel', cancel);
+  }, { passive: true });
+}

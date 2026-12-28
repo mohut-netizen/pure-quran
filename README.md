@@ -3,7 +3,7 @@
 A distraction-free Progressive Web App designed for reading and understanding the Quran hassle-free on iOS and desktops.
 
 ## Core Features
-- **Two reading modes**: Continuous Scroll reading with resizable text & Classic Page View with authentic **15-line Madani Mushaf (1441H print)** 
+- **Three reading modes**: Continuous Scroll reading with resizable text, Classic Page View with authentic **15-line Madani Mushaf (1441H print)**, and Translation mode
 - A quickly accessible **tap-and-hold study mode** with multi-language Tafsir, translations, bilingual word-by-word view with native pronunciation, Arabic dictionary for special words, and *Asbab al-Nuzul* (circumstances of revelation).
 - **Tajweed mode** (color coded)
 - **Audio playback** with famous reciters, adjustable playback speeds, and options to loop verses

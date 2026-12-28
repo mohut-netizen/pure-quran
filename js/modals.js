@@ -262,6 +262,7 @@ export class ModalsController {
     this.noteQuestion.checked = Boolean(saved?.question);
     this.syncNotePlaceholder();
     document.getElementById('note-modal-ref').textContent = `${formatSurahName(getSurahMeta(surah))} ${surah}:${ayah}`;
+    document.getElementById('toast').classList.add('hidden'); // its Undo would delete the note too
     this.openOverlay(this.noteModal);
     this.noteInput.focus({ preventScroll: true });
   }

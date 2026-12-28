@@ -13,13 +13,13 @@ import { AudioPlayer } from './audio.js';
 const AUDIO_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
 
 let toastTimer = null;
-/** `action`: an optional button, { label, onClick }; the message then stays longer. */
-function showToast(message, action = null) {
+/** `actions`: optional buttons, { label, onClick }; the message then stays longer. */
+function showToast(message, actions = []) {
   const el = document.getElementById('toast');
   if (!el) return;
   el.textContent = message;
-  el.classList.toggle('has-action', Boolean(action));
-  if (action) {
+  el.classList.toggle('has-action', actions.length > 0);
+  actions.forEach((action) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'toast-action';
@@ -29,12 +29,12 @@ function showToast(message, action = null) {
       action.onClick();
     });
     el.append(btn);
-  }
+  });
   el.classList.remove('hidden');
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     el.classList.add('hidden');
-  }, action ? 6000 : 2200);
+  }, actions.length ? 6000 : 2200);
 }
 
 function applyTypographyVars() {

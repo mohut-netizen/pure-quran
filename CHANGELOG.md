@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v127
+- Undo a save right from the "Verse saved" message
+- The welcome screens explain that double-tapping a saved verse edits its note
+
 ### v126
 - Translation Mode shows each surah's English name and meaning under its header
 - The welcome screen stays in place when you switch reader layouts, and its top is no longer cut off on small screens

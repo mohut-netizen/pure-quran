@@ -666,7 +666,7 @@ export class VerseSheet {
     return stripLeadingBismillah(text, surah, ayah);
   }
 
-  /** The first time saves the verse and offers a note; after that, opens its note. */
+  /** The first time saves the verse and offers to undo that or add a note; after that, opens its note. */
   saveOrEditNote({ surah, ayah } = this) {
     const verse = { surah, ayah, text: this.getSavedText(surah, ayah) };
     if (getSavedVerse(verse.surah, verse.ayah)) {
@@ -674,7 +674,10 @@ export class VerseSheet {
       return;
     }
     if (saveVerse(verse)) {
-      this.onToast(t('toastVerseSaved'), { label: t('addNote'), onClick: () => this.onEditNote(verse) });
+      this.onToast(t('toastVerseSaved'), [
+        { label: t('undo'), onClick: () => this.removeSaved(verse) },
+        { label: t('addNote'), onClick: () => this.onEditNote(verse) },
+      ]);
     } else {
       this.onToast(t('toastSaveFailed'));
     }

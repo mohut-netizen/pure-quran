@@ -63,6 +63,8 @@
   --gold: #B38A3E;
   --saved: #C0394B;
   --saved-soft: rgba(192, 57, 75, 0.16);
+  --question: #2560A8;
+  --question-soft: rgba(37, 96, 168, 0.12);
   --gold-soft: rgba(179, 138, 62, 0.14);
   --gold-border: rgba(179, 138, 62, 0.40);
   --border: #E5DDCC;
@@ -89,6 +91,8 @@
   --gold: #9E742B;
   --saved: #B03A48;
   --saved-soft: rgba(176, 58, 72, 0.18);
+  --question: #2A5A8C;
+  --question-soft: rgba(42, 90, 140, 0.13);
   --gold-soft: rgba(158, 116, 43, 0.18);
   --gold-border: rgba(158, 116, 43, 0.42);
   --border: #D9C9A9;
@@ -115,6 +119,8 @@
   --gold: #D2AF64;
   --saved: #F0808C;
   --saved-soft: rgba(240, 128, 140, 0.22);
+  --question: #86B8F2;
+  --question-soft: rgba(134, 184, 242, 0.18);
   --gold-soft: rgba(210, 175, 100, 0.15);
   --gold-border: rgba(210, 175, 100, 0.36);
   --border: #36393E;
@@ -2450,9 +2456,8 @@ html[dir="rtl"] .audio-mini-controls {
   display: none;
 }
 
-.sheet-note.is-question .question-icon,
-.question-icon {
-  color: var(--accent);
+.sheet-note.is-question .question-icon {
+  color: var(--question);
 }
 
 /* Tab Strip */
@@ -3004,17 +3009,33 @@ html[dir="rtl"] .audio-mini-controls {
   color: var(--text-secondary);
 }
 
-.saved-row-note-line {
+.saved-row .surah-row-name {
   display: flex;
-  align-items: flex-start;
-  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.saved-row-note-line .question-icon {
+.question-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   flex-shrink: 0;
+  padding: 2px 9px 2px 6px;
+  border-radius: 999px;
+  background: var(--question-soft);
+  color: var(--question);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+[dir="rtl"] .question-label {
+  padding: 2px 6px 2px 9px;
+}
+
+.question-label svg {
   width: 15px;
   height: 15px;
-  margin-top: 5px;
 }
 
 .saved-filter {
@@ -3786,7 +3807,7 @@ html[lang="ar"] .study-prose[lang="en"] {
   flex-shrink: 0;
   width: 18px;
   height: 18px;
-  color: var(--accent);
+  color: var(--question);
 }
 
 .note-question-row span {

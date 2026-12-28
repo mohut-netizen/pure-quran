@@ -99,8 +99,8 @@ function getPageSummary(pageNum) {
   return t('pageSummary', { page: p, surah: formatSurahName(surah), juz: juz.j });
 }
 
-const questionIcon = () =>
-  `<svg class="question-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${t('question')}"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.3h.01"/></svg>`;
+const questionLabel = () =>
+  `<span class="question-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.3h.01"/></svg>${escapeHtml(t('question'))}</span>`;
 
 export class ModalsController {
   constructor({ onNavigate, onModeChange, onSettingsChange, onAudioMode, onAudioReciter, onAudioSpeed, onAudioPlayRange, onSavedChange, onUnsaveConfirmed, onToast }) {
@@ -461,9 +461,9 @@ export class ModalsController {
           <button type="button" class="surah-row saved-row" data-saved="${surah}:${ayah}">
             <span class="surah-num-badge surah-num-badge-verse">${surah}:${ayah}</span>
             <span class="surah-row-info">
-              <div class="surah-row-name">${escapeHtml(formatSurahName(getSurahMeta(surah)))}</div>
+              <div class="surah-row-name"><span>${escapeHtml(formatSurahName(getSurahMeta(surah)))}</span>${question ? questionLabel() : ''}</div>
               <div class="saved-row-text" dir="rtl" lang="ar">${escapeHtml(normalizeForKfgqpc(text))}</div>
-              ${note ? `<div class="saved-row-note-line">${question ? questionIcon() : ''}<div class="saved-row-note" dir="auto">${escapeHtml(note)}</div></div>` : ''}
+              ${note ? `<div class="saved-row-note" dir="auto">${escapeHtml(note)}</div>` : ''}
             </span>
           </button>`
           )

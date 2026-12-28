@@ -365,7 +365,7 @@ async function boot() {
     showToast(t('toastResumedBookmark', { surah: formatSurahName(meta), ref: `${bm.surah}:${bm.ayah}` }));
   });
 
-  // Layout menu above its button in the bottom bar. It stays open on Translation Mode, to show its options
+  // Layout menu above its button in the bottom bar. Picking a layout closes it; its switches and sliders keep it open
   const btnLayout = document.getElementById('btn-layout-quick');
   const layoutMenu = document.getElementById('layout-menu');
   const toggleLayoutMenu = (open) => {
@@ -378,7 +378,7 @@ async function boot() {
     toggleLayoutMenu(layoutMenu.classList.contains('hidden'));
   });
   document.addEventListener('click', (e) => {
-    if (e.target.closest('#btn-layout-quick, #layout-menu .translation-options, #layout-menu .menu-text-sizes, #layout-menu [data-setting-mode="translation"]')) return;
+    if (e.target.closest('#btn-layout-quick, #layout-menu .translation-options, #layout-menu .menu-text-sizes')) return;
     toggleLayoutMenu(false);
   });
 

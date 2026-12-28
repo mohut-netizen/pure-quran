@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v130
+- The surah details show the full introduction right away, with no Read more button. On phones, pull the sheet up to read on
+
 ### v129
 - Hold a surah's header to read about it: where it was revealed, its verses, its place in the order of revelation and a short introduction
 - Study Mode's tabs and Previous/Next buttons line up with the text on wide screens

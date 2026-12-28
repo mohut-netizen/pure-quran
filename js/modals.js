@@ -29,7 +29,7 @@ import {
   updateThemePrefs,
 } from './store.js';
 import { applyTheme, clearThemeOverride, getScheduleSummary } from './theme.js';
-import { attachPullToClose, attachVerticalDragReorder } from './drag.js';
+import { attachSheetDrag, attachVerticalDragReorder } from './drag.js';
 import { buildWhatsNewHtml } from './whatsnew.js';
 import { FEEDBACK_FORM, isFeedbackConfigured, submitFeedback } from './feedback.js';
 import {
@@ -177,7 +177,7 @@ export class ModalsController {
         if (e.target === overlay) this.closeOverlay(overlay);
       });
     });
-    attachPullToClose(this.surahInfoModal, () => this.closeOverlay(this.surahInfoModal));
+    attachSheetDrag(this.surahInfoModal, () => this.closeOverlay(this.surahInfoModal));
   }
 
   openOverlay(overlay) {
@@ -195,9 +195,8 @@ export class ModalsController {
     const card = overlay.querySelector('.modal-card');
     const before = card.offsetHeight;
     change();
-    const isAtBottom = getComputedStyle(overlay).alignItems === 'flex-end';
     const growth = card.offsetHeight - before;
-    if (!growth || !isAtBottom || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!growth || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     card.animate(
       [{ transform: `translateY(${growth}px)` }, { transform: 'translateY(0)' }],
       { duration: 380, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', composite: 'add' }
@@ -309,12 +308,11 @@ export class ModalsController {
       .map(([label, value]) => `<div><dt>${escapeHtml(t(label))}</dt><dd>${escapeHtml(value)}</dd></div>`)
       .join('');
     const text = document.getElementById('surah-info-text');
-    const more = document.getElementById('btn-surah-info-more');
     const source = document.getElementById('surah-info-source');
     text.className = `study-prose surah-info-text${lang === 'ar' ? ' arabic' : ''}`;
     text.innerHTML = `<p class="surah-info-status">${escapeHtml(t('surahInfoLoading'))}</p>`;
-    more.classList.add('hidden');
     source.classList.add('hidden');
+    this.surahInfoModal.classList.remove('is-raised');
     this.surahInfoModal.querySelector('.modal-body').scrollTop = 0;
     this.openOverlay(this.surahInfoModal);
 
@@ -327,16 +325,9 @@ export class ModalsController {
     }
     if (request !== this.surahInfoRequest) return; // another surah was opened since
     this.resizeSheet(this.surahInfoModal, () => {
-      text.innerHTML = info ? info.short : `<p class="surah-info-status">${escapeHtml(t('surahInfoOffline'))}</p>`;
-      source.classList.toggle('hidden', !info?.short);
-      more.classList.toggle('hidden', !info?.full);
+      text.innerHTML = info || `<p class="surah-info-status">${escapeHtml(t('surahInfoOffline'))}</p>`;
+      source.classList.toggle('hidden', !info);
     });
-    more.onclick = () => {
-      this.resizeSheet(this.surahInfoModal, () => {
-        text.innerHTML = info.full;
-        more.classList.add('hidden');
-      });
-    };
   }
 
   /** The highlights of the releases after `seen`, or the latest ones. */

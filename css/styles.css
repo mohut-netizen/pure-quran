@@ -4490,12 +4490,17 @@ html[lang="ar"] .ob-gesture-desc {
   border-radius: 24px 24px 0 0;
   border-bottom: none;
   opacity: 1;
+  max-height: 56dvh;
   transform: translateY(104%);
   transition: transform 0.3s ease-in;
 }
 
+.bottom-sheet.is-raised .modal-card {
+  max-height: 86dvh;
+}
+
 .bottom-sheet.open .modal-card {
-  transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1), max-height 0.38s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .bottom-sheet.is-pulled .modal-card {
@@ -4525,24 +4530,17 @@ html[lang="ar"] .ob-gesture-desc {
   overscroll-behavior: contain;
 }
 
-/* A window in the middle where there is room for one */
-@media (min-width: 640px) and (min-height: 500px) {
-  .modal-overlay.bottom-sheet {
-    align-items: center;
-    padding: 20px;
-  }
-
+/* A sideways phone has no height to spare */
+@media (max-height: 499px) {
   .bottom-sheet .modal-card {
-    border-radius: 22px;
-    border-bottom: 1px solid var(--border);
-    opacity: 0;
-    transform: translateY(20px);
-    transition: transform 0.3s var(--ease-out), opacity 0.24s ease;
+    max-height: 86dvh;
   }
+}
 
-  .bottom-sheet.open .modal-card {
-    opacity: 1;
-    transition: transform 0.3s var(--ease-out), opacity 0.24s ease;
+/* Part-way and the grab bar are for fingers; with a mouse it opens at its full height */
+@media (hover: hover) and (pointer: fine) {
+  .bottom-sheet .modal-card {
+    max-height: 86dvh;
   }
 
   .bottom-sheet .modal-header {
@@ -4599,12 +4597,6 @@ html[lang="ar"] .ob-gesture-desc {
 
 .surah-info-status {
   color: var(--text-secondary);
-}
-
-.surah-info-more {
-  min-height: 44px;
-  font-size: 15px;
-  font-weight: 600;
 }
 
 .surah-info-source {

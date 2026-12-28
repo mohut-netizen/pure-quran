@@ -8,7 +8,7 @@ Shared terms for referring to the app's screens, bars, and controls.
 |---|---|
 | **Reader Surface** | Main Quran reading area (**Continuous Scroll**, **Classic Page View** / 15-line Mushaf, or **Translation Mode**) |
 | **Translation Mode** | Scrolling layout with one block per verse: reference, Arabic Verse (optional, on), Transliteration (optional, off) and the top translation from Settings |
-| **Surah Card** | Opened by holding a surah's header in the **Reader Surface**: where it was revealed, verses, order of revelation, a short introduction and **Read more**. Nothing in the reader points to it, on purpose |
+| **Surah Card** | Opened by holding a surah's header in the **Reader Surface**: where it was revealed, verses, order of revelation and an introduction. Opens part-way; pull up or scroll to raise it. Nothing in the reader points to it, on purpose |
 | **What's New Card** | Shown once when the app is first opened after a release with highlights in `js/whatsnew.js`. New readers never get it. **Settings → About** has its switch and a button to read it again |
 | **Layout Menu** | Small vertical menu above the **Layout Switch** listing the three layouts; on **Translation Mode** it also holds its two switches, which are in Settings too. The button shows the current layout's icon |
 | **Standard View** | Default reading state with the **Top Bar** and **Bottom Bar** visible; tap the **Reader Surface** to switch to **Focus Mode** |

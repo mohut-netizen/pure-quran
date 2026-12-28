@@ -749,7 +749,6 @@ export function formatStudyTextToHtml(rawText) {
 const vowelled = (words) => [...words].map((c) => (c === ' ' ? '\\s+' : `${c}[\u064b-\u065f\u0670]*`)).join('');
 const COMMENTARY_START = new RegExp(vowelled('القول في تأويل'));
 const EDGE_BISMILLAH = new RegExp(`^\\s*${vowelled('بسم الله الرحمن الرحيم')}|${vowelled('بسم الله الرحمن الرحيم')}\\s*$`, 'g');
-const SHORT_INTRO = 360; // letters, vowel marks included
 
 /** Al-Qasimi introduces each surah before his commentary on its first verse. */
 const loadArabicSurahInfo = memoPageLoader(async (surah) => {
@@ -758,11 +757,7 @@ const loadArabicSurahInfo = memoPageLoader(async (surah) => {
   const text = ((await res.json()).text || '').replace(/<[^>]+>/g, ' ').replace(/\(p-[^)]*\)/g, ' ');
   const end = text.search(COMMENTARY_START);
   const intro = end > 0 ? text.slice(0, end).replace(EDGE_BISMILLAH, '').trim() : '';
-  if (intro.length <= SHORT_INTRO) return { short: formatStudyTextToHtml(intro), full: '' };
-  const start = intro.slice(0, SHORT_INTRO);
-  const sentence = start.lastIndexOf('.') + 1;
-  const short = sentence > 80 ? start.slice(0, sentence) : `${start.slice(0, start.lastIndexOf(' ')).replace(/[،؛:\s]+$/, '')}…`;
-  return { short: formatStudyTextToHtml(short), full: formatStudyTextToHtml(intro) };
+  return formatStudyTextToHtml(intro);
 });
 
 const loadEnglishSurahInfo = memoPageLoader(async (surah) => {
@@ -770,7 +765,7 @@ const loadEnglishSurahInfo = memoPageLoader(async (surah) => {
   if (!res.ok) throw new Error(`Surah ${surah} information fetch failed (${res.status})`);
   const info = (await res.json()).chapter_info;
   const page = new DOMParser().parseFromString(info.text, 'text/html');
-  const full = [...page.body.querySelectorAll('h2, h3, p, li')]
+  return [...page.body.querySelectorAll('h2, h3, p, li')]
     .filter((el) => el.textContent.trim() && !el.querySelector('p, li'))
     .map((el) => {
       const tag = /^H/.test(el.tagName) ? 'h3' : 'p';
@@ -778,12 +773,9 @@ const loadEnglishSurahInfo = memoPageLoader(async (surah) => {
       return `<${tag}>${escapeHtml(text)}</${tag}>`;
     })
     .join('');
-  // The short text sums up the first section of the full text, so it takes that section's heading
-  const heading = full.match(/<h3>.*?<\/h3>/)?.[0] || '';
-  return { short: heading + formatStudyTextToHtml(info.short_text), full };
 });
 
-/** A surah's introduction as HTML: { short, full }, where `full` is empty if `short` is all of it. */
+/** A surah's introduction as HTML, empty if there is none. */
 export function fetchSurahInfo(surah, lang) {
   return lang === 'ar' ? loadArabicSurahInfo(surah) : loadEnglishSurahInfo(surah);
 }

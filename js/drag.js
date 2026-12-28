@@ -394,10 +394,11 @@ export function attachHorizontalDragReorder(container, {
 }
 
 /**
- * Lets a bottom sheet be dragged down to close: from its header at any time, or from its text
- * once that is at the top. Same distances as Study Mode (handlePullStart in sheet.js).
+ * A bottom sheet opens part-way. Dragging up, or scrolling its text, raises it (`is-raised`).
+ * Dragging down closes it: from its header at any time, or from its text once that is at the
+ * top. Same distances as Study Mode (handlePullStart in sheet.js).
  */
-export function attachPullToClose(overlay, onClose) {
+export function attachSheetDrag(overlay, onClose) {
   const card = overlay.querySelector('.modal-card');
   const body = overlay.querySelector('.modal-body');
   let stop = null;
@@ -413,16 +414,22 @@ export function attachPullToClose(overlay, onClose) {
     { passive: false }
   );
 
+  // Scrolled without a finger, such as with a mouse or a screen reader
+  body.addEventListener('scroll', () => {
+    if (body.scrollTop > 0) overlay.classList.add('is-raised');
+  });
+
   card.addEventListener('touchstart', (e) => {
     stop?.(false);
-    // Only where it is a sheet: on larger screens it is a window in the middle
-    if (e.touches.length !== 1 || getComputedStyle(overlay).alignItems !== 'flex-end') return;
+    if (e.touches.length !== 1) return;
     const target = e.target; // followed on this element, so the drag survives new content
     const fromHeader = !body.contains(target);
     const { clientX: startX, clientY: startY } = e.touches[0];
     let hasScrolled = !fromHeader && body.scrollTop > 0;
     let isVertical = false;
     let pulling = false;
+    let raising = false;
+    const startHeight = card.offsetHeight;
     let pullFrom = startY;
     let distance = 0;
     let speed = 0; // px per ms, downwards
@@ -436,6 +443,19 @@ export function attachPullToClose(overlay, onClose) {
         if (x === startX && y === startY) return;
         if (Math.abs(y - startY) <= Math.abs(x - startX) || !window.getSelection().isCollapsed) return stop(false);
         isVertical = true;
+        const hasMore = body.scrollHeight > body.clientHeight + 1;
+        raising = y < startY && hasMore && !overlay.classList.contains('is-raised');
+        if (raising) overlay.classList.add('is-pulled');
+      }
+      if (raising) {
+        if (ev.cancelable) ev.preventDefault();
+        const elapsed = ev.timeStamp - lastTime;
+        if (elapsed > 0) speed = (y - lastY) / elapsed;
+        lastY = y;
+        lastTime = ev.timeStamp;
+        distance = Math.max(0, startY - y);
+        card.style.maxHeight = `min(86dvh, ${startHeight + distance}px)`;
+        return;
       }
       if (!pulling) {
         if ((!fromHeader && body.scrollTop > 0) || y <= lastY) {
@@ -464,6 +484,13 @@ export function attachPullToClose(overlay, onClose) {
     };
     const end = (ev) => {
       const isHeld = ev.timeStamp - lastTime > 100;
+      if (raising) {
+        if (ev.cancelable) ev.preventDefault();
+        const isMovingDown = !isHeld && speed > 0.2;
+        if (distance > 30 && !isMovingDown) overlay.classList.add('is-raised');
+        stop(false);
+        return;
+      }
       const isFlick = !hasScrolled && !isHeld && speed > 0.5 && distance > 30;
       const isMovingBack = !isHeld && speed < -0.2;
       if (pulling && ev.cancelable) ev.preventDefault(); // letting go over a button does not press it
@@ -476,9 +503,10 @@ export function attachPullToClose(overlay, onClose) {
       target.removeEventListener('touchmove', move);
       target.removeEventListener('touchend', end);
       target.removeEventListener('touchcancel', cancel);
-      if (!pulling) return;
+      if (!pulling && !raising) return;
       overlay.classList.remove('is-pulled');
       card.style.transform = '';
+      card.style.maxHeight = '';
       if (shouldClose) onClose();
     };
     target.addEventListener('touchmove', move, { passive: false });

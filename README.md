@@ -1,6 +1,6 @@
 # Pure Quran — Read & Understand
 
-A distraction-free iOS Progressive Web App designed for reading and understanding the Quran hassle-free.
+A distraction-free Progressive Web App designed for reading and understanding the Quran hassle-free on iOS and desktops.
 
 ## Core Features
 - Two reading modes: continuous-scroll reading with resizable text, & authentic **15-line Madani Mushaf (1441H print)** Classic Page View

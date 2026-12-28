@@ -1,6 +1,16 @@
 # Pure Quran — Read & Understand
 
-A personal, distraction-free iOS Progressive Web App designed for reading and understanding the Quran hassle-free — combining continuous-scroll reading, an authentic **15-line KFGQPC V4 (1441H print) Madani Mushaf** Classic Page View, and a tap-and-hold study sheet with multi-language Tafsir, translations, word-by-word vocabulary, Arabic word meanings, and *Asbab al-Nuzul*.
+A distraction-free iOS Progressive Web App designed for reading and understanding the Quran hassle-free.
+
+## Core Features
+- Two reading modes: continuous-scroll reading with resizable text, & authentic **15-line Madani Mushaf (1441H print)** Classic Page View
+- A quickly accessible tap-and-hold study sheet with multi-language Tafsir, translations, word-by-word vocabulary with pronunciation, Arabic word meanings, and *Asbab al-Nuzul* (circumstances of revelation).
+- Tajweed mode (color coded)
+- Quran recitation with famous reciters, adjustable playback speeds, and options to loop verses
+- Reading progress bookmark for one-tap navigation to last saved verse
+- Verse saving with optional notes
+- Sharing for verse, verse range, or full page, alongside optional sharing of audio
+
 
 ## Attributions & Licences
 

@@ -1279,6 +1279,29 @@ html[lang="ar"] .gesture-hint {
   white-space: nowrap;
 }
 
+.toast.has-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 0;
+  padding-inline: 18px 6px;
+  font-size: 14px;
+  pointer-events: auto;
+}
+
+.toast-action {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 @keyframes toastIn {
   from { opacity: 0; transform: translate(-50%, 8px); }
   to { opacity: 1; transform: translate(-50%, 0); }
@@ -1390,21 +1413,6 @@ html[lang="ar"] .gesture-hint {
   height: 21px;
 }
 
-.sheet-note.has-note {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-/* A question note shows the question mark in place of the notebook */
-.sheet-note:not(.is-question) .question-icon,
-.sheet-note.is-question .note-icon {
-  display: none;
-}
-
-.sheet-note.is-question .question-icon {
-  color: var(--question);
-}
-
 .sheet-bookmark-btn.is-current-bm {
   color: var(--gold);
 }
@@ -1417,8 +1425,22 @@ html[lang="ar"] .gesture-hint {
   color: var(--saved);
 }
 
-.sheet-save-btn.is-saved .icon {
+.sheet-save-btn.is-question {
+  color: var(--question);
+}
+
+.sheet-save-btn.is-saved .save-sheet {
   fill: currentColor;
+}
+
+.sheet-save-btn.is-saved .save-ink {
+  stroke: var(--bg-surface);
+}
+
+.sheet-save-btn:not(.has-note) .save-lines,
+.sheet-save-btn.is-question .save-lines,
+.sheet-save-btn:not(.is-question) .save-mark {
+  display: none;
 }
 
 .sheet-play-btn .icon-pause,
@@ -3053,8 +3075,35 @@ body.chrome-hidden .audio-mini-bar {
   color: var(--text-muted);
 }
 
+.saved-item {
+  position: relative;
+}
+
 .saved-row {
   align-items: flex-start;
+  padding-inline-end: 90px; /* room for the edit and trash buttons */
+}
+
+.saved-actions {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: flex;
+}
+
+.saved-action {
+  width: 42px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.saved-action svg {
+  width: 20px;
+  height: 20px;
 }
 
 .saved-row-text {
@@ -3824,6 +3873,25 @@ html[lang="ar"] .study-prose[lang="en"] {
   line-height: 1.55;
 }
 
+.delete-saved-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: 14px;
+  font-size: 14.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.delete-saved-check input {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: #B44034;
+}
+
 .reset-app-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3881,6 +3949,18 @@ html[lang="ar"] .study-prose[lang="en"] {
 .note-save-btn {
   width: 100%;
   margin-top: 12px;
+}
+
+.note-remove-btn {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 /* Above Settings, which stays open behind it */

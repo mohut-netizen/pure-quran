@@ -228,13 +228,25 @@ export class ModalsController {
       if (isNew) this.onToast(t('toastVerseSaved'));
       this.noteInput.blur();
       this.closeOverlay(this.noteModal);
+      this.renderSavedList();
       this.onSavedChange();
+    });
+    document.getElementById('btn-note-remove').addEventListener('click', () => {
+      this.noteInput.blur();
+      if (this.noteInput.value.trim()) this.openUnsaveConfirm(this.noteVerse);
+      else this.removeSaved(this.noteVerse);
     });
     this.noteQuestion.addEventListener('change', () => this.syncNotePlaceholder());
     document.getElementById('btn-unsave-confirm').addEventListener('click', () => {
       this.closeOverlay(this.unsaveModal);
-      this.onUnsaveConfirmed(this.unsaveTarget);
+      this.removeSaved(this.unsaveTarget);
     });
+  }
+
+  removeSaved(verse) {
+    if (!this.noteModal.classList.contains('hidden')) this.closeOverlay(this.noteModal);
+    this.onUnsaveConfirmed(verse);
+    this.renderSavedList();
   }
 
   syncNotePlaceholder() {
@@ -459,6 +471,7 @@ export class ModalsController {
       ? savedVerses
           .map(
             ({ surah, ayah, text, note, question }) => `
+          <div class="saved-item">
           <button type="button" class="surah-row saved-row" data-saved="${surah}:${ayah}">
             <span class="surah-num-badge surah-num-badge-verse">${surah}:${ayah}</span>
             <span class="surah-row-info">
@@ -466,11 +479,30 @@ export class ModalsController {
               <div class="saved-row-text" dir="rtl" lang="ar">${escapeHtml(normalizeForKfgqpc(text))}</div>
               ${note ? `<div class="saved-row-note" dir="auto">${escapeHtml(note)}</div>` : ''}
             </span>
-          </button>`
+          </button>
+          <div class="saved-actions">
+          <button type="button" class="saved-action" data-saved-edit aria-label="${escapeHtml(`${t(note ? 'editNote' : 'addNote')}: ${surah}:${ayah}`)}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 4.5l3 3L8 19l-4 1 1-4z"/><path d="M14 7l3 3"/></svg>
+          </button>
+          <button type="button" class="saved-action" data-saved-delete aria-label="${escapeHtml(`${t('unsaveVerse')}: ${surah}:${ayah}`)}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>
+          </button>
+          </div>
+          </div>`
           )
           .join('')
       : `<div class="empty-state">${escapeHtml(t('savedEmpty'))}</div>`;
 
+    this.savedList.querySelectorAll('[data-saved-edit]').forEach((btn, i) => {
+      btn.addEventListener('click', () => this.openNote(savedVerses[i]));
+    });
+    this.savedList.querySelectorAll('[data-saved-delete]').forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        const { surah, ayah, note } = savedVerses[i];
+        if (note) this.openUnsaveConfirm({ surah, ayah });
+        else this.removeSaved({ surah, ayah });
+      });
+    });
     this.savedList.querySelectorAll('[data-saved]').forEach((row, i) => {
       const { surah, ayah, text } = savedVerses[i];
       row.addEventListener('click', () => this.goToVerse(surah, ayah));
@@ -654,12 +686,18 @@ export class ModalsController {
       this.onToast(t('toastImported', { count: result.added }));
     });
 
+    const understood = document.getElementById('delete-saved-understood');
+    const confirmDeleteBtn = document.getElementById('btn-delete-saved-confirm');
+    understood.addEventListener('change', () => {
+      confirmDeleteBtn.disabled = !understood.checked;
+    });
     document.getElementById('btn-delete-saved').addEventListener('click', () => {
+      understood.checked = false;
+      confirmDeleteBtn.disabled = true;
       this.openOverlay(this.deleteSavedModal);
       document.getElementById('btn-delete-saved-cancel').focus({ preventScroll: true });
     });
-    document.getElementById('btn-delete-saved-export').addEventListener('click', () => this.exportSaved());
-    document.getElementById('btn-delete-saved-confirm').addEventListener('click', () => {
+    confirmDeleteBtn.addEventListener('click', () => {
       const deleted = deleteAllSavedVerses();
       this.closeOverlay(this.deleteSavedModal);
       this.syncSavedTransfer();

@@ -13,15 +13,28 @@ import { AudioPlayer } from './audio.js';
 const AUDIO_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
 
 let toastTimer = null;
-function showToast(message) {
+/** `action`: an optional button, { label, onClick }; the message then stays longer. */
+function showToast(message, action = null) {
   const el = document.getElementById('toast');
   if (!el) return;
   el.textContent = message;
+  el.classList.toggle('has-action', Boolean(action));
+  if (action) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action';
+    btn.textContent = action.label;
+    btn.addEventListener('click', () => {
+      el.classList.add('hidden');
+      action.onClick();
+    });
+    el.append(btn);
+  }
   el.classList.remove('hidden');
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     el.classList.add('hidden');
-  }, 2200);
+  }, action ? 6000 : 2200);
 }
 
 function applyTypographyVars() {
@@ -198,7 +211,6 @@ async function boot() {
     },
     onSavedChange: () => reader.refreshSavedHighlights(),
     onEditNote: (verse) => modals.openNote(verse),
-    onConfirmUnsave: (verse) => modals.openUnsaveConfirm(verse),
     onEditTabs: (page = 'study-tabs') => {
       modals.openSettings(page);
     },

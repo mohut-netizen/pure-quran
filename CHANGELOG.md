@@ -4,6 +4,11 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v122
+- One Save button: save a verse in one tap, then add a note if you want
+- Edit notes and remove verses right from the Saved tab
+- Deleting all saved verses now asks you to tick a box first
+
 ### v121
 - Pin your favorite reciters to the top of the list
 - Better audio quality for Maher Al Muaiqly

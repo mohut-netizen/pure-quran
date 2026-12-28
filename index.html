@@ -178,14 +178,14 @@
             <svg class="icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
             <span id="sheet-play-label" data-i18n="sheetPlay">Play</span>
           </button>
-          <button id="sheet-note" class="sheet-action sheet-note" type="button">
-            <svg class="icon note-icon" viewBox="2 2 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5v17M13 8h2.5M13 12h2.5"/></svg>
-            <svg class="icon question-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.3h.01"/></svg>
-            <span data-i18n="noteTitle">Note</span>
-          </button>
-          <button id="btn-sheet-save" class="sheet-action sheet-save-btn" type="button" aria-pressed="false" title="Save verse" aria-label="Save verse">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5.4 5.4 0 0 0-7.7 0L12 6.7l-1.1-1.1a5.4 5.4 0 0 0-7.7 7.7L12 21l8.8-7.7a5.4 5.4 0 0 0 0-7.7z"/></svg>
-            <span data-i18n="sheetSave">Save</span>
+          <button id="btn-sheet-save" class="sheet-action sheet-save-btn" type="button" aria-label="Save verse">
+            <svg class="icon" viewBox="2 2 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="save-sheet" d="M6.5 3.5h11a2 2 0 0 1 2 2V14l-6 6.5h-7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2z"/>
+              <path class="save-ink" d="M19 14h-3.5a2 2 0 0 0-2 2v4"/>
+              <path class="save-ink save-lines" d="M8.2 7.8h7.6M8.2 11.2h5"/>
+              <path class="save-ink save-mark" d="M8.6 8.3a2.3 2.3 0 0 1 4.5.7c0 1.5-2.3 1.8-2.3 3.1M10.8 14.9h.01"/>
+            </svg>
+            <span id="sheet-save-label">Save</span>
           </button>
           <button id="btn-sheet-bookmark" class="sheet-action sheet-bookmark-btn" type="button" title="Move Reading Bookmark Here" aria-label="Move reading bookmark to this verse" data-i18n-aria-label="ariaSheetBookmark">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -851,11 +851,14 @@
         <h2 id="delete-saved-title" data-i18n="deleteSavedTitle">Delete all saved verses?</h2>
       </div>
       <div class="modal-body">
-        <p id="delete-saved-warning" class="reset-app-warning" data-i18n="deleteSavedWarning">This deletes every saved verse and all your notes. It can't be undone. Your bookmark and settings stay.</p>
-        <button type="button" id="btn-delete-saved-export" class="secondary-btn settings-tour-btn reset-app-export" data-i18n="btnExportSaved">Export Saved Verses &amp; Notes</button>
+        <p id="delete-saved-warning" class="reset-app-warning" data-i18n="deleteSavedWarning">This deletes every saved verse and all your notes. Your bookmark and settings stay.</p>
+        <label class="delete-saved-check">
+          <input type="checkbox" id="delete-saved-understood" />
+          <span data-i18n="deleteSavedUnderstood">I understand this can't be undone</span>
+        </label>
         <div class="reset-app-actions">
           <button type="button" id="btn-delete-saved-cancel" class="secondary-btn settings-tour-btn" data-close-modal="delete-saved-modal" data-i18n="cancel">Cancel</button>
-          <button type="button" id="btn-delete-saved-confirm" class="primary-btn danger-btn" data-i18n="btnDeleteSavedConfirm">Delete All</button>
+          <button type="button" id="btn-delete-saved-confirm" class="primary-btn danger-btn" data-i18n="btnDeleteSavedConfirm" disabled>Confirm Delete</button>
         </div>
       </div>
     </div>
@@ -880,6 +883,7 @@
           <input type="checkbox" id="note-question" class="ios-switch" />
         </label>
         <button type="button" id="btn-note-save" class="primary-btn note-save-btn" data-i18n="noteSave">Save Note</button>
+        <button type="button" id="btn-note-remove" class="note-remove-btn danger-text" data-i18n="btnNoteRemove">Remove from Saved</button>
       </div>
     </div>
   </div>

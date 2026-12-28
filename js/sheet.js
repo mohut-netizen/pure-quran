@@ -33,12 +33,11 @@ import { formatSurahName, formatTab, isRtl, t } from './i18n.js';
 import { attachHorizontalDragReorder } from './drag.js';
 
 export class VerseSheet {
-  constructor({ onClose, onBookmarkChange, onSavedChange, onEditNote, onConfirmUnsave, onEditTabs, onOpenShare, onPlayFrom, onPlaySingle, onPlayRange, onPlayWord, onOpenAudioSettings, onToast }) {
+  constructor({ onClose, onBookmarkChange, onSavedChange, onEditNote, onEditTabs, onOpenShare, onPlayFrom, onPlaySingle, onPlayRange, onPlayWord, onOpenAudioSettings, onToast }) {
     this.onClose = onClose;
     this.onBookmarkChange = onBookmarkChange;
     this.onSavedChange = onSavedChange;
     this.onEditNote = onEditNote;
-    this.onConfirmUnsave = onConfirmUnsave;
     this.onEditTabs = onEditTabs;
     this.onOpenShare = onOpenShare;
     this.onPlayFrom = onPlayFrom;
@@ -74,7 +73,7 @@ export class VerseSheet {
     this.btnCopy = document.getElementById('btn-more-copy');
     this.btnBookmark = document.getElementById('btn-sheet-bookmark');
     this.btnSave = document.getElementById('btn-sheet-save');
-    this.noteEl = document.getElementById('sheet-note');
+    this.saveLabel = document.getElementById('sheet-save-label');
     this.btnMore = document.getElementById('btn-sheet-more');
     this.moreMenu = document.getElementById('sheet-more-menu');
     this.btnMorePlaySingle = document.getElementById('btn-more-play-single');
@@ -134,10 +133,7 @@ export class VerseSheet {
       this.onToast(t('toastBookmarkMoved', { surah: formatSurahName(meta), ref: `${this.surah}:${this.ayah}` }));
     });
 
-    this.btnSave.addEventListener('click', () => this.toggleSaved());
-    this.noteEl.addEventListener('click', () => {
-      this.onEditNote({ surah: this.surah, ayah: this.ayah, text: this.getSavedText() });
-    });
+    this.btnSave.addEventListener('click', () => this.saveOrEditNote());
 
     // 1-tap Play from this verse (continuous)
     this.btnPlay?.addEventListener('click', () => {
@@ -670,19 +666,20 @@ export class VerseSheet {
     return stripLeadingBismillah(text, this.surah, this.ayah);
   }
 
-  toggleSaved() {
-    const { surah, ayah } = this;
-    const saved = getSavedVerse(surah, ayah);
-    if (!saved) {
-      const stored = saveVerse({ surah, ayah, text: this.getSavedText() });
-      this.onToast(t(stored ? 'toastVerseSaved' : 'toastSaveFailed'));
-      this.onSavedChange();
-    } else if (saved.note) {
-      this.onConfirmUnsave({ surah, ayah });
+  /** The first tap saves the verse and offers a note; later taps open its note. */
+  saveOrEditNote() {
+    const verse = { surah: this.surah, ayah: this.ayah, text: this.getSavedText() };
+    if (getSavedVerse(verse.surah, verse.ayah)) {
+      this.onEditNote(verse);
+      return;
+    }
+    if (saveVerse(verse)) {
+      this.onToast(t('toastVerseSaved'), { label: t('addNote'), onClick: () => this.onEditNote(verse) });
     } else {
-      this.removeSaved({ surah, ayah });
+      this.onToast(t('toastSaveFailed'));
     }
     this.syncSavedVerse();
+    this.onSavedChange();
   }
 
   removeSaved({ surah, ayah }) {
@@ -691,17 +688,16 @@ export class VerseSheet {
     this.onSavedChange();
   }
 
-  /** The heart button, and the Note button, highlighted while the verse has a note. */
+  /** The Save button: Save, Saved, Note or Question. */
   syncSavedVerse() {
     const saved = getSavedVerse(this.surah, this.ayah);
-    const label = t(saved ? 'unsaveVerse' : 'saveVerse');
+    const note = saved?.note;
+    const label = t(!saved ? 'sheetSave' : !note ? 'sheetSaved' : saved.question ? 'question' : 'noteTitle');
     this.btnSave.classList.toggle('is-saved', Boolean(saved));
-    this.btnSave.setAttribute('aria-pressed', String(Boolean(saved)));
-    this.btnSave.setAttribute('aria-label', label);
-    this.btnSave.title = label;
-    this.noteEl.classList.toggle('has-note', Boolean(saved?.note));
-    this.noteEl.classList.toggle('is-question', Boolean(saved?.question));
-    this.noteEl.setAttribute('aria-label', saved?.question ? `${t('question')}: ${saved.note}` : saved?.note || t('addNote'));
+    this.btnSave.classList.toggle('has-note', Boolean(note));
+    this.btnSave.classList.toggle('is-question', Boolean(note && saved.question));
+    this.saveLabel.textContent = label;
+    this.btnSave.setAttribute('aria-label', !saved ? t('saveVerse') : `${label}: ${note || t('addNote')}`);
   }
 
   stepVerse(delta) {

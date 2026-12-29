@@ -2023,11 +2023,9 @@ export class ModalsController {
       btn.addEventListener('click', () => {
         const mode = btn.dataset.audioMode;
         this.isChoosingRange = mode === 'range';
-        this.audioRangeSection?.classList.toggle('hidden', mode !== 'range');
-        this.audioSettingsModal.querySelectorAll('[data-audio-mode]').forEach((b) => {
-          b.classList.toggle('active', b.dataset.audioMode === mode);
-        });
+        this.showAudioMode(mode);
         if (mode !== 'range' && this.onAudioMode) {
+          if (mode !== getState().audio.mode) this.onToast(t('toastPreferenceSaved'));
           this.onAudioMode(mode);
         }
       });
@@ -2176,18 +2174,26 @@ export class ModalsController {
   }
 
   updateAudioRangeMeta() {
-    if (!this.audioRangeMeta || !this.btnAudioPlayRange) return;
+    if (!this.audioRangeMeta) return;
     const { count, error } = this.getAudioRangeSelection();
     if (error) {
       this.audioRangeMeta.textContent = error;
       this.audioRangeMeta.classList.add('is-error');
-      this.btnAudioPlayRange.disabled = true;
     } else {
       this.audioRangeMeta.textContent =
         count === 1 ? t('copyRangeCountOne') : t('copyRangeCount', { count });
       this.audioRangeMeta.classList.remove('is-error');
-      this.btnAudioPlayRange.disabled = false;
     }
+    this.btnAudioPlayRange.disabled = Boolean(error);
+  }
+
+  /** Marks the mode and shows the range form with it. */
+  showAudioMode(mode) {
+    this.audioRangeSection.classList.toggle('hidden', mode !== 'range');
+    this.audioSettingsModal.querySelectorAll('[data-audio-mode]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.audioMode === mode);
+      b.setAttribute('aria-pressed', String(b.dataset.audioMode === mode));
+    });
   }
 
   syncAudioSettingsUI(snapshot) {
@@ -2195,10 +2201,7 @@ export class ModalsController {
     // A verse change or new speed must not close the range while it is being filled in
     const mode = this.isChoosingRange ? 'range' : snapshot?.mode || 'continuous';
     const speed = snapshot?.speed || getState().audio?.speed || 1;
-    this.audioRangeSection?.classList.toggle('hidden', mode !== 'range');
-    this.audioSettingsModal.querySelectorAll('[data-audio-mode]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.audioMode === mode);
-    });
+    this.showAudioMode(mode);
     this.audioSettingsModal.querySelectorAll('[data-audio-speed]').forEach((b) => {
       const act = Number(b.dataset.audioSpeed) === speed;
       b.classList.toggle('active', act);

@@ -2215,7 +2215,7 @@ html[lang="ar"] .tafsir-info-row {
 }
 
 /* ============================================================
-   Mini Player & Playback Options
+   Mini Player & Playback Settings
    ============================================================ */
 .audio-quick-chip {
   display: inline-flex;
@@ -2864,7 +2864,7 @@ body.chrome-hidden .audio-mini-bar {
 .wbw-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 6px;
   direction: rtl;
   justify-content: flex-start;
 }
@@ -2872,9 +2872,9 @@ body.chrome-hidden .audio-mini-bar {
 .wbw-chip {
   cursor: pointer;
   flex: 0 1 auto;
-  min-width: 96px;
+  min-width: 56px;
   max-width: 190px;
-  padding: 11px 12px;
+  padding: 4px 9px 8px;
   border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--bg-page);
@@ -2891,19 +2891,17 @@ body.chrome-hidden .audio-mini-bar {
   display: block;
   font-family: var(--font-arabic);
   font-size: calc(var(--quran-font-size) * 0.78);
-  line-height: 1.9;
+  line-height: 1.75;
   color: var(--text-arabic);
   direction: rtl;
-  margin-bottom: 6px;
 }
 
 .wbw-en {
   display: block;
   font-family: var(--font-study);
   font-size: calc(var(--study-font-size) * 0.84);
-  line-height: 1.35;
+  line-height: 1.3;
   color: var(--text-primary);
-  margin-top: 4px;
 }
 
 /* Golden Quran Style Arabic Dictionary (QuranEnc Al-Siraj) */

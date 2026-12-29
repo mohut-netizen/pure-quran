@@ -251,7 +251,7 @@
               </button>
               <button id="btn-more-audio-settings" class="sheet-more-item" type="button" role="menuitem">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-                <span data-i18n="menuAudioSettings">Playback Options…</span>
+                <span data-i18n="menuAudioSettings">Playback Settings…</span>
               </button>
               <div class="sheet-more-sep" aria-hidden="true"></div>
               <button id="btn-more-edit-tabs" class="sheet-more-item" type="button" role="menuitem">
@@ -661,12 +661,13 @@
           </section>
 
           <section class="settings-section english-only">
-            <h3 class="settings-heading" data-i18n="barTop">Top Bar</h3>
+            <h3 class="settings-heading" data-i18n="barSurahNames">Surah Names</h3>
             <div class="settings-toggle-row bar-item-row">
               <div class="settings-toggle-text">
-                <span class="ref-cat-title" data-i18n="barItemArabicSurah">Surah Name in Arabic</span>
+                <span class="ref-cat-title" data-i18n="barItemArabicSurah">Show Surah Names in Arabic</span>
+                <p class="settings-hint settings-hint-inline" data-i18n="barItemArabicSurahHint">In the top bar and in Study Mode.</p>
               </div>
-              <input type="checkbox" class="ios-switch" data-bar-toggle="arabicSurah" aria-label="Surah Name in Arabic" data-i18n-aria-label="barItemArabicSurah" />
+              <input type="checkbox" class="ios-switch" data-bar-toggle="arabicSurah" aria-label="Show Surah Names in Arabic" data-i18n-aria-label="barItemArabicSurah" />
             </div>
           </section>
 
@@ -1024,7 +1025,7 @@
       <button id="btn-audio-next" class="icon-btn icon-btn-subtle audio-mini-btn" type="button" aria-label="Next verse" data-i18n-aria-label="ariaNextVerse">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m6 18 8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
       </button>
-      <button id="btn-audio-settings" class="icon-btn icon-btn-subtle audio-mini-btn" type="button" title="Playback Options" data-i18n-title="audioSettingsTitle" aria-label="Playback Options" data-i18n-aria-label="audioSettingsTitle">
+      <button id="btn-audio-settings" class="icon-btn icon-btn-subtle audio-mini-btn" type="button" title="Playback Settings" data-i18n-title="audioSettingsTitle" aria-label="Playback Settings" data-i18n-aria-label="audioSettingsTitle">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
       </button>
       <button id="btn-audio-close" class="icon-btn icon-btn-subtle audio-mini-btn" type="button" aria-label="Stop recitation" data-i18n-aria-label="ariaStopAudio">
@@ -1033,11 +1034,11 @@
     </div>
   </div>
 
-  <!-- Playback Options Modal (Advanced options tucked cleanly away) -->
+  <!-- Playback Settings Modal (Advanced options tucked cleanly away) -->
   <div id="audio-settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="audio-settings-title">
     <div class="modal-card modal-card-tall">
       <div class="modal-header">
-        <h2 id="audio-settings-title" data-i18n="audioSettingsTitle">Playback Options</h2>
+        <h2 id="audio-settings-title" data-i18n="audioSettingsTitle">Playback Settings</h2>
         <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="audio-settings-modal" aria-label="Close" data-i18n-aria-label="ariaCloseAudioSettings">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>

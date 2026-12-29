@@ -72,6 +72,7 @@ const DEFAULT_STATE = {
   audio: {
     reciter: 'ar.alafasy',
     speed: 1,
+    mode: 'continuous', // what Play does: 'continuous' | 'single'
     pinned: [], // reciter ids, oldest pin first
   },
 };
@@ -180,6 +181,7 @@ function mergeState(saved) {
     audio: {
       reciter: typeof saved.audio?.reciter === 'string' ? saved.audio.reciter : 'ar.alafasy',
       speed: clampAudioSpeed(saved.audio?.speed),
+      mode: saved.audio?.mode === 'single' ? 'single' : 'continuous',
       pinned: Array.isArray(saved.audio?.pinned)
         ? [...new Set(saved.audio.pinned)].filter((id) => RECITERS.some((r) => r.id === id))
         : [],

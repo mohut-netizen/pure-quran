@@ -20,10 +20,7 @@ export class AudioPlayer {
     this.surah = 1;
     this.ayah = 1;
     this.mode = 'continuous'; // what is playing now: 'continuous' | 'single' | 'range'
-    // The choice in Playback Options, followed by Play and Listen: 'continuous' | 'single'.
-    // Not saved, so Listen never stops after one verse days later.
-    this.preferredMode = 'continuous';
-    // How many times each verse plays, in every mode (Infinity: until stopped). Not saved either.
+    // How many times each verse plays, in every mode (Infinity: until stopped). Not saved.
     this.repeat = 1;
     this.repeatCount = 1; // which of those plays this is
     this.range = { surah: 1, fromAyah: 1, toAyah: 7 };
@@ -35,6 +32,11 @@ export class AudioPlayer {
   getReciter() {
     const id = getState().audio?.reciter || 'ar.alafasy';
     return RECITERS.find((r) => r.id === id) || RECITERS[0];
+  }
+
+  /** The saved choice in Playback Settings, followed by Play (Listen is always continuous): 'continuous' | 'single'. */
+  getPreferredMode() {
+    return getState().audio.mode;
   }
 
   getSpeed() {
@@ -157,11 +159,10 @@ export class AudioPlayer {
   }
 
   playFrom({ surah, ayah }) {
-    return this.play({ surah, ayah, mode: this.preferredMode });
+    return this.play({ surah, ayah, mode: this.getPreferredMode() });
   }
 
   playRange({ surah, fromAyah, toAyah }) {
-    this.preferredMode = 'continuous'; // for whatever is started after the range
     const s = Math.max(1, Math.min(114, Number(surah) || 1));
     const maxV = getSurahMeta(s).v;
     const a1 = Math.max(1, Math.min(maxV, Number(fromAyah) || 1));
@@ -237,7 +238,7 @@ export class AudioPlayer {
 
   setMode(mode) {
     if (!['continuous', 'single'].includes(mode)) return;
-    this.preferredMode = mode;
+    updateAudioPrefs({ mode });
     this.mode = mode;
     this.emitState();
   }
@@ -293,7 +294,7 @@ export class AudioPlayer {
       isLoading: this.isLoading,
       surah: this.surah,
       ayah: this.ayah,
-      mode: this.mode === 'range' ? 'range' : this.preferredMode,
+      mode: this.mode === 'range' ? 'range' : this.getPreferredMode(),
       playingMode: this.mode,
       range: { ...this.range },
       reciter: this.getReciter(),

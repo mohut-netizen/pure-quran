@@ -4,6 +4,12 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v136
+- Play in Study Mode remembers your choice of Continuous or This Verse, while Listen always plays on
+- Playback Options is now called Playback Settings
+- Show surah names in Arabic in Study Mode too, not only in the top bar
+- Word-by-word cards sit closer together
+
 ### v135
 - Softer tajweed colors in dark mode, easier on the eyes at night
 

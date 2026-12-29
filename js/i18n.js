@@ -287,9 +287,10 @@ export const STRINGS = {
     toastImportInvalid: "This file isn't a Pure Quran export.",
     customizeUi: 'Customize UI',
     customizeUiHint: 'Choose what the top and bottom bars show',
-    barTop: 'Top Bar',
+    barSurahNames: 'Surah Names',
     barBottom: 'Bottom Bar',
-    barItemArabicSurah: 'Surah Name in Arabic',
+    barItemArabicSurah: 'Show Surah Names in Arabic',
+    barItemArabicSurahHint: 'In the top bar and in Study Mode.',
     barPreview: 'Preview',
     barItemTheme: 'Theme Button',
     barItemLayout: 'Layout Button',
@@ -407,13 +408,13 @@ export const STRINGS = {
     ariaPlayFromVerse: 'Play recitation from this verse',
     menuPlaySingle: 'Play This Verse Only',
     menuPlayRange: 'Play a Range…',
-    menuAudioSettings: 'Playback Options…',
+    menuAudioSettings: 'Playback Settings…',
     ariaAudioPlayer: 'Audio recitation player',
     ariaPlayPause: 'Play or pause recitation',
     ariaRestartVerse: 'Restart verse',
     ariaStopAudio: 'Stop recitation',
-    audioSettingsTitle: 'Playback Options',
-    ariaCloseAudioSettings: 'Close playback options',
+    audioSettingsTitle: 'Playback Settings',
+    ariaCloseAudioSettings: 'Close playback settings',
     playerRepeat: 'Repeat {count} of {total}',
     audioRepeatHeading: 'Repeat Each Verse',
     audioRepeatOff: 'Off',
@@ -427,6 +428,7 @@ export const STRINGS = {
     audioReciterHeading: 'Reciter',
     pinReciter: 'Pin {name} to the top',
     toastReciterPinned: 'Pinned to the top',
+    toastPreferenceSaved: 'Preference saved',
     toastAudioError: 'Could not play recitation right now. Please check connection.',
     titleShareVerse: 'Share verse',
     menuCopyVerse: 'Copy Arabic Verse',
@@ -775,9 +777,10 @@ export const STRINGS = {
     toastImportInvalid: 'هذا الملف ليس ملف تصدير من Pure Quran.',
     customizeUi: 'تخصيص الواجهة',
     customizeUiHint: 'اختر ما يظهر في الشريط السفلي',
-    barTop: 'الشريط العلوي',
+    barSurahNames: 'أسماء السور',
     barBottom: 'الشريط السفلي',
-    barItemArabicSurah: 'اسم السورة بالعربية',
+    barItemArabicSurah: 'عرض أسماء السور بالعربية',
+    barItemArabicSurahHint: 'في الشريط العلوي ووضع الدراسة.',
     barPreview: 'معاينة',
     barItemTheme: 'زر المظهر',
     barItemLayout: 'زر التخطيط',
@@ -895,13 +898,13 @@ export const STRINGS = {
     ariaPlayFromVerse: 'تشغيل التلاوة من هذه الآية',
     menuPlaySingle: 'تشغيل هذه الآية فقط',
     menuPlayRange: 'تشغيل نطاق آيات…',
-    menuAudioSettings: 'خيارات التشغيل…',
+    menuAudioSettings: 'إعدادات التشغيل…',
     ariaAudioPlayer: 'مشغل التلاوة الصوتية',
     ariaPlayPause: 'تشغيل أو إيقاف التلاوة',
     ariaRestartVerse: 'إعادة الآية من أولها',
     ariaStopAudio: 'إيقاف التلاوة',
-    audioSettingsTitle: 'خيارات التشغيل',
-    ariaCloseAudioSettings: 'إغلاق خيارات التشغيل',
+    audioSettingsTitle: 'إعدادات التشغيل',
+    ariaCloseAudioSettings: 'إغلاق إعدادات التشغيل',
     playerRepeat: 'التكرار {count} من {total}',
     audioRepeatHeading: 'تكرار كل آية',
     audioRepeatOff: 'بدون',
@@ -915,6 +918,7 @@ export const STRINGS = {
     audioReciterHeading: 'القارئ',
     pinReciter: 'تثبيت {name} في الأعلى',
     toastReciterPinned: 'تم التثبيت في الأعلى',
+    toastPreferenceSaved: 'تم حفظ التفضيل',
     toastAudioError: 'تعذر تشغيل التلاوة حالياً. يرجى التحقق من الاتصال.',
     titleShareVerse: 'مشاركة الآية',
     menuCopyVerse: 'نسخ الآية',
@@ -1011,9 +1015,14 @@ export function formatSurahName(meta) {
   return isRtl() ? (meta.ar || meta.name || '') : (meta.en || meta.englishName || '');
 }
 
-/** Fills the top bar's surah name, which can be shown in Arabic while the app is in English. */
+/** The top bar and Study Mode can name surahs in Arabic while the app is in English. */
+export function showsArabicSurahNames() {
+  return isRtl() || getState().bottomBar.arabicSurah;
+}
+
+/** Fills the top bar's surah name. */
 export function setTopBarSurah(el, meta) {
-  const arabic = isRtl() || getState().bottomBar.arabicSurah;
+  const arabic = showsArabicSurahNames();
   // The surah headers' font draws each name from its three-digit number
   el.textContent = arabic ? String(meta.n).padStart(3, '0') : formatSurahName(meta);
   el.classList.toggle('is-calligraphy', arabic);

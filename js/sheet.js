@@ -29,7 +29,7 @@ import {
   setVisibleTabOrder,
   unsaveVerse,
 } from './store.js';
-import { formatSurahName, formatTab, isRtl, t } from './i18n.js';
+import { formatSurahName, formatTab, isRtl, showsArabicSurahNames, t } from './i18n.js';
 import { attachHorizontalDragReorder } from './drag.js';
 
 export class VerseSheet {
@@ -602,8 +602,21 @@ export class VerseSheet {
     this.loadVerseContent();
   }
 
+  /** Names the verse between Previous and Next. */
+  syncFooterRef() {
+    const name = document.createElement('bdi');
+    const inArabic = showsArabicSurahNames();
+    const meta = getSurahMeta(this.surah);
+    name.textContent = inArabic ? meta.ar : formatSurahName(meta);
+    if (inArabic) name.lang = 'ar';
+    const ref = document.createElement('bdi');
+    ref.textContent = `${this.surah}:${this.ayah}`;
+    this.footerRef.replaceChildren(name, ' ', ref);
+  }
+
   refreshLanguage() {
     if (!this.isOpen) return;
+    this.syncFooterRef();
     this.syncSavedVerse();
     this.refreshTabsIfOrderChanged();
   }
@@ -753,7 +766,7 @@ export class VerseSheet {
     const meta = getSurahMeta(s);
 
     // Update the buttons & footer immediately
-    this.footerRef.textContent = `${formatSurahName(meta)} ${s}:${a}`;
+    this.syncFooterRef();
     this.btnPrev.disabled = s === 1 && a === 1;
     this.btnNext.disabled = s === 114 && a === meta.v;
     this.syncBookmarkButton();

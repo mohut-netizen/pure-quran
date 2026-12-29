@@ -10,7 +10,7 @@ import { OnboardingController } from './onboarding.js';
 import { AudioPlayer } from './audio.js';
 import { LATEST_RELEASE } from './whatsnew.js';
 
-// Same choices as Playback Speed in Playback Options
+// Same choices as Playback Speed in Playback Settings
 const AUDIO_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
 
 let toastTimer = null;
@@ -209,7 +209,7 @@ async function boot() {
         audio.togglePlayPause();
       } else {
         // A single verse can be studied while it plays; continuous reading moves on without the sheet
-        if (sheet.isOpen && snap.mode !== 'single') sheet.close();
+        if (sheet.isOpen && audio.getPreferredMode() !== 'single') sheet.close();
         audio.playFrom({ surah, ayah });
       }
     },
@@ -266,6 +266,7 @@ async function boot() {
       } else if (key === 'bottomBar') {
         applyBottomBar();
         setTopBarSurah(document.getElementById('hud-surah'), getSurahMeta(reader.currentSurah));
+        sheet.syncFooterRef();
       } else if (key === 'tabOrder') {
         sheet.refreshTabsIfOrderChanged();
       } else if (key === 'translationView') {
@@ -309,14 +310,14 @@ async function boot() {
   });
 
   btnAudioQuick?.addEventListener('click', () => {
-    audio.playFrom({ surah: reader.currentSurah || 1, ayah: reader.currentAyah || 1 });
+    audio.play({ surah: reader.currentSurah || 1, ayah: reader.currentAyah || 1, mode: 'continuous' });
   });
   btnAudioToggle?.addEventListener('click', () => audio.togglePlayPause());
   btnAudioRestart.addEventListener('click', () => audio.restartVerse());
   btnAudioPrev?.addEventListener('click', () => audio.prevVerse());
   btnAudioNext?.addEventListener('click', () => audio.nextVerse());
   btnAudioClose?.addEventListener('click', () => audio.stop());
-  const openPlaybackOptions = () => {
+  const openPlaybackSettings = () => {
     const snap = audio.getSnapshot();
     modals.openAudioSettings({
       snapshot: snap,
@@ -324,7 +325,7 @@ async function boot() {
       defaultAyah: snap.active ? snap.ayah : reader.currentAyah,
     });
   };
-  btnAudioSettings?.addEventListener('click', openPlaybackOptions);
+  btnAudioSettings?.addEventListener('click', openPlaybackSettings);
   btnAudioRepeat.addEventListener('click', () => {
     toggleRepeatMenu(audioRepeatMenu.classList.contains('hidden'));
   });

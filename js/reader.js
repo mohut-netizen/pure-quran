@@ -595,7 +595,7 @@ export class QuranReader {
     return ['translation', getReaderTranslation().id, translationView.arabic, translationView.transliteration].join();
   }
 
-  /** With `translation` ({ book, texts, transliteration }), each verse gets its own block for Translation Mode. */
+  /** With `translation` ({ book, texts, transliteration, bismillah }), each verse gets its own block for Translation Mode. */
   buildPageInnerHtml(ayahs, pageNum, { isPageMode = false, tajweedMap = null, translation = null } = {}) {
     const bm = getState().bookmark;
     const saved = savedVerseClasses();
@@ -620,6 +620,10 @@ export class QuranReader {
         }
         if (s.number !== 1 && s.number !== 9) {
           html += `<div class="bismillah-line" dir="rtl" lang="ar" aria-label="Bismillah ir-Rahman ir-Rahim">\uFDFD</div>`;
+          if (translation?.bismillah) {
+            const { book, bismillah } = translation;
+            html += `<p class="study-prose bismillah-translation${book.dir === 'rtl' ? ' arabic' : ''}" dir="${book.dir}" lang="${book.lang}">${escapeHtml(bismillah)}</p>`;
+          }
         }
       }
 
@@ -922,7 +926,11 @@ export class QuranReader {
       book && fetchPageEdition(page, book.id),
       book && getState().translationView.transliteration ? fetchPageTransliteration(page) : null,
     ]);
-    return this.createScrollBlock(page, ayahs, { tajweedMap, translation: book && { book, texts, transliteration } });
+    // The bismillah above a surah is worded like the book's own translation of 1:1
+    const opensWithBismillah = ayahs.some((a) => a.numberInSurah === 1 && a.surah.number !== 1 && a.surah.number !== 9);
+    const bismillah =
+      book && opensWithBismillah ? (await fetchPageEdition(1, book.id).catch(() => null))?.get('1:1') : null;
+    return this.createScrollBlock(page, ayahs, { tajweedMap, translation: book && { book, texts, transliteration, bismillah } });
   }
 
   reportLoadFailure(page) {

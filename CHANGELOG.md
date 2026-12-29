@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 29, 2026
 
+### v145
+- Translation Mode shows the bismillah's translation above each surah
+
 ### v144
 - On a computer, the verse in Study Mode is larger, and you can click its words to hear them and see their meaning
 - On a computer, send feedback from the speech bubble in the bottom bar, or report a problem with a verse from Study Mode's More menu

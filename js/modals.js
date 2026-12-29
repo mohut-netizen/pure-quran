@@ -919,10 +919,12 @@ export class ModalsController {
     this.initFeedbackForm();
 
     // Tajweed Color Coding toggle & Reference Sheet trigger
-    document.getElementById('toggle-tajweed')?.addEventListener('change', (e) => {
-      setTajweedEnabled(Boolean(e.target.checked));
-      this.syncSettingsUI();
-      this.onSettingsChange('tajweed');
+    document.querySelectorAll('[data-tajweed-toggle]').forEach((input) => {
+      input.addEventListener('change', () => {
+        setTajweedEnabled(input.checked);
+        this.syncSettingsUI();
+        this.onSettingsChange('tajweed');
+      });
     });
     document.getElementById('btn-open-tajweed-guide')?.addEventListener('click', () => {
       this.openTajweedGuide();
@@ -1126,17 +1128,18 @@ export class ModalsController {
     document.getElementById('slider-study-size').value = String(state.studyFontSize);
     document.getElementById('val-study-size').textContent = t('sizePx', { size: state.studyFontSize });
 
-    // The layout menu shows only the sizes of text on screen
+    // The layout menu shows only the options for text on screen
     const isTranslation = state.readingMode === 'translation';
     document.getElementById('menu-slider-quran-size').value = String(state.quranFontSize);
     document.getElementById('menu-slider-study-size').value = String(state.studyFontSize);
-    document.getElementById('menu-quran-size').classList.toggle('hidden', isTranslation && !state.translationView.arabic);
+    const isArabicShown = !isTranslation || state.translationView.arabic;
+    document.getElementById('menu-tajweed').classList.toggle('hidden', !isArabicShown);
+    document.getElementById('menu-quran-size').classList.toggle('hidden', !isArabicShown);
     document.getElementById('menu-study-size').classList.toggle('hidden', !isTranslation);
 
     // Tajweed colors toggle + Reference Sheet shortcut visibility
     const tjEnabled = Boolean(state.tajweedEnabled);
-    const tjToggle = document.getElementById('toggle-tajweed');
-    if (tjToggle) tjToggle.checked = tjEnabled;
+    document.querySelectorAll('[data-tajweed-toggle]').forEach((input) => { input.checked = tjEnabled; });
     document.body.classList.toggle('tajweed-enabled', tjEnabled);
     document.getElementById('btn-open-tajweed-guide')?.classList.toggle('hidden', !tjEnabled);
     document.getElementById('tajweed-mini-legend')?.classList.toggle('hidden', !tjEnabled);

@@ -4,6 +4,12 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v139
+- Turn Tajweed colors on or off from the layout menu
+- Settings is easier to scan: text sizes and Tajweed sit together near the top, and all the Advanced options share one box
+- Larger Arabic menu text
+- With the Arabic interface, Translation Mode is offered only while you are using it
+
 ### v138
 - Search from the magnifying glass at the top: surahs in English or Arabic, verses like 2:255, and words of the Quran in Arabic
 - Your last 5 searches are listed when you open search

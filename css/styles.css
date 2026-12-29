@@ -26,6 +26,48 @@
   font-display: block;
 }
 
+/* Arabic letters are drawn smaller than English ones at the same size, so the interface enlarges them.
+   Only the letters: numbers and English come from the plain font. */
+@font-face {
+  font-family: 'Arabic Interface';
+  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3CZRtWPQCuHme67tEYUIx3Kh0PHR9N6Ys43PW5fslBEg0.woff2) format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 115%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: 'Arabic Interface';
+  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPO_-CRXMRrKATtYV0.woff2) format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 115%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: 'Arabic Interface';
+  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPi-OCRXMRrKATtYV0.woff2) format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 115%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: 'Arabic Interface';
+  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YOG-eCRXMRrKATtYV0.woff2) format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 115%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
 :root {
   --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
   --font-arabic: 'KFGQPC Uthmanic Hafs', 'Amiri Quran', 'Traditional Arabic', serif;
@@ -463,6 +505,12 @@ html[dir="rtl"] .audio-quick-chip {
   gap: 8px;
 }
 
+/* Arabic readers rarely need it, so it is offered only while it is in use */
+html[lang="ar"] body:not(.mode-translation) [data-setting-mode="translation"],
+html[lang="ar"] body:not(.mode-translation) [data-ob-mode="translation"] {
+  display: none;
+}
+
 /* Settings: Customize UI */
 html[lang="ar"] .english-only {
   display: none;
@@ -491,10 +539,6 @@ html[lang="ar"] .english-only {
 
 .bar-item-row + .bar-item-row {
   margin-top: 16px;
-}
-
-.advanced-list {
-  margin-bottom: 14px;
 }
 
 .mode-icon {
@@ -560,7 +604,8 @@ html[dir="rtl"] .layout-menu {
   font-weight: 600;
 }
 
-.layout-menu .translation-options {
+.layout-menu .translation-options,
+.menu-tajweed {
   margin-top: 6px;
   padding: 4px 12px 2px;
   border-top: 1px solid var(--border);
@@ -2030,16 +2075,25 @@ html[lang="ar"] .hint-bubble {
   flex: 1;
 }
 
-.settings-heading-inline {
-  margin-bottom: 2px;
-}
-
 .settings-hint-inline {
   margin: 0;
 }
 
+/* Matches the slider names above it */
+.settings-item-title {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.tajweed-row {
+  margin-top: 12px;
+}
+
+.type-preview-arabic.tajweed-sample {
+  font-size: 28px;
+}
+
 .tajweed-guide-settings-btn {
-  margin-top: 10px;
   width: 100%;
   display: inline-flex;
   align-items: center;
@@ -3605,8 +3659,12 @@ body.chrome-hidden .audio-mini-bar {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-bottom: 18px;
+  padding-bottom: 32px;
   border-bottom: 1px solid var(--border);
+}
+
+.settings-section + .settings-section {
+  margin-top: 10px;
 }
 
 .credits-list {
@@ -4013,7 +4071,7 @@ html[lang="ar"] .slider-glyph-lg .glyph-ar {
    Arabic (RTL) Interface Language Support
    ============================================================ */
 html[lang="ar"] {
-  --font-ui: 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
+  --font-ui: 'Arabic Interface', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
 }
 
 html[lang="ar"] .settings-heading,
@@ -4109,11 +4167,15 @@ html[lang="ar"] .study-prose[lang="en"] {
   cursor: default;
 }
 
-.saved-transfer {
-  margin: 2px 0 20px;
+.advanced-item {
+  padding: 18px 13px;
 }
 
-.saved-transfer .settings-hint {
+.advanced-item + .advanced-item {
+  border-top: 1px solid var(--border);
+}
+
+.advanced-item .settings-hint {
   margin: 3px 0 10px;
 }
 

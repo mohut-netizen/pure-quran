@@ -7,10 +7,10 @@ Shared terms for referring to the app's screens, bars, and controls.
 | Term | What it refers to |
 |---|---|
 | **Reader Surface** | Main Quran reading area (**Continuous Scroll**, **Classic Page View** / 15-line Mushaf, or **Translation Mode**) |
-| **Translation Mode** | Scrolling layout with one block per verse: reference, Arabic Verse (optional, on), Transliteration (optional, off) and the top translation from Settings |
+| **Translation Mode** | Scrolling layout with one block per verse: reference, Arabic Verse (optional, on), Transliteration (optional, off) and the top translation from Settings. With the Arabic interface it is offered only while it is in use |
 | **Surah Card** | Opened by holding a surah's header in the **Reader Surface**: where it was revealed, verses, order of revelation and an introduction. Opens part-way; pull up or scroll to raise it. Nothing in the reader points to it, on purpose |
 | **What's New Card** | Shown once when the app is first opened after a release with highlights in `js/whatsnew.js`. New readers never get it. **Settings → About** has its switch and a button to read it again |
-| **Layout Menu** | Small vertical menu above the **Layout Switch** listing the three layouts; on **Translation Mode** it also holds its two switches, which are in Settings too. Below them is a titled text size slider for each kind of text on screen (none in Classic Page View). Picking a layout closes it; the switches and sliders keep it open. The button shows the current layout's icon |
+| **Layout Menu** | Small vertical menu above the **Layout Switch** listing the three layouts; on **Translation Mode** it also holds its two switches, which are in Settings too. Below them are the **Tajweed Colors** switch (also in Settings) and a titled text size slider for each kind of text on screen (none in Classic Page View). Picking a layout closes it; the switches and sliders keep it open. The button shows the current layout's icon |
 | **Standard View** | Default reading state with the **Top Bar** and **Bottom Bar** visible; tap the **Reader Surface** to switch to **Focus Mode** |
 | **Focus Mode** (or Reading Mode) | Distraction-free reading with the **Top Bar**, **Bottom Bar** and **Mini Player** hidden (a recitation carries on); tap the **Reader Surface** to enter or leave it |
 | **Page Details** | Shown in Classic Page View during **Focus Mode**: surah and juz above the text, page number below it in one corner, and the hizb in the other corner on pages where a new quarter begins |

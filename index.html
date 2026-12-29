@@ -171,6 +171,9 @@
               <label class="toggle-row"><span data-i18n="translationArabic">Arabic Verse</span><input type="checkbox" class="ios-switch" data-translation-part="arabic" /></label>
               <label class="toggle-row"><span data-i18n="translationTransliteration">Transliteration</span><input type="checkbox" class="ios-switch" data-translation-part="transliteration" /></label>
             </div>
+            <div id="menu-tajweed" class="menu-tajweed">
+              <label class="toggle-row"><span data-i18n="settingsTajweed">Tajweed Colors</span><input type="checkbox" class="ios-switch" data-tajweed-toggle /></label>
+            </div>
             <div class="menu-text-sizes">
               <div id="menu-quran-size">
                 <label for="menu-slider-quran-size" data-i18n="arabicTextSize">Arabic text size</label>
@@ -446,7 +449,7 @@
       </div>
 
       <div class="modal-body settings-body" id="settings-modal-body">
-        <!-- Tab 1: General (Reader Layout, Text Size, Theme, App Tour, Language at very bottom) -->
+        <!-- Tab 1: General (Reader Layout, Text, Theme, Language, Advanced) -->
         <div class="settings-page" data-settings-page="general">
           <section class="settings-section">
             <h3 class="settings-heading" data-i18n="settingsReaderLayout">Reader Layout</h3>
@@ -462,7 +465,7 @@
           </section>
 
           <section class="settings-section">
-            <h3 class="settings-heading" data-i18n="settingsTextSize">Text Size</h3>
+            <h3 class="settings-heading" data-i18n="settingsText">Text</h3>
             <div class="slider-field">
               <div class="slider-header">
                 <span data-i18n="arabicQuranText">Arabic Quran Text</span>
@@ -489,6 +492,22 @@
               </div>
               <div class="type-preview-study" id="preview-study" data-i18n="previewStudySample">In the name of Allah, the Entirely Merciful, the Especially Merciful.</div>
             </div>
+            <div class="settings-toggle-row tajweed-row">
+              <div class="settings-toggle-text">
+                <span class="settings-item-title" data-i18n="settingsTajweed">Tajweed Colors</span>
+                <p class="settings-hint settings-hint-inline" data-i18n="settingsTajweedDesc">Color-code pronunciation rules directly in the Quran text.</p>
+              </div>
+              <input type="checkbox" class="ios-switch" data-tajweed-toggle aria-label="Tajweed Colors" data-i18n-aria-label="settingsTajweed" />
+            </div>
+            <div class="type-preview-arabic tajweed-sample" dir="rtl" lang="ar" aria-hidden="true">إِ<span class="tj-ghunnah">نَّ</span><span class="tj-madd-obligatory">آ</span> أَعۡطَيۡنَ<span class="tj-madd-normal">ـٰ</span>كَ <span class="tj-silent">ٱ</span>لۡكَوۡثَرَ</div>
+            <button id="btn-open-tajweed-guide" type="button" class="secondary-btn tajweed-guide-settings-btn hidden">
+              <span class="tajweed-mini-dots" aria-hidden="true">
+                <span class="tj-dot tj-dot-ghunnah"></span>
+                <span class="tj-dot tj-dot-qalqalah"></span>
+                <span class="tj-dot tj-dot-obligatory"></span>
+              </span>
+              <span data-i18n="btnTajweedGuide">Tajweed Color Guide</span>
+            </button>
           </section>
 
           <section class="settings-section">
@@ -578,24 +597,6 @@
           </section>
 
           <section class="settings-section">
-            <div class="settings-toggle-row">
-              <div class="settings-toggle-text">
-                <h3 class="settings-heading settings-heading-inline" data-i18n="settingsTajweed">Tajweed Colors</h3>
-                <p class="settings-hint settings-hint-inline" data-i18n="settingsTajweedDesc">Color-code pronunciation rules directly in the Quran text.</p>
-              </div>
-              <input id="toggle-tajweed" type="checkbox" class="ios-switch" aria-label="Tajweed Colors" data-i18n-aria-label="settingsTajweed" />
-            </div>
-            <button id="btn-open-tajweed-guide" type="button" class="secondary-btn tajweed-guide-settings-btn hidden">
-              <span class="tajweed-mini-dots" aria-hidden="true">
-                <span class="tj-dot tj-dot-ghunnah"></span>
-                <span class="tj-dot tj-dot-qalqalah"></span>
-                <span class="tj-dot tj-dot-obligatory"></span>
-              </span>
-              <span data-i18n="btnTajweedGuide">Tajweed Color Guide</span>
-            </button>
-          </section>
-
-          <section class="settings-section">
             <h3 class="settings-heading" data-i18n="settingsLanguage">Language</h3>
             <div class="segmented" role="group" aria-label="Interface language" data-i18n-aria-label="ariaLanguageMode">
               <button type="button" class="seg-btn" data-lang-choice="en" lang="en">English</button>
@@ -605,7 +606,7 @@
 
           <section class="settings-section">
             <h3 class="settings-heading" data-i18n="settingsAdvanced">Advanced</h3>
-            <div class="ref-cat-list advanced-list">
+            <div class="ref-cat-list">
               <div class="ref-cat-row">
                 <button type="button" class="ref-cat-main" data-settings-sub="customize">
                   <span class="ref-cat-text">
@@ -615,27 +616,29 @@
                   <svg class="ref-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
               </div>
-            </div>
-            <div class="saved-transfer">
-              <span class="ref-cat-title" data-i18n="doubleTapHeading">Double-Tap a Verse</span>
-              <p class="settings-hint" data-i18n="doubleTapHint">Choose what it does while you read.</p>
-              <div class="segmented" role="group" aria-label="Double-Tap a Verse" data-i18n-aria-label="doubleTapHeading">
-                <button type="button" class="seg-btn" data-double-tap="bookmark" data-i18n="doubleTapBookmark">Move Bookmark</button>
-                <button type="button" class="seg-btn" data-double-tap="save" data-i18n="doubleTapSave">Save Verse</button>
+              <div class="advanced-item">
+                <span class="ref-cat-title" data-i18n="doubleTapHeading">Double-Tap a Verse</span>
+                <p class="settings-hint" data-i18n="doubleTapHint">Choose what it does while you read.</p>
+                <div class="segmented" role="group" aria-label="Double-Tap a Verse" data-i18n-aria-label="doubleTapHeading">
+                  <button type="button" class="seg-btn" data-double-tap="bookmark" data-i18n="doubleTapBookmark">Move Bookmark</button>
+                  <button type="button" class="seg-btn" data-double-tap="save" data-i18n="doubleTapSave">Save Verse</button>
+                </div>
+              </div>
+              <div class="advanced-item">
+                <span class="ref-cat-title" data-i18n="savedTransfer">Saved Verses &amp; Notes</span>
+                <p class="settings-hint" data-i18n="savedTransferHint">Keep a copy as a file, or add verses from one. Importing never removes anything. Your bookmark isn't included.</p>
+                <div class="saved-transfer-actions">
+                  <button type="button" id="btn-export-saved" class="secondary-btn settings-tour-btn" data-i18n="btnExport">Export</button>
+                  <button type="button" id="btn-import-saved" class="secondary-btn settings-tour-btn" data-i18n="btnImport">Import</button>
+                  <input type="file" id="import-saved-file" class="hidden" accept=".json,application/json" />
+                </div>
+                <button type="button" id="btn-delete-saved" class="secondary-btn settings-tour-btn danger-text" data-i18n="btnDeleteSaved">Delete All Saved Verses &amp; Notes</button>
+              </div>
+              <div class="advanced-item">
+                <p class="settings-hint" data-i18n="resetAppHint">Clears everything saved on this device and starts the app like new.</p>
+                <button type="button" id="btn-reset-app" class="secondary-btn settings-tour-btn danger-text" data-i18n="btnResetApp">Reset App</button>
               </div>
             </div>
-            <div class="saved-transfer">
-              <span class="ref-cat-title" data-i18n="savedTransfer">Saved Verses &amp; Notes</span>
-              <p class="settings-hint" data-i18n="savedTransferHint">Keep a copy as a file, or add verses from one. Importing never removes anything.</p>
-              <div class="saved-transfer-actions">
-                <button type="button" id="btn-export-saved" class="secondary-btn settings-tour-btn" data-i18n="btnExport">Export</button>
-                <button type="button" id="btn-import-saved" class="secondary-btn settings-tour-btn" data-i18n="btnImport">Import</button>
-                <input type="file" id="import-saved-file" class="hidden" accept=".json,application/json" />
-              </div>
-              <button type="button" id="btn-delete-saved" class="secondary-btn settings-tour-btn danger-text" data-i18n="btnDeleteSaved">Delete All Saved Verses &amp; Notes</button>
-            </div>
-            <p class="settings-hint" data-i18n="resetAppHint">Clears everything saved on this device and starts the app like new.</p>
-            <button type="button" id="btn-reset-app" class="secondary-btn settings-tour-btn danger-text" data-i18n="btnResetApp">Reset App</button>
           </section>
         </div>
 

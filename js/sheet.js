@@ -1,4 +1,4 @@
-import { getSurahMeta, renderAyahOrb } from './meta.js';
+import { getSurahMeta, pageOfVerse, renderAyahOrb } from './meta.js';
 import {
   copyTextToClipboard,
   escapeHtml,
@@ -24,6 +24,7 @@ import {
   getState,
   getVisibleTabs,
   markWordHintSeen,
+  restoreBookmark,
   saveVerse,
   setBookmark,
   setVisibleTabOrder,
@@ -677,6 +678,25 @@ export class VerseSheet {
   getSavedText(surah, ayah) {
     const text = getCachedVerse(surah, ayah)?.text || '';
     return stripLeadingBismillah(text, surah, ayah);
+  }
+
+  /** Moves the bookmark to a double-tapped or previously bookmarked verse; there is only one, so its old place can be put back. */
+  moveBookmark({ surah, ayah }) {
+    const { bookmark, previousBookmarks } = getState();
+    // Leaves an Undo that is still showing alone; a new reader's bookmark has no date yet
+    if (bookmark.updatedAt && bookmark.surah === surah && bookmark.ayah === ayah) return;
+    setBookmark({ surah, ayah, page: pageOfVerse(surah, ayah) });
+    this.onBookmarkChange();
+    this.onToast(t('toastBookmarkMoved', { surah: formatSurahName(getSurahMeta(surah)), ref: `${surah}:${ayah}` }), [
+      {
+        label: t('undo'),
+        onClick: () => {
+          restoreBookmark({ bookmark, previousBookmarks });
+          if (this.isOpen) this.syncBookmarkButton();
+          this.onBookmarkChange();
+        },
+      },
+    ]);
   }
 
   /** The first time saves the verse and offers to undo that or add a note; after that, opens its note. */

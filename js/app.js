@@ -242,7 +242,10 @@ async function boot() {
       sheet.syncAudioState(audio.getSnapshot());
     },
     onOpenSurahInfo: (surah) => modals.openSurahInfo(surah),
-    onSaveVerse: (verse) => sheet.saveOrEditNote(verse),
+    onDoubleTapVerse: (verse) => {
+      if (getState().doubleTap === 'save') sheet.saveOrEditNote(verse);
+      else sheet.moveBookmark(verse);
+    },
     onToast: showToast,
     onHudUpdate: updateHud,
   });
@@ -252,6 +255,7 @@ async function boot() {
       sheet.syncSavedVerse();
       reader.refreshSavedHighlights();
     },
+    onMoveBookmark: (verse) => sheet.moveBookmark(verse),
     onUnsaveConfirmed: (verse) => sheet.removeSaved(verse),
     onNavigate: ({ page, surah, ayah }) => {
       reader.jumpTo({ page, surah, ayah, highlight: Boolean(surah && ayah) });
@@ -358,13 +362,7 @@ async function boot() {
     modals.openTajweedGuide();
   });
 
-  // Single "Currently Reading" bookmark quick resume
-  document.getElementById('btn-bookmark-resume').addEventListener('click', () => {
-    const bm = getState().bookmark;
-    const meta = getSurahMeta(bm.surah);
-    reader.jumpTo({ page: bm.page, surah: bm.surah, ayah: bm.ayah, highlight: true });
-    showToast(t('toastResumedBookmark', { surah: formatSurahName(meta), ref: `${bm.surah}:${bm.ayah}` }));
-  });
+  document.getElementById('btn-bookmarks').addEventListener('click', () => modals.openBookmarks());
 
   // Layout menu above its button in the bottom bar. Picking a layout closes it; its switches and sliders keep it open
   const btnLayout = document.getElementById('btn-layout-quick');
@@ -411,7 +409,7 @@ async function boot() {
       const audioEl = document.getElementById('audio-settings-modal');
       const tajweedEl = document.getElementById('tajweed-guide-modal');
       const resetEl = document.getElementById('reset-app-modal');
-      const topDialog = [modals.surahInfoModal, modals.whatsNewModal, modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl].find((el) => !el.classList.contains('hidden'));
+      const topDialog = [modals.surahInfoModal, modals.whatsNewModal, modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl, modals.bookmarksModal].find((el) => !el.classList.contains('hidden'));
       if (topDialog) {
         modals.closeOverlay(topDialog);
       } else if (tajweedEl && !tajweedEl.classList.contains('hidden')) {

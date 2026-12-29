@@ -9,17 +9,27 @@ const MAX_ITEMS = 4;
  */
 const RELEASES = [
   {
+    release: 137,
+    items: [
+      {
+        icon: '<path d="M6.5 3.5h11a1.5 1.5 0 0 1 1.5 1.5v15.5l-7-4-7 4V5a1.5 1.5 0 0 1 1.5-1.5z"/>',
+        en: ['Double-tap to bookmark', 'Double-tap a verse to move your bookmark there. To save verses instead, go to Settings, General, Advanced.'],
+        ar: ['انقر مرتين لنقل العلامة', 'انقر مرتين على آية لنقل علامتك إليها. لحفظ الآيات بدلًا من ذلك، افتح الإعدادات ثم عام ثم خيارات متقدمة.'],
+      },
+      {
+        icon: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+        en: ['Bookmarks and saved verses', 'Tap the bookmark at the top to see your last 3 bookmarks and all your saved verses.'],
+        ar: ['العلامات والآيات المحفوظة', 'انقر على العلامة في الأعلى لعرض آخر 3 علامات وجميع آياتك المحفوظة.'],
+      },
+    ],
+  },
+  {
     release: 128,
     items: [
       {
         icon: '<use href="#icon-mode-translation"/>',
         en: ['Translation Mode', 'Read verse by verse with the translation below. Change layouts with the button at the bottom of the page.'],
         ar: ['وضع الترجمة', 'اقرأ آية آية مع الترجمة أسفلها. غيّر التخطيط من الزر أسفل الصفحة.'],
-      },
-      {
-        icon: '<path d="M6.5 3.5h11a2 2 0 0 1 2 2V14l-6 6.5h-7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2z"/><path d="M19 14h-3.5a2 2 0 0 0-2 2v4M8.2 7.8h7.6M8.2 11.2h5"/>',
-        en: ['Double-tap to save', 'Double-tap a verse to save it. Double-tap it again to edit its note.'],
-        ar: ['انقر مرتين للحفظ', 'انقر مرتين على آية لحفظها. انقر عليها مرتين مجددًا لتعديل ملاحظتها.'],
       },
       {
         icon: '<path d="M4 13.5V12a8 8 0 0 1 16 0v1.5"/><rect x="3.5" y="13.5" width="4" height="6.5" rx="1.6"/><rect x="16.5" y="13.5" width="4" height="6.5" rx="1.6"/>',

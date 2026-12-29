@@ -23,6 +23,8 @@ function buildDefaultTafsirOrder(lang = 'en') {
 // Choices on the Customize UI screen: the bottom bar's items and the surah name in the top bar
 const DEFAULT_BOTTOM_BAR = { theme: true, layout: true, listen: true, hizb: false, arabicSurah: false };
 
+const MAX_PREVIOUS_BOOKMARKS = 2;
+
 export const READING_MODES = ['scroll', 'page', 'translation'];
 
 const DEFAULT_STATE = {
@@ -41,6 +43,8 @@ const DEFAULT_STATE = {
     page: 1,
     updatedAt: null,
   },
+  // The places the bookmark was moved from, newest first
+  previousBookmarks: [],
   // Verses kept with the Save button, newest first: { surah, ayah, text, note }
   savedVerses: [],
   tabOrder: REFERENCE_TABS.map((t) => t.id),
@@ -54,6 +58,7 @@ const DEFAULT_STATE = {
   showBreakMeta: true,
   showTafsirPills: true,
   bottomBar: { ...DEFAULT_BOTTOM_BAR },
+  doubleTap: 'bookmark', // what double-tapping a verse does: 'bookmark' | 'save'
   theme: {
     mode: 'light', // 'light' | 'sepia' | 'dark' | 'system' | 'auto'
     preferredLightTheme: 'light', // 'light' | 'sepia'
@@ -76,6 +81,15 @@ const DEFAULT_STATE = {
     pinned: [], // reciter ids, oldest pin first
   },
 };
+
+function mergeBookmark(saved) {
+  return {
+    surah: clampInt(saved?.surah, 1, 114, 1),
+    ayah: clampInt(saved?.ayah, 1, 286, 1),
+    page: clampInt(saved?.page, 1, 604, 1),
+    updatedAt: Number(saved?.updatedAt) || null,
+  };
+}
 
 function mergeState(saved) {
   if (!saved || typeof saved !== 'object') {
@@ -142,12 +156,10 @@ function mergeState(saved) {
       page: clampInt(saved.lastPosition?.page, 1, 604, 1),
       offset: clampOffset(saved.lastPosition?.offset),
     },
-    bookmark: {
-      surah: clampInt(saved.bookmark?.surah, 1, 114, 1),
-      ayah: clampInt(saved.bookmark?.ayah, 1, 286, 1),
-      page: clampInt(saved.bookmark?.page, 1, 604, 1),
-      updatedAt: saved.bookmark?.updatedAt || null,
-    },
+    bookmark: mergeBookmark(saved.bookmark),
+    previousBookmarks: Array.isArray(saved.previousBookmarks)
+      ? saved.previousBookmarks.filter((b) => b?.updatedAt).slice(0, MAX_PREVIOUS_BOOKMARKS).map(mergeBookmark)
+      : [],
     savedVerses: mergeSavedVerses(saved.savedVerses),
     tabOrder: savedTabs,
     hiddenTabs: savedHidden,
@@ -165,6 +177,7 @@ function mergeState(saved) {
         typeof saved.bottomBar?.[item] === 'boolean' ? saved.bottomBar[item] : shown,
       ])
     ),
+    doubleTap: saved.doubleTap === 'save' ? 'save' : 'bookmark',
     theme: {
       ...DEFAULT_STATE.theme,
       ...(saved.theme && typeof saved.theme === 'object' ? saved.theme : {}),
@@ -327,13 +340,25 @@ export function setLastPosition(pos) {
 
 // Overwrites the single "Currently Reading" bookmark immediately
 export function setBookmark({ surah, ayah, page }) {
-  state.bookmark = {
-    surah: clampInt(surah, 1, 114, 1),
-    ayah: clampInt(ayah, 1, 286, 1),
-    page: clampInt(page, 1, 604, 1),
-    updatedAt: Date.now(),
-  };
+  const old = state.bookmark;
+  const isAt = (b) => b.surah === surah && b.ayah === ayah;
+  // A new reader's bookmark has no date: it was never placed, so it isn't kept
+  const replaced = old.updatedAt && !isAt(old) ? [old] : [];
+  state.previousBookmarks = [...replaced, ...state.previousBookmarks.filter((b) => !isAt(b))].slice(0, MAX_PREVIOUS_BOOKMARKS);
+  state.bookmark = mergeBookmark({ surah, ayah, page, updatedAt: Date.now() });
   emit('bookmark');
+}
+
+/** Puts back a bookmark that was replaced by mistake, and the list of those before it. */
+export function restoreBookmark({ bookmark, previousBookmarks }) {
+  state.bookmark = bookmark;
+  state.previousBookmarks = previousBookmarks;
+  emit('bookmark');
+}
+
+export function setDoubleTap(action) {
+  state.doubleTap = action === 'save' ? 'save' : 'bookmark';
+  emit('doubleTap');
 }
 
 export function getSavedVerse(surah, ayah) {

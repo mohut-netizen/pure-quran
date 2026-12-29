@@ -36,6 +36,13 @@ const GESTURES = [
   },
 ];
 
+// Shown instead, unless double-tap was set to save verses
+const DOUBLE_TAP_BOOKMARK = {
+  title: 'obGestureDouble',
+  desc: 'obGestureDoubleBookmarkDesc',
+  icon: '<path d="M6.5 3.5h11a1.5 1.5 0 0 1 1.5 1.5v15.5l-7-4-7 4V5a1.5 1.5 0 0 1 1.5-1.5z"/>',
+};
+
 export class OnboardingController {
   constructor({ onLanguageChange, onModeChange, onSettingsSync }) {
     this.onLanguageChange = onLanguageChange;
@@ -154,7 +161,7 @@ export class OnboardingController {
       return `
         <h2 class="ob-title">${escapeHtml(t('obGesturesTitle'))}</h2>
         <ul class="ob-gestures">
-          ${GESTURES.map(({ title, desc, icon }) => `
+          ${(state.doubleTap === 'save' ? GESTURES : GESTURES.map((g) => (g.title === 'obGestureDouble' ? DOUBLE_TAP_BOOKMARK : g))).map(({ title, desc, icon }) => `
             <li class="ob-gesture">
               <span class="ob-gesture-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>

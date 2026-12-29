@@ -14,6 +14,7 @@ import {
   resetBottomBar,
   resetTabsToDefault,
   setBottomBarItem,
+  setDoubleTap,
   setLanguage,
   setShowWhatsNew,
   setTranslationView,
@@ -33,6 +34,7 @@ import { attachSheetDrag, attachVerticalDragReorder } from './drag.js';
 import { buildWhatsNewHtml } from './whatsnew.js';
 import { FEEDBACK_FORM, isFeedbackConfigured, submitFeedback } from './feedback.js';
 import {
+  formatDay,
   applyLanguageToDocument,
   formatHizbStart,
   formatRevelationType,
@@ -107,7 +109,7 @@ const questionLabel = () =>
   `<span class="question-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.3h.01"/></svg>${escapeHtml(t('question'))}</span>`;
 
 export class ModalsController {
-  constructor({ onNavigate, onModeChange, onSettingsChange, onHoldPlace, onAudioMode, onAudioReciter, onAudioSpeed, onAudioRepeat, onAudioPlayRange, onSavedChange, onUnsaveConfirmed, onToast }) {
+  constructor({ onNavigate, onModeChange, onSettingsChange, onHoldPlace, onAudioMode, onAudioReciter, onAudioSpeed, onAudioRepeat, onAudioPlayRange, onSavedChange, onMoveBookmark, onUnsaveConfirmed, onToast }) {
     this.onNavigate = onNavigate;
     this.onModeChange = onModeChange;
     this.onSettingsChange = onSettingsChange;
@@ -119,9 +121,11 @@ export class ModalsController {
     this.onAudioPlayRange = onAudioPlayRange;
     this.onSavedChange = onSavedChange;
     this.onUnsaveConfirmed = onUnsaveConfirmed;
+    this.onMoveBookmark = onMoveBookmark;
     this.onToast = onToast;
 
     this.navModal = document.getElementById('nav-modal');
+    this.bookmarksModal = document.getElementById('bookmarks-modal');
     this.settingsModal = document.getElementById('settings-modal');
     this.shareModal = document.getElementById('share-modal');
     this.audioSettingsModal = document.getElementById('audio-settings-modal');
@@ -172,7 +176,7 @@ export class ModalsController {
     });
 
     // Not the note: a stray tap beside it would lose what was typed
-    [this.navModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal, this.whatsNewModal, this.surahInfoModal].forEach((overlay) => {
+    [this.navModal, this.bookmarksModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal, this.whatsNewModal, this.surahInfoModal].forEach((overlay) => {
       if (!overlay) return;
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeOverlay(overlay);
@@ -220,8 +224,14 @@ export class ModalsController {
     this.verseJumpSurah.value = String(surah);
     this.verseJumpAyah.value = String(ayah);
     this.syncVerseJump();
-    this.renderSavedList();
     this.openOverlay(this.navModal);
+  }
+
+  openBookmarks() {
+    this.renderBookmarks();
+    this.renderSavedList();
+    this.bookmarksModal.querySelector('.modal-body').scrollTop = 0;
+    this.openOverlay(this.bookmarksModal);
   }
 
   initSavedVerseModals() {
@@ -421,7 +431,6 @@ export class ModalsController {
         document.getElementById('nav-panel-verse').classList.toggle('hidden', target !== 'verse');
         document.getElementById('nav-panel-juz').classList.toggle('hidden', target !== 'juz');
         document.getElementById('nav-panel-page').classList.toggle('hidden', target !== 'page');
-        document.getElementById('nav-panel-saved').classList.toggle('hidden', target !== 'saved');
       });
     });
 
@@ -496,7 +505,9 @@ export class ModalsController {
   }
 
   goToVerse(surah, ayah) {
-    this.closeOverlay(this.navModal);
+    [this.navModal, this.bookmarksModal].forEach((modal) => {
+      if (modal.classList.contains('open')) this.closeOverlay(modal);
+    });
     this.onNavigate({ page: pageOfVerse(surah, ayah), surah, ayah });
   }
 
@@ -519,6 +530,33 @@ export class ModalsController {
           surah: Number(card.dataset.juzSurah),
           ayah: Number(card.dataset.juzAyah),
         });
+      });
+    });
+  }
+
+  /** The bookmark, then where it was before, in case it was moved by mistake; tapping one of those puts it back there. */
+  renderBookmarks() {
+    const { bookmark, previousBookmarks } = getState();
+    // A new reader's bookmark has no date: it was never placed
+    const bookmarks = bookmark.updatedAt ? [bookmark, ...previousBookmarks] : [];
+    const list = document.getElementById('bookmarks-list');
+    list.innerHTML = bookmarks.length ? bookmarks
+      .map(
+        ({ surah, ayah, updatedAt }, i) => `
+          <button type="button" class="surah-row">
+            <span class="surah-num-badge surah-num-badge-verse${i ? '' : ' is-bookmark'}">${surah}:${ayah}</span>
+            <span class="surah-row-info">
+              <div class="surah-row-name">${escapeHtml(formatSurahName(getSurahMeta(surah)))}</div>
+              <div class="surah-row-sub">${i ? '' : `${escapeHtml(t('currentBookmark'))} · `}${escapeHtml(formatDay(updatedAt))}</div>
+            </span>
+          </button>`
+      )
+      .join('') : `<div class="empty-state">${escapeHtml(t('bookmarksEmpty'))}</div>`;
+    list.querySelectorAll('button').forEach((row, i) => {
+      const { surah, ayah } = bookmarks[i];
+      row.addEventListener('click', () => {
+        if (i) this.onMoveBookmark({ surah, ayah });
+        this.goToVerse(surah, ayah);
       });
     });
   }
@@ -806,6 +844,12 @@ export class ModalsController {
       });
     });
 
+    document.querySelectorAll('[data-double-tap]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setDoubleTap(btn.dataset.doubleTap);
+        this.syncSettingsUI();
+      });
+    });
     document.getElementById('toggle-whats-new').addEventListener('change', (e) => setShowWhatsNew(e.target.checked));
     document.getElementById('btn-whats-new').addEventListener('click', () => this.openWhatsNew());
 
@@ -962,6 +1006,11 @@ export class ModalsController {
     this.syncSavedTransfer();
     document.querySelectorAll('[data-lang-choice]').forEach((b) => {
       b.classList.toggle('active', b.dataset.langChoice === state.language);
+    });
+    document.querySelectorAll('[data-double-tap]').forEach((b) => {
+      const isActive = b.dataset.doubleTap === state.doubleTap;
+      b.classList.toggle('active', isActive);
+      b.setAttribute('aria-pressed', String(isActive));
     });
     document.querySelectorAll('[data-setting-mode]').forEach((b) => {
       const isActive = b.dataset.settingMode === state.readingMode;

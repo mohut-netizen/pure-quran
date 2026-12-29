@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v137
+- Double-tap a verse to move your bookmark there, with Undo (a setting switches it back to saving verses)
+- The bookmark at the top now opens your last 3 bookmarks and all your saved verses, in place of the Saved tab
+
 ### v136
 - Play in Study Mode remembers your choice of Continuous or This Verse, while Listen always plays on
 - Playback Options is now called Playback Settings

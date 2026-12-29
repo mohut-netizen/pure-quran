@@ -74,7 +74,7 @@
       </button>
 
       <div class="chrome-actions">
-        <button id="btn-bookmark-resume" class="icon-pill bookmark-resume-btn" type="button" aria-label="Jump to currently reading bookmark" data-i18n-aria-label="ariaResumeBookmark" title="Resume bookmark" data-i18n-title="titleResumeBookmark">
+        <button id="btn-bookmarks" class="icon-pill bookmark-resume-btn" type="button" aria-label="Open bookmarks and saved verses" data-i18n-aria-label="ariaOpenBookmarks" title="Bookmarks" data-i18n-title="bookmarksHeading">
           <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M6 3a2 2 0 0 0-2 2v16l8-4 8 4V5a2 2 0 0 0-2-2H6z"/>
           </svg>
@@ -330,7 +330,6 @@
         <button class="modal-tab" type="button" data-nav-tab="verse" data-i18n="navVerse">Verse</button>
         <button class="modal-tab" type="button" data-nav-tab="juz" data-i18n="navJuz">Juz</button>
         <button class="modal-tab" type="button" data-nav-tab="page" data-i18n="navPage">Page</button>
-        <button class="modal-tab" type="button" data-nav-tab="saved" data-i18n="navSaved">Saved</button>
       </div>
       <div class="modal-body" id="nav-modal-body">
         <div id="nav-panel-surah" class="nav-panel">
@@ -358,14 +357,6 @@
           </form>
         </div>
 
-        <div id="nav-panel-saved" class="nav-panel hidden">
-          <div id="saved-filter" class="segmented saved-filter hidden" role="group" aria-label="Show" data-i18n-aria-label="ariaSavedFilter">
-            <button type="button" class="seg-btn active" data-saved-filter="all" data-i18n="savedFilterAll">All</button>
-            <button type="button" class="seg-btn" data-saved-filter="questions" data-i18n="savedFilterQuestions">Questions</button>
-          </div>
-          <div id="saved-list" class="surah-list"></div>
-        </div>
-
         <div id="nav-panel-juz" class="nav-panel hidden">
           <div id="juz-grid" class="juz-grid"></div>
         </div>
@@ -391,6 +382,27 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bookmarks & Saved Verses (opened by the bookmark in the top bar) -->
+  <div id="bookmarks-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bookmarks-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="bookmarks-modal-title" data-i18n="bookmarksHeading">Bookmarks</h2>
+        <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="bookmarks-modal" aria-label="Close" data-i18n-aria-label="ariaCloseBookmarks">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="bookmarks-list" class="surah-list"></div>
+        <h3 class="settings-heading" data-i18n="savedVersesHeading">Saved Verses</h3>
+        <div id="saved-filter" class="segmented saved-filter hidden" role="group" aria-label="Show" data-i18n-aria-label="ariaSavedFilter">
+          <button type="button" class="seg-btn active" data-saved-filter="all" data-i18n="savedFilterAll">All</button>
+          <button type="button" class="seg-btn" data-saved-filter="questions" data-i18n="savedFilterQuestions">Questions</button>
+        </div>
+        <div id="saved-list" class="surah-list"></div>
       </div>
     </div>
   </div>
@@ -580,6 +592,14 @@
                   </span>
                   <svg class="ref-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
+              </div>
+            </div>
+            <div class="saved-transfer">
+              <span class="ref-cat-title" data-i18n="doubleTapHeading">Double-Tap a Verse</span>
+              <p class="settings-hint" data-i18n="doubleTapHint">Choose what it does while you read.</p>
+              <div class="segmented" role="group" aria-label="Double-Tap a Verse" data-i18n-aria-label="doubleTapHeading">
+                <button type="button" class="seg-btn" data-double-tap="bookmark" data-i18n="doubleTapBookmark">Move Bookmark</button>
+                <button type="button" class="seg-btn" data-double-tap="save" data-i18n="doubleTapSave">Save Verse</button>
               </div>
             </div>
             <div class="saved-transfer">

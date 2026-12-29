@@ -10,8 +10,8 @@ export const STRINGS = {
     pageOfTotal: 'Page {page} of {total}',
     juzLabel: 'Juz {juz}',
     pageLabel: 'Page {page}',
-    ariaResumeBookmark: 'Jump to currently reading bookmark',
-    titleResumeBookmark: 'Resume bookmark',
+    ariaOpenBookmarks: 'Open bookmarks and saved verses',
+    ariaCloseBookmarks: 'Close bookmarks and saved verses',
     ariaSwitchMode: 'Switch reading mode',
     titleSwitchMode: 'Toggle Scroll / Page View',
     ariaOpenSettings: 'Open settings',
@@ -46,7 +46,6 @@ export const STRINGS = {
     toastDarkMode: 'Dark mode',
     toastThemeOverride: '{label} (override until next switch)',
     toastResumedSchedule: 'Resumed scheduled theme',
-    toastResumedBookmark: 'Resumed {surah} {ref}',
     toastBookmarkMoved: 'Bookmark moved to {surah} {ref}',
     toastOfflinePage: 'Could not load page {page} offline',
 
@@ -133,8 +132,11 @@ export const STRINGS = {
     verseJumpRow: 'Verse {ayah}',
     navJuz: 'Juz',
     navPage: 'Page',
-    navSaved: 'Saved',
-    savedEmpty: 'No saved verses yet. Double-tap any verse to save it here.',
+    bookmarksHeading: 'Bookmarks',
+    currentBookmark: 'Current',
+    bookmarksEmpty: 'No bookmark yet. Hold any verse, then tap Bookmark.',
+    savedVersesHeading: 'Saved Verses',
+    savedEmpty: 'No saved verses yet. Hold any verse, then tap Save.',
     searchSurahPlaceholder: 'Surah name, number, or 2:255…',
     noSurahMatch: 'No surah matches "{query}".',
     revelationMeccan: 'Meccan',
@@ -270,6 +272,10 @@ export const STRINGS = {
 
     // Onboarding & App Tour
     settingsAdvanced: 'Advanced',
+    doubleTapHeading: 'Double-Tap a Verse',
+    doubleTapHint: 'Choose what it does while you read.',
+    doubleTapBookmark: 'Move Bookmark',
+    doubleTapSave: 'Save Verse',
     savedTransfer: 'Saved Verses & Notes',
     savedTransferHint: 'Keep a copy as a file, or add verses from one. Importing never removes anything.',
     btnExport: 'Export',
@@ -329,6 +335,7 @@ export const STRINGS = {
     obGestureTap: 'Tap the page',
     obGestureTapDesc: 'Hide the buttons and just read. Tap again to bring them back.',
     obGestureDouble: 'Double-tap a verse',
+    obGestureDoubleBookmarkDesc: 'Move your bookmark there, to continue from it later.',
     obGestureDoubleDesc: 'Quickly save it or add a note. Double-tap it again to edit the note.',
     obGestureHold: 'Hold a verse',
     obGestureHoldDesc: 'Study it with translations, tafsir and word meanings.',
@@ -500,8 +507,8 @@ export const STRINGS = {
     pageOfTotal: 'صفحة {page} من {total}',
     juzLabel: 'الجزء {juz}',
     pageLabel: 'صفحة {page}',
-    ariaResumeBookmark: 'الانتقال إلى علامة القراءة الحالية',
-    titleResumeBookmark: 'متابعة من العلامة',
+    ariaOpenBookmarks: 'فتح العلامات والآيات المحفوظة',
+    ariaCloseBookmarks: 'إغلاق العلامات والآيات المحفوظة',
     ariaSwitchMode: 'تبديل وضع القراءة',
     titleSwitchMode: 'تبديل التمرير / عرض الصفحات',
     ariaOpenSettings: 'فتح الإعدادات',
@@ -536,7 +543,6 @@ export const STRINGS = {
     toastDarkMode: 'الوضع الداكن',
     toastThemeOverride: '{label} (تجاوز مؤقت حتى الموعد التالي)',
     toastResumedSchedule: 'تم استئناف الجدول الزمني للمظهر',
-    toastResumedBookmark: 'تمت المتابعة إلى {surah} {ref}',
     toastBookmarkMoved: 'تم نقل العلامة إلى {surah} {ref}',
     toastOfflinePage: 'تعذر تحميل الصفحة {page} دون اتصال',
 
@@ -623,8 +629,11 @@ export const STRINGS = {
     verseJumpRow: 'الآية {ayah}',
     navJuz: 'الجزء',
     navPage: 'الصفحة',
-    navSaved: 'المحفوظة',
-    savedEmpty: 'لا توجد آيات محفوظة بعد. انقر مرتين على أي آية لحفظها هنا.',
+    bookmarksHeading: 'العلامات',
+    currentBookmark: 'الحالية',
+    bookmarksEmpty: 'لا توجد علامة بعد. اضغط مطولًا على أي آية ثم انقر «علامة».',
+    savedVersesHeading: 'الآيات المحفوظة',
+    savedEmpty: 'لا توجد آيات محفوظة بعد. اضغط مطولًا على أي آية ثم انقر «حفظ».',
     searchSurahPlaceholder: 'اسم السورة أو رقمها أو 2:255…',
     noSurahMatch: 'لا توجد سورة تطابق "{query}".',
     revelationMeccan: 'مكية',
@@ -760,6 +769,10 @@ export const STRINGS = {
 
     // Onboarding & App Tour
     settingsAdvanced: 'خيارات متقدمة',
+    doubleTapHeading: 'النقر مرتين على آية',
+    doubleTapHint: 'اختر ما يحدث أثناء القراءة.',
+    doubleTapBookmark: 'نقل العلامة',
+    doubleTapSave: 'حفظ الآية',
     savedTransfer: 'الآيات المحفوظة والملاحظات',
     savedTransferHint: 'احتفظ بنسخة في ملف، أو أضف آيات من ملف. الاستيراد لا يحذف شيئًا.',
     btnExport: 'تصدير',
@@ -819,6 +832,7 @@ export const STRINGS = {
     obGestureTap: 'انقر على الصفحة',
     obGestureTapDesc: 'لإخفاء الأزرار والتفرغ للقراءة. انقر مجددًا لإظهارها.',
     obGestureDouble: 'انقر مرتين على آية',
+    obGestureDoubleBookmarkDesc: 'لنقل علامتك إليها والمتابعة منها لاحقًا.',
     obGestureDoubleDesc: 'لحفظها سريعًا أو إضافة ملاحظة. انقر عليها مرتين مجددًا لتعديل الملاحظة.',
     obGestureHold: 'اضغط مطولاً على آية',
     obGestureHoldDesc: 'لدراستها مع التفسير ومعاني الكلمات.',
@@ -1074,4 +1088,16 @@ export function applyLanguageToDocument() {
   document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => {
     el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel));
   });
+}
+
+/** "Today", "Yesterday", "3 days ago", or the date after a week. */
+export function formatDay(time) {
+  const locale = getState().language === 'ar' ? 'ar-u-nu-latn' : 'en';
+  const midnight = (value) => new Date(value).setHours(0, 0, 0, 0);
+  const days = Math.max(0, Math.round((midnight(Date.now()) - midnight(time)) / 86400000));
+  const day =
+    days < 7
+      ? new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-days, 'day')
+      : new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(time);
+  return day.charAt(0).toUpperCase() + day.slice(1);
 }

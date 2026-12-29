@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'noor-quran-shell-v145';
+const SHELL_CACHE = 'noor-quran-shell-v146';
 const DATA_CACHE = 'noor-quran-data-v2';
 
 const SHELL_ASSETS = [
@@ -18,6 +18,7 @@ const SHELL_ASSETS = [
   './js/audio.js',
   './js/share.js',
   './js/print-font.js',
+  './js/quran-text.js',
   './js/reader.js',
   './js/drag.js',
   './js/scroll-lock.js',
@@ -47,11 +48,23 @@ const SHELL_ASSETS = [
   './icons/apple-touch-icon.png'
 ];
 
+// Files of the other Quran fonts: kept offline once a reader has picked one
+const FONT_ASSETS = [
+  './fonts/DigitalKhattOldMadina.woff2',
+  './fonts/DigitalKhattIndoPak.woff2',
+  './data/indopak-text.json'
+];
+
+async function cacheShell() {
+  const inUse = await Promise.all(FONT_ASSETS.map((url) => caches.match(url)));
+  const cache = await caches.open(SHELL_CACHE);
+  const urls = [...SHELL_ASSETS, ...FONT_ASSETS.filter((_, i) => inUse[i])];
+  await Promise.all(urls.map((url) => cache.add(new Request(url, { cache: 'reload' }))));
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) =>
-      Promise.all(SHELL_ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' }))))
-    ).then(() => self.skipWaiting())
+    cacheShell().then(() => self.skipWaiting())
   );
 });
 

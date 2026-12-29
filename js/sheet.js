@@ -1,4 +1,5 @@
-import { getSurahMeta, pageOfVerse, renderAyahOrb } from './meta.js';
+import { getSurahMeta, pageOfVerse } from './meta.js';
+import { quranVerseHtml, quranWordHtml, verseNumberHtml } from './quran-text.js';
 import {
   copyTextToClipboard,
   escapeHtml,
@@ -14,7 +15,6 @@ import {
   getCachedVerse,
   getCachedVerseTajweed,
   normalizeForKfgqpc,
-  renderTajweedHtml,
   stripLeadingBismillah,
 } from './api.js';
 import {
@@ -28,6 +28,7 @@ import {
   saveVerse,
   setBookmark,
   setVisibleTabOrder,
+  showsTajweed,
   unsaveVerse,
 } from './store.js';
 import { formatSurahName, formatTab, isRtl, showsArabicSurahNames, t } from './i18n.js';
@@ -824,13 +825,14 @@ export class VerseSheet {
     this.syncAudioState(this.audioSnapshot);
 
     // Show cached Arabic text right away if available (with Tajweed when enabled)
-    const useTajweed = getState().tajweedEnabled;
+    const useTajweed = showsTajweed();
     this.onLeaveWord();
     Object.assign(this.arabicEl.dataset, { surah: s, ayah: a });
     const showVerse = (plainText, rawTajweed) => {
       this.onLeaveWord(); // its place in the text is lost
-      const displayTxt = normalizeForKfgqpc(stripLeadingBismillah(plainText, s, a));
-      this.arabicEl.innerHTML = `${renderTajweedHtml(displayTxt, useTajweed ? rawTajweed : null)} ${renderAyahOrb(a)}`;
+      const text = stripLeadingBismillah(plainText, s, a);
+      const verse = quranVerseHtml({ surah: s, ayah: a, text, tajweed: useTajweed ? rawTajweed : null });
+      this.arabicEl.innerHTML = `${verse} ${verseNumberHtml(s, a)}`;
     };
 
     const cached = getCachedVerse(s, a);
@@ -966,7 +968,7 @@ export class VerseSheet {
             .map(
               (w) => `
               <button type="button" class="wbw-chip" data-word-audio="${escapeHtml(w.audioUrl)}">
-                <span class="wbw-ar" lang="ar">${escapeHtml(normalizeForKfgqpc(w.arabic))}</span>
+                <span class="wbw-ar" lang="ar">${quranWordHtml({ surah: s, ayah: a, position: w.position, text: w.arabic })}</span>
                 <span class="wbw-en">${escapeHtml(w.translation || '—')}</span>
               </button>
             `

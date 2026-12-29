@@ -1,5 +1,6 @@
 import { JUZ_LIST, RECITERS, REVELATION_ORDER, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta, hizbQuarterOnPage, pageOfVerse } from './meta.js';
-import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchSurahInfo, fetchVerse, formatVersesForCopy, normalizeForKfgqpc, stripLeadingBismillah } from './api.js';
+import { CANONICAL_BISMILLAH, copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchSurahInfo, fetchVerse, formatVersesForCopy, stripLeadingBismillah } from './api.js';
+import { loadQuranFont, quranVerseHtml } from './quran-text.js';
 import { buildAudioFile, buildVerseLink, canShareAudioFiles, canShareText, downloadFile, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
   addRecentSearch,
@@ -16,6 +17,7 @@ import {
   importSavedVerses,
   resetBottomBar,
   resetTabsToDefault,
+  setArabicFont,
   setBottomBarItem,
   setDoubleTap,
   setLanguage,
@@ -28,6 +30,7 @@ import {
   setTranslationOrder,
   setTypography,
   setVisibleTabOrder,
+  showsTajweed,
   saveVerse,
   toggleReciterPin,
   updateSavedVerse,
@@ -131,6 +134,7 @@ export class ModalsController {
     this.noteQuestion = document.getElementById('note-question');
     this.savedFilter = 'all'; // 'all' | 'questions'
     this.unsaveModal = document.getElementById('unsave-modal');
+    this.fontModal = document.getElementById('font-modal');
     this.deleteSavedModal = document.getElementById('delete-saved-modal');
     this.whatsNewModal = document.getElementById('whats-new-modal');
     this.surahInfoModal = document.getElementById('surah-info-modal');
@@ -174,14 +178,14 @@ export class ModalsController {
     });
 
     // Not the note: a stray tap beside it would lose what was typed
-    [this.navModal, this.bookmarksModal, this.searchModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal, this.whatsNewModal, this.surahInfoModal].forEach((overlay) => {
+    [this.navModal, this.bookmarksModal, this.searchModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.fontModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal, this.whatsNewModal, this.surahInfoModal].forEach((overlay) => {
       if (!overlay) return;
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeOverlay(overlay);
       });
     });
     // Not the note or the questions before deleting: a drag would lose or skip something
-    [this.navModal, this.bookmarksModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.surahInfoModal].forEach((overlay) => {
+    [this.navModal, this.bookmarksModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.fontModal, this.surahInfoModal].forEach((overlay) => {
       attachSheetDrag(overlay, () => this.closeOverlay(overlay));
     });
     attachSheetDrag(this.searchModal, () => {
@@ -674,7 +678,7 @@ export class ModalsController {
             <span class="surah-num-badge surah-num-badge-verse">${surah}:${ayah}</span>
             <span class="surah-row-info">
               <div class="surah-row-name"><span>${escapeHtml(formatSurahName(getSurahMeta(surah)))}</span>${question ? questionLabel() : ''}</div>
-              <div class="saved-row-text" dir="rtl" lang="ar">${escapeHtml(normalizeForKfgqpc(text))}</div>
+              <div class="saved-row-text" dir="rtl" lang="ar">${text ? quranVerseHtml({ surah, ayah, text }) : ''}</div>
               ${note ? `<div class="saved-row-note" dir="auto">${escapeHtml(note)}</div>` : ''}
             </span>
           </button>
@@ -710,7 +714,7 @@ export class ModalsController {
         .then((verse) => {
           const loaded = stripLeadingBismillah(verse.text, surah, ayah);
           updateSavedVerse(surah, ayah, { text: loaded });
-          row.querySelector('.saved-row-text').textContent = normalizeForKfgqpc(loaded);
+          row.querySelector('.saved-row-text').innerHTML = quranVerseHtml({ surah, ayah, text: loaded });
         })
         .catch(() => {});
     });
@@ -963,6 +967,24 @@ export class ModalsController {
     // About -> Feedback form (submits to Google Forms /formResponse)
     this.initFeedbackForm();
 
+    document.getElementById('btn-arabic-font').addEventListener('click', () => this.openOverlay(this.fontModal));
+    document.querySelectorAll('[data-arabic-font]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const font = (this.pickedFont = btn.dataset.arabicFont);
+        const hasLoaded = await loadQuranFont(font);
+        if (this.pickedFont !== font) return; // another was picked meanwhile
+        if (!hasLoaded) {
+          this.onToast(t('toastFontError'));
+          return;
+        }
+        this.closeOverlay(this.fontModal);
+        if (font === getState().arabicFont) return;
+        setArabicFont(font);
+        this.syncSettingsUI();
+        this.onSettingsChange('arabicFont');
+      });
+    });
+
     // Tajweed Color Coding toggle & Reference Sheet trigger
     document.querySelectorAll('[data-tajweed-toggle]').forEach((input) => {
       input.addEventListener('change', () => {
@@ -1183,8 +1205,21 @@ export class ModalsController {
     document.getElementById('menu-study-size').classList.toggle('hidden', !isTranslation);
 
     // Tajweed colors toggle and the color key above the bottom bar
-    const tjEnabled = Boolean(state.tajweedEnabled);
-    document.querySelectorAll('[data-tajweed-toggle]').forEach((input) => { input.checked = tjEnabled; });
+    const tjEnabled = showsTajweed();
+    const hasTajweed = state.arabicFont !== 'indopak';
+    document.querySelectorAll('[data-tajweed-toggle]').forEach((input) => {
+      input.checked = tjEnabled;
+      input.disabled = !hasTajweed;
+    });
+    document.querySelectorAll('[data-tajweed-unavailable]').forEach((el) => el.classList.toggle('hidden', hasTajweed));
+    document.getElementById('tajweed-desc').classList.toggle('hidden', !hasTajweed);
+    document.querySelectorAll('[data-arabic-font]').forEach((b) => {
+      const isActive = b.dataset.arabicFont === state.arabicFont;
+      b.classList.toggle('active', isActive);
+      b.setAttribute('aria-checked', String(isActive));
+    });
+    document.getElementById('val-arabic-font').textContent = t({ madinah: 'fontMadinah', bold: 'fontMadinahBold', indopak: 'fontIndopak' }[state.arabicFont]);
+    document.getElementById('preview-arabic').innerHTML = quranVerseHtml({ surah: 1, ayah: 1, text: CANONICAL_BISMILLAH });
     document.body.classList.toggle('tajweed-enabled', tjEnabled);
     document.getElementById('tajweed-mini-legend')?.classList.toggle('hidden', !tjEnabled);
     this.renderTajweedLegend();

@@ -33,7 +33,8 @@ function wordRanges(root) {
   while (walker.nextNode()) {
     const node = walker.currentNode;
     // Tajweed colors split a word over several text nodes
-    for (const { 0: part, index } of node.data.matchAll(/\s+|\S+/g)) {
+    const parts = node.parentElement.closest('[data-one-word]') ? /[^]+/g : /\s+|\S+/g;
+    for (const { 0: part, index } of node.data.matchAll(parts)) {
       if (!part.trim()) {
         finish();
         continue;

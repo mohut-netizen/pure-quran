@@ -4,6 +4,11 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 29, 2026
 
+### v146
+- Choose the Arabic font in Settings: Madinah, Madinah Bold or IndoPak, which has its own spelling and stopping signs
+- Tajweed colors work with both Madinah fonts, not with IndoPak yet
+- On a computer, a word's meaning is easier on the eyes in dark mode
+
 ### v145
 - Translation Mode shows the bismillah's translation above each surah
 

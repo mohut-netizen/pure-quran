@@ -68,6 +68,7 @@ const DEFAULT_STATE = {
   quranFontSize: 32,
   studyFontSize: 16,
   tajweedEnabled: false,
+  arabicFont: 'madinah', // 'madinah' | 'bold' | 'indopak'
   showBreakMeta: true,
   showTafsirPills: true,
   bottomBar: { ...DEFAULT_BOTTOM_BAR },
@@ -189,6 +190,7 @@ function mergeState(saved) {
     quranFontSize: clampInt(saved.quranFontSize, 22, 50, 32),
     studyFontSize: clampInt(saved.studyFontSize, 14, 24, 16),
     tajweedEnabled: Boolean(saved.tajweedEnabled),
+    arabicFont: ['bold', 'indopak'].includes(saved.arabicFont) ? saved.arabicFont : 'madinah',
     showBreakMeta: saved.showBreakMeta !== false,
     showTafsirPills: saved.showTafsirPills !== false,
     bottomBar: Object.fromEntries(
@@ -319,6 +321,16 @@ export function setLanguage(lang) {
   if (state.language === next) return;
   state.language = next;
   emit('language');
+}
+
+/** The colors are made for the Madinah spelling. */
+export function showsTajweed() {
+  return state.tajweedEnabled && state.arabicFont !== 'indopak';
+}
+
+export function setArabicFont(font) {
+  state.arabicFont = font;
+  emit('arabicFont');
 }
 
 export function setTajweedEnabled(enabled) {

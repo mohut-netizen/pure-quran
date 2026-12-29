@@ -1,5 +1,5 @@
 import { getSurahMeta, hizbQuarterOnPage, TOTAL_PAGES } from './meta.js';
-import { desktopQuery, getReadingMode, getState, setWhatsNewSeen } from './store.js';
+import { desktopQuery, getReadingMode, getState, setWhatsNewSeen, showsTajweed } from './store.js';
 import { initTheme, toggleLightDarkOverride } from './theme.js';
 import { refreshPrintColors } from './print-font.js';
 import { applyLanguageToDocument, formatHizbStart, formatSurahName, isRtl, setTopBarSurah, t } from './i18n.js';
@@ -303,10 +303,12 @@ async function boot() {
           sheet.loadVerseContent();
         }
       } else if (key === 'tajweed') {
-        const tjOn = Boolean(getState().tajweedEnabled);
-        document.body.classList.toggle('tajweed-enabled', tjOn);
-        document.getElementById('tajweed-mini-legend')?.classList.toggle('hidden', !tjOn);
         reader.refreshTajweedDisplay();
+        if (sheet.isOpen) {
+          sheet.loadVerseContent();
+        }
+      } else if (key === 'arabicFont') {
+        reader.refreshFont();
         if (sheet.isOpen) {
           sheet.loadVerseContent();
         }
@@ -376,7 +378,7 @@ async function boot() {
     modals.openSettings('general');
   });
   applyBottomBar();
-  const initTjOn = Boolean(getState().tajweedEnabled);
+  const initTjOn = showsTajweed();
   document.body.classList.toggle('tajweed-enabled', initTjOn);
   const miniLegend = document.getElementById('tajweed-mini-legend');
   miniLegend?.classList.toggle('hidden', !initTjOn);
@@ -441,7 +443,7 @@ async function boot() {
       const audioEl = document.getElementById('audio-settings-modal');
       const tajweedEl = document.getElementById('tajweed-guide-modal');
       const resetEl = document.getElementById('reset-app-modal');
-      const topDialog = [modals.surahInfoModal, modals.whatsNewModal, modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl, modals.bookmarksModal, modals.searchModal].find((el) => !el.classList.contains('hidden'));
+      const topDialog = [modals.fontModal, modals.surahInfoModal, modals.whatsNewModal, modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl, modals.bookmarksModal, modals.searchModal].find((el) => !el.classList.contains('hidden'));
       if (topDialog) {
         modals.closeOverlay(topDialog);
       } else if (tajweedEl && !tajweedEl.classList.contains('hidden')) {

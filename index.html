@@ -181,6 +181,7 @@
             </div>
             <div id="menu-tajweed" class="menu-tajweed">
               <label class="toggle-row"><span data-i18n="settingsTajweed">Tajweed Colors</span><input type="checkbox" class="ios-switch" data-tajweed-toggle /></label>
+              <p class="settings-hint hidden" data-tajweed-unavailable data-i18n="tajweedUnavailable">Only available with the Madinah fonts.</p>
             </div>
             <div class="menu-text-sizes">
               <div id="menu-quran-size">
@@ -508,10 +509,16 @@
               </div>
               <div class="type-preview-study" id="preview-study" data-i18n="previewStudySample">In the name of Allah, the Entirely Merciful, the Especially Merciful.</div>
             </div>
+            <button id="btn-arabic-font" type="button" class="settings-choice-row" aria-haspopup="dialog">
+              <span class="settings-item-title" data-i18n="arabicFont">Arabic Font</span>
+              <span id="val-arabic-font" class="settings-choice-value">Madinah</span>
+              <svg class="ref-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
             <div class="settings-toggle-row tajweed-row">
               <div class="settings-toggle-text">
                 <span class="settings-item-title" data-i18n="settingsTajweed">Tajweed Colors</span>
-                <p class="settings-hint settings-hint-inline" data-i18n="settingsTajweedDesc">Color-code pronunciation rules directly in the Quran text.</p>
+                <p id="tajweed-desc" class="settings-hint settings-hint-inline" data-i18n="settingsTajweedDesc">Color-code pronunciation rules directly in the Quran text.</p>
+                <p class="settings-hint settings-hint-inline hidden" data-tajweed-unavailable data-i18n="tajweedUnavailable">Only available with the Madinah fonts.</p>
               </div>
               <input type="checkbox" class="ios-switch" data-tajweed-toggle aria-label="Tajweed Colors" data-i18n-aria-label="settingsTajweed" />
             </div>
@@ -884,7 +891,8 @@
               <div><dt data-i18n="creditsText">Quran text, words and translations</dt><dd><a href="https://alquran.cloud" target="_blank" rel="noopener noreferrer" dir="ltr">AlQuran Cloud</a> · <a href="https://quran.com" target="_blank" rel="noopener noreferrer" dir="ltr">Quran.com</a></dd></div>
               <div><dt data-i18n="creditsTransliteration">Transliteration</dt><dd><a href="https://tanzil.net" target="_blank" rel="noopener noreferrer" dir="ltr">Tanzil</a> · <a href="https://github.com/fawazahmed0/quran-api" target="_blank" rel="noopener noreferrer" dir="ltr">quran-api (fawazahmed0)</a></dd></div>
               <div><dt data-i18n="creditsLayout">Page layout</dt><dd><a href="https://qul.tarteel.ai/resources/mushaf-layout/kfgqpc-v4-layout-1441h-print" target="_blank" rel="noopener noreferrer" dir="ltr">Quranic Universal Library (Tarteel)</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" dir="ltr">CC BY 4.0</a> · <span data-i18n="creditsLayoutChange">converted to JSON</span></dd></div>
-              <div><dt data-i18n="creditsFonts">Quran fonts</dt><dd><span data-i18n="creditsKingFahd">King Fahd Glorious Quran Printing Complex</span></dd></div>
+              <div><dt data-i18n="creditsFonts">Quran fonts</dt><dd><span data-i18n="creditsKingFahd">King Fahd Glorious Quran Printing Complex</span> · <a href="https://github.com/DigitalKhatt" target="_blank" rel="noopener noreferrer" dir="ltr">DigitalKhatt</a></dd></div>
+              <div><dt data-i18n="creditsIndopak">IndoPak text</dt><dd><a href="https://github.com/DigitalKhatt/digitalkhatt-js" target="_blank" rel="noopener noreferrer" dir="ltr">DigitalKhatt</a></dd></div>
               <div><dt data-i18n="creditsTajweed">Mushaf View Tajweed colors</dt><dd><span dir="ltr">Ayman, Rania, Syeds, Naveed, Zahid, Tooba, Anza</span> · <span data-i18n="creditsHostedBy">font hosted by</span> <a href="https://quran.com" target="_blank" rel="noopener noreferrer" dir="ltr">Quran.com</a></dd></div>
               <div><dt data-i18n="creditsSurahNames">Surah name font</dt><dd><a href="https://quran.foundation" target="_blank" rel="noopener noreferrer" dir="ltr">Quran Foundation</a></dd></div>
               <div><dt data-i18n="creditsTafsir">Tafsir and Asbab al-Nuzul</dt><dd><a href="https://github.com/spa5k/tafsir_api" target="_blank" rel="noopener noreferrer" dir="ltr">tafsir_api (spa5k)</a></dd></div>
@@ -1072,6 +1080,37 @@
         <div class="reset-app-actions">
           <button type="button" id="btn-unsave-cancel" class="secondary-btn settings-tour-btn" data-close-modal="unsave-modal" data-i18n="cancel">Cancel</button>
           <button type="button" id="btn-unsave-confirm" class="primary-btn danger-btn" data-i18n="btnUnsaveConfirm">Remove</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Arabic Font -->
+  <div id="font-modal" class="modal-overlay bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="font-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="font-modal-title" data-i18n="arabicFont">Arabic Font</h2>
+        <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="font-modal" aria-label="Close" data-i18n-aria-label="sheetClose">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="font-list" role="radiogroup" aria-labelledby="font-modal-title">
+          <button type="button" class="audio-reciter-row font-row" role="radio" data-arabic-font="madinah">
+            <span class="font-row-name" data-i18n="fontMadinah">Madinah</span>
+            <span class="font-sample quran-font-madinah" lang="ar" dir="rtl" aria-hidden="true">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</span>
+            <svg class="audio-reciter-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+          <button type="button" class="audio-reciter-row font-row" role="radio" data-arabic-font="bold">
+            <span class="font-row-name" data-i18n="fontMadinahBold">Madinah Bold</span>
+            <span class="font-sample quran-font-bold" lang="ar" dir="rtl" aria-hidden="true">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</span>
+            <svg class="audio-reciter-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+          <button type="button" class="audio-reciter-row font-row" role="radio" data-arabic-font="indopak">
+            <span class="font-row-name" data-i18n="fontIndopak">IndoPak</span>
+            <span class="font-sample quran-font-indopak" lang="ar" dir="rtl" aria-hidden="true">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</span>
+            <svg class="audio-reciter-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
         </div>
       </div>
     </div>

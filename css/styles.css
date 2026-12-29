@@ -11,6 +11,33 @@
 }
 
 @font-face {
+  font-family: 'DigitalKhatt Old Madina';
+  src: url('../fonts/DigitalKhattOldMadina.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'DigitalKhatt IndoPak';
+  src: url('../fonts/DigitalKhattIndoPak.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: block;
+}
+
+/* Quran text carries the class of the font it is written for (js/quran-text.js) */
+.quran-font-madinah {
+  font-family: var(--font-arabic);
+}
+
+.quran-font-bold {
+  font-family: 'DigitalKhatt Old Madina', var(--font-arabic);
+}
+
+.quran-font-indopak {
+  font-family: 'DigitalKhatt IndoPak', var(--font-arabic);
+}
+
+@font-face {
   font-family: 'SurahNames';
   src: url('../fonts/sura_names.woff2') format('woff2');
   font-weight: normal;
@@ -660,6 +687,60 @@ body.mode-page .menu-text-sizes {
   white-space: normal;
 }
 
+.settings-choice-row {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.settings-choice-value {
+  margin-inline-start: auto;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.font-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.audio-reciter-row.font-row {
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding-inline-end: 12px;
+}
+
+.font-row-name {
+  flex: 1;
+  text-align: start;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.font-row .audio-reciter-check {
+  order: 1;
+}
+
+.font-row .font-sample {
+  order: 2;
+  flex-basis: 100%;
+}
+
+.font-sample {
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.7;
+  color: var(--text-arabic);
+}
+
 .bottom-quick-row > :first-child {
   justify-self: start;
 }
@@ -798,7 +879,7 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
 }
 
 /* The simple lettering is wider */
-.is-mushaf .mushaf-lines:not(.is-print) {
+.is-mushaf .mushaf-lines:not(.is-print, .is-bold) {
   font-size: calc(var(--flow-size) * 0.9);
 }
 
@@ -1129,6 +1210,16 @@ p.study-prose.bismillah-translation {
   font-size: 0.37em;
   letter-spacing: -0.13em;
   margin-inline-end: -0.13em;
+}
+
+.ayah-orb-sign {
+  position: absolute;
+  bottom: 88%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'DigitalKhatt IndoPak';
+  line-height: 1;
+  color: var(--text-arabic);
 }
 
 .ayah-bm-ribbon {
@@ -1603,6 +1694,12 @@ html[lang="ar"] .hint-bubble {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
 }
 
+/* Easier on the eyes than a bright block on a dark page */
+[data-theme="dark"] :is(.word-peek-text, .word-peek-more) {
+  background: #454A50;
+  color: #fff;
+}
+
 .word-peek-text {
   padding: 7px 12px;
   font-size: 14px;
@@ -1632,8 +1729,8 @@ html[lang="ar"] .hint-bubble {
   cursor: pointer;
 }
 
-.word-peek-more:hover,
-.word-peek-more[aria-expanded="true"] {
+.word-peek .word-peek-more:hover,
+.word-peek .word-peek-more[aria-expanded="true"] {
   background: var(--accent);
   color: #fff;
 }
@@ -4634,6 +4731,7 @@ html[lang="ar"] .study-prose[lang="en"] {
 }
 
 /* Above Settings, which stays open behind it */
+#font-modal,
 #reset-app-modal,
 #delete-saved-modal {
   z-index: 95;

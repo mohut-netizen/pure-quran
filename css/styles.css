@@ -1905,11 +1905,11 @@ html[lang="ar"] .hint-bubble {
 
 [data-theme="dark"] {
   --tj-silent: #878E99;
-  --tj-ghunnah: #4ADE80;
-  --tj-qalqalah: #60A5FA;
-  --tj-madd-normal: #FBA63C;
-  --tj-madd-obligatory: #FF6B5E;
-  --tj-madd-necessary: #FF7AC6;
+  --tj-ghunnah: #57BD77;
+  --tj-qalqalah: #609EEA;
+  --tj-madd-normal: #DB9748;
+  --tj-madd-obligatory: #EE6E62;
+  --tj-madd-necessary: #E179B3;
 }
 
 .tj-silent,

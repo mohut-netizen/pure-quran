@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v135
+- Softer tajweed colors in dark mode, easier on the eyes at night
+
 ### v134
 - Tajweed uses the same 6 colors in every layout: ikhfa and iqlab now share the ghunnah color, as in the printed Mushaf
 

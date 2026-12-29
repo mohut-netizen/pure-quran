@@ -168,6 +168,9 @@
             <svg class="mode-icon icon-current-page" aria-hidden="true"><use href="#icon-mode-page"/></svg>
             <svg class="mode-icon icon-current-translation" aria-hidden="true"><use href="#icon-mode-translation"/></svg>
           </button>
+          <button id="btn-feedback-quick" data-bar-item="feedback" class="text-chip theme-icon-chip desktop-only" type="button" title="Send Feedback" data-i18n-title="feedbackHeading" aria-label="Send Feedback" data-i18n-aria-label="feedbackHeading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M12 14h.01"/></svg>
+          </button>
           <div id="layout-menu" class="layout-menu hidden" role="group" aria-label="Reader Layout" data-i18n-aria-label="settingsReaderLayout">
             <button type="button" class="layout-menu-item" data-setting-mode="scroll"><svg class="mode-icon not-desktop" aria-hidden="true"><use href="#icon-mode-scroll"/></svg><span class="not-desktop" data-i18n="modeScrollFull">Continuous Scroll</span><svg class="mode-icon desktop-only" aria-hidden="true"><use href="#icon-mode-page"/></svg><span class="desktop-only" data-i18n="modePageFull">Mushaf View</span></button>
             <button type="button" class="layout-menu-item" data-setting-mode="page"><svg class="mode-icon" aria-hidden="true"><use href="#icon-mode-page"/></svg><span data-i18n="modePageFull">Mushaf View</span></button>
@@ -269,6 +272,10 @@
               <button id="btn-more-edit-tabs" class="sheet-more-item" type="button" role="menuitem">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
                 <span data-i18n="btnEditTabsTitle">Customize study tabs</span>
+              </button>
+              <button id="btn-more-report" class="sheet-more-item desktop-only" type="button" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M12 14h.01"/></svg>
+                <span data-i18n="menuReportVerse">Report a Problem…</span>
               </button>
             </div>
           </div>
@@ -754,6 +761,12 @@
               </div>
               <input type="checkbox" class="ios-switch" data-bar-toggle="listen" aria-label="Listen Button" data-i18n-aria-label="barItemListen" />
             </div>
+            <div class="settings-toggle-row bar-item-row desktop-only">
+              <div class="settings-toggle-text">
+                <span class="ref-cat-title" data-i18n="barItemFeedback">Feedback Button</span>
+              </div>
+              <input type="checkbox" class="ios-switch" data-bar-toggle="feedback" aria-label="Feedback Button" data-i18n-aria-label="barItemFeedback" />
+            </div>
             <div class="settings-toggle-row bar-item-row">
               <div class="settings-toggle-text">
                 <span class="ref-cat-title" data-i18n="barItemHizb">Hizb</span>
@@ -820,7 +833,7 @@
             <button type="button" id="btn-whats-new" class="secondary-btn settings-tour-btn" data-i18n="whatsNewOpen">See What's New</button>
           </section>
 
-          <section class="settings-section">
+          <section id="feedback-section" class="settings-section">
             <h3 class="settings-heading" data-i18n="feedbackHeading">Send Feedback</h3>
             <p class="settings-hint" data-i18n="feedbackHint">Report a bug, suggest a feature, or flag a translation issue.</p>
 
@@ -836,6 +849,22 @@
                 <label for="feedback-message" data-i18n="feedbackMessageLabel">Message</label>
                 <textarea id="feedback-message" class="feedback-textarea" rows="4" maxlength="2000" placeholder="Tell us what happened or what you'd like to see…" data-i18n-placeholder="feedbackMessagePlaceholder" required></textarea>
               </div>
+
+              <div class="feedback-device">
+                <div class="feedback-field">
+                  <label for="feedback-platform" data-i18n="feedbackPlatformLabel">Platform</label>
+                  <select id="feedback-platform" class="feedback-input">
+                    <option value="iPhone or iPad" data-i18n="feedbackPlatformIos">iPhone or iPad</option><option value="Android">Android</option><option value="Mac">Mac</option><option value="Windows">Windows</option><option value="Other" data-i18n="feedbackCatOther">Other</option>
+                  </select>
+                </div>
+                <div id="feedback-browser-field" class="feedback-field">
+                  <label for="feedback-browser" data-i18n="feedbackBrowserLabel">Browser (optional)</label>
+                  <select id="feedback-browser" class="feedback-input">
+                    <option value="" data-i18n="feedbackBrowserChoose">Choose…</option><option value="Safari">Safari</option><option value="Chrome">Chrome</option><option value="Edge">Edge</option><option value="Firefox">Firefox</option><option value="Other" data-i18n="feedbackCatOther">Other</option>
+                  </select>
+                </div>
+              </div>
+              <input id="feedback-browser-other" class="feedback-input hidden" type="text" maxlength="60" autocomplete="off" placeholder="Browser name, such as Zen" aria-label="Browser name" data-i18n-placeholder="feedbackBrowserOther" data-i18n-aria-label="feedbackBrowserOther" />
 
               <div class="feedback-field">
                 <label for="feedback-email" data-i18n="feedbackEmailLabel">Email (optional)</label>

@@ -48,8 +48,81 @@ export function refreshPrintColors() {
   const overrides = slots.map(([slot, value]) => `${slot} ${value}`).join(', ');
   const css = [...requests.keys()]
     .map((page) => `@font-palette-values --quran-print { font-family: ${familyOf(page)}; override-colors: ${overrides}; }`)
+    .concat(NEEDS_REPAINT ? slots.map(([slot, value]) => `#print-slot-${slot} feFlood { flood-color: ${value}; }`) : [])
     .join('\n');
   if (styleEl.textContent !== css) styleEl.textContent = css;
+}
+
+// Firefox and browsers built on it (Zen) ignore font-palette for shapes that have a single
+// color, so most words stay black in every theme. There, filters recolor those shapes.
+const NEEDS_REPAINT = CSS.supports('-moz-appearance', 'none');
+// The colors that the fonts give the slots above
+const FONT_COLORS = {
+  0: [0, 0, 0],
+  1: [165, 165, 165],
+  2: [163, 165, 165],
+  3: [181, 0, 0],
+  4: [255, 123, 0],
+  5: [206, 158, 0],
+  6: [9, 176, 0],
+  7: [63, 72, 230],
+  8: [47, 173, 255],
+  9: [244, 0, 0],
+  14: [4, 0, 0],
+  15: [159, 165, 165],
+};
+const SAMPLE_SIZE = 48;
+const singleSlots = new Map(); // page -> Map<glyph, its color slot, or null if it has several>
+let sampler = null;
+
+function setUpRepaint() {
+  const canvas = document.createElement('canvas');
+  canvas.width = SAMPLE_SIZE * 4; // wide enough to show all of a shape's colors
+  canvas.height = SAMPLE_SIZE * 2;
+  sampler = canvas.getContext('2d', { willReadFrequently: true });
+  const filters = Object.keys(FONT_COLORS).map((slot) => `
+    <filter id="print-slot-${slot}" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+      <feFlood/><feComposite in2="SourceAlpha" operator="in"/>
+    </filter>`);
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${filters.join('')}</svg>`
+  );
+}
+
+/** Draws a glyph with the font's own colors to find its slot, or null if it has several. */
+function findSingleSlot(page, glyph) {
+  const { width, height } = sampler.canvas;
+  sampler.clearRect(0, 0, width, height);
+  sampler.font = `${SAMPLE_SIZE}px ${familyOf(page)}`;
+  sampler.textAlign = 'center';
+  sampler.fillStyle = '#fff'; // no slot has this color
+  sampler.fillText(glyph, width / 2, height * 0.65);
+  const { data } = sampler.getImageData(0, 0, width, height);
+  // Browsers that guard against tracking change a canvas' colors by 1
+  const isNear = (color, at) => color.every((value, c) => Math.abs(value - data[at + c]) <= 1);
+  let slot = null;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 254) continue;
+    slot ??= Object.keys(FONT_COLORS).find((key) => isNear(FONT_COLORS[key], i));
+    if (!slot || !isNear(FONT_COLORS[slot], i)) return null;
+  }
+  return slot;
+}
+
+/** A word's glyphs as HTML. The page's font has to be loaded. */
+export function printGlyphsHtml(page, glyphs) {
+  if (!NEEDS_REPAINT) return glyphs;
+  if (!sampler) setUpRepaint();
+  if (!singleSlots.has(page)) singleSlots.set(page, new Map());
+  const known = singleSlots.get(page);
+  return [...glyphs]
+    .map((glyph) => {
+      if (!known.has(glyph)) known.set(glyph, findSingleSlot(page, glyph));
+      const slot = known.get(glyph);
+      return slot === null ? glyph : `<span style="filter: url(#print-slot-${slot})">${glyph}</span>`;
+    })
+    .join('');
 }
 
 /** False once a page's font was dropped to save memory: its words cannot be read until it loads again. */

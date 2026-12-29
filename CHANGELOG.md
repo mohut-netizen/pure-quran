@@ -4,6 +4,13 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 29, 2026
 
+### v144
+- On a computer, the verse in Study Mode is larger, and you can click its words to hear them and see their meaning
+- On a computer, send feedback from the speech bubble in the bottom bar, or report a problem with a verse from Study Mode's More menu
+- Feedback asks for your device and browser, and reaches us again after a problem with the form
+- Words are no longer black in Firefox and Zen
+- On wide screens, everything in Study Mode lines up in one column
+
 ### v143
 - On a computer, click a word to hear it and see its meaning, in English or in Arabic from Al-Siraj
 - The ⋯ menu next to the meaning plays from that verse or word, moves the bookmark, saves the verse or opens Study Mode

@@ -831,6 +831,11 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
     display: flex;
     justify-content: space-between;
   }
+
+  .sheet-verse .sheet-arabic-text {
+    font-size: var(--quran-font-size);
+    cursor: pointer;
+  }
 }
 
 @media not all and (min-width: 860px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
@@ -1574,6 +1579,13 @@ html[lang="ar"] .hint-bubble {
   gap: 5px;
 }
 
+/* Study Mode covers the reader */
+.word-mark.is-in-study,
+.word-peek.is-in-study,
+.word-menu.is-in-study {
+  z-index: 72;
+}
+
 /* The meaning and the menu button are separate blocks, so the dots don't read as part of the text */
 .word-peek-text,
 .word-peek-more {
@@ -1924,6 +1936,38 @@ html[lang="ar"] .hint-bubble {
 .sheet-play-btn.is-playing {
   color: var(--accent);
   background: var(--accent-soft);
+}
+
+/* On wide screens everything in Study Mode shares one 720px column. The outer buttons' names
+   start and end on its edges, so their highlights reach a little past it. */
+@media (min-width: 780px) {
+  .sheet-bar {
+    padding-inline-end: calc(10px + var(--sheet-gutter, 0px));
+  }
+
+  .sheet-header-actions {
+    justify-content: space-between;
+    margin-inline: -12px;
+  }
+
+  .sheet-header-actions .sheet-action,
+  .sheet-header-actions .sheet-more-wrap {
+    flex: 0 0 auto;
+  }
+
+  .sheet-header-actions .sheet-action {
+    padding-inline: 12px;
+  }
+
+  /* The bars above and below leave the same room for its scrollbar */
+  .sheet-scroll {
+    scrollbar-gutter: stable;
+  }
+
+  .verse-sheet .sheet-footer {
+    padding-inline-start: calc((100% - 720px - var(--sheet-gutter, 0px)) / 2);
+    padding-inline-end: calc((100% - 720px + var(--sheet-gutter, 0px)) / 2);
+  }
 }
 
 /* Overflow More (⋯) Popover in Verse Sheet Grab Bar */
@@ -2953,7 +2997,7 @@ body.chrome-hidden .audio-mini-bar {
 
 .sheet-verse {
   flex-shrink: 0;
-  padding: 10px 18px;
+  padding: 10px max(18px, calc((100% - 720px) / 2)); /* the text's column, as in the tabs below */
   background: var(--bg-subtle);
   border-bottom: 1px solid var(--border);
 }
@@ -5903,6 +5947,21 @@ html[dir="rtl"] .subview-back-btn svg {
   user-select: text;
   -webkit-user-select: text;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#feedback-section {
+  scroll-margin-top: 14px;
+}
+
+/* Platform and Browser side by side */
+.feedback-device {
+  display: flex;
+  gap: 10px;
+}
+
+.feedback-device .feedback-field {
+  flex: 1;
+  min-width: 0;
 }
 
 .feedback-textarea {

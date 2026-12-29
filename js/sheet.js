@@ -32,19 +32,23 @@ import {
 } from './store.js';
 import { formatSurahName, formatTab, isRtl, showsArabicSurahNames, t } from './i18n.js';
 import { attachHorizontalDragReorder } from './drag.js';
+import { findWordAt } from './word-peek.js';
 
 export class VerseSheet {
-  constructor({ onClose, onBookmarkChange, onSavedChange, onEditNote, onEditTabs, onOpenShare, onPlayFrom, onPlaySingle, onPlayRange, onPlayWord, onOpenAudioSettings, onToast }) {
+  constructor({ onClose, onBookmarkChange, onSavedChange, onEditNote, onEditTabs, onReport, onOpenShare, onPlayFrom, onPlaySingle, onPlayRange, onPlayWord, onClickWord, onLeaveWord, onOpenAudioSettings, onToast }) {
     this.onClose = onClose;
     this.onBookmarkChange = onBookmarkChange;
     this.onSavedChange = onSavedChange;
     this.onEditNote = onEditNote;
     this.onEditTabs = onEditTabs;
+    this.onReport = onReport;
     this.onOpenShare = onOpenShare;
     this.onPlayFrom = onPlayFrom;
     this.onPlaySingle = onPlaySingle;
     this.onPlayRange = onPlayRange;
     this.onPlayWord = onPlayWord;
+    this.onClickWord = onClickWord;
+    this.onLeaveWord = onLeaveWord;
     this.onOpenAudioSettings = onOpenAudioSettings;
     this.onToast = onToast;
 
@@ -120,8 +124,20 @@ export class VerseSheet {
       this.syncVerseLength();
       if (!this.verseExpanded) this.scrollPageTo(0);
     });
+    // With a mouse, the verse's words can be heard as in the reader
+    let isMouse = false;
+    this.arabicEl.addEventListener('pointerdown', (e) => { isMouse = e.pointerType === 'mouse'; });
+    this.arabicEl.addEventListener('click', (e) => {
+      if (!isMouse || !window.getSelection().isCollapsed) return;
+      const word = findWordAt(this.arabicEl, e.clientX, e.clientY);
+      if (word) this.onClickWord(word);
+    });
     // Follows the verse, its font, the text size and the screen's width
-    new ResizeObserver(() => this.syncVerseLength()).observe(this.arabicEl);
+    new ResizeObserver(() => {
+      this.syncVerseLength();
+      // The width of the scrollbar, by which the bars above and below are kept in line
+      this.sheet.style.setProperty('--sheet-gutter', `${this.scroller.offsetWidth - this.scroller.clientWidth}px`);
+    }).observe(this.arabicEl);
     this.btnEditTabs?.addEventListener('click', () => {
       if (this.onEditTabs) this.onEditTabs();
     });
@@ -194,6 +210,11 @@ export class VerseSheet {
     this.btnMoreEditTabs?.addEventListener('click', () => {
       this.closeMoreMenu();
       if (this.onEditTabs) this.onEditTabs();
+    });
+
+    document.getElementById('btn-more-report').addEventListener('click', () => {
+      this.closeMoreMenu();
+      this.onReport({ surah: this.surah, ayah: this.ayah });
     });
 
     document.addEventListener('click', (e) => {
@@ -469,6 +490,7 @@ export class VerseSheet {
     this.endPull?.(false);
     document.body.classList.remove('sheet-open');
     this.stopWord();
+    this.onLeaveWord();
     this.hideWordHint();
     this.closeMoreMenu();
     const lastStudied = { surah: this.surah, ayah: this.ayah, page: this.page };
@@ -803,21 +825,24 @@ export class VerseSheet {
 
     // Show cached Arabic text right away if available (with Tajweed when enabled)
     const useTajweed = getState().tajweedEnabled;
-    const renderVersePanelHtml = (plainText, rawTajweed) => {
+    this.onLeaveWord();
+    Object.assign(this.arabicEl.dataset, { surah: s, ayah: a });
+    const showVerse = (plainText, rawTajweed) => {
+      this.onLeaveWord(); // its place in the text is lost
       const displayTxt = normalizeForKfgqpc(stripLeadingBismillah(plainText, s, a));
-      return `${renderTajweedHtml(displayTxt, useTajweed ? rawTajweed : null)} ${renderAyahOrb(a)}`;
+      this.arabicEl.innerHTML = `${renderTajweedHtml(displayTxt, useTajweed ? rawTajweed : null)} ${renderAyahOrb(a)}`;
     };
 
     const cached = getCachedVerse(s, a);
     const cachedTj = useTajweed ? getCachedVerseTajweed(s, a) : null;
     if (cached) {
       this.page = cached.page;
-      this.arabicEl.innerHTML = renderVersePanelHtml(cached.text, cachedTj);
+      showVerse(cached.text, cachedTj);
       if (useTajweed && !cachedTj) {
         fetchVerseTajweed(s, a)
           .then((raw) => {
             if (token !== this.renderToken || !raw) return;
-            this.arabicEl.innerHTML = renderVersePanelHtml(cached.text, raw);
+            showVerse(cached.text, raw);
           })
           .catch(() => {});
       }
@@ -830,7 +855,7 @@ export class VerseSheet {
         .then(([v, rawTj]) => {
           if (token !== this.renderToken) return;
           this.page = v.page;
-          this.arabicEl.innerHTML = renderVersePanelHtml(v.text, rawTj);
+          showVerse(v.text, rawTj);
           this.syncBookmarkButton();
         })
         .catch(() => {});

@@ -21,7 +21,7 @@ function buildDefaultTafsirOrder(lang = 'en') {
 }
 
 // Choices on the Customize UI screen: the bars' items and the language of surah names
-const DEFAULT_BOTTOM_BAR = { theme: true, layout: true, listen: true, hizb: false, arabicSurah: false, search: true };
+const DEFAULT_BOTTOM_BAR = { theme: true, layout: true, listen: true, feedback: true, hizb: false, arabicSurah: false, search: true };
 
 const MAX_PREVIOUS_BOOKMARKS = 2;
 const MAX_RECENT_SEARCHES = 5;

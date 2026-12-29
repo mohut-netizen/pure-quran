@@ -199,10 +199,13 @@ async function boot() {
     onEditTabs: (page = 'study-tabs') => {
       modals.openSettings(page);
     },
+    onReport: (verse) => modals.openFeedback(verse),
     onOpenShare: ({ surah, ayah, page }) => {
       modals.openShare({ surah, ayah, page });
     },
     onPlayWord: () => audio.pause(),
+    onClickWord: (word) => reader.wordPeek.open(word, { inStudy: true }),
+    onLeaveWord: () => reader?.wordPeek.close(),
     onPlayFrom: ({ surah, ayah }) => {
       sheet.stopWord();
       const snap = audio.getSnapshot();
@@ -249,11 +252,18 @@ async function boot() {
       else sheet.moveBookmark(verse);
     },
     wordPeek: {
-      onPlay: () => audio.pause(),
+      onPlay: () => {
+        audio.pause();
+        sheet.stopWord();
+      },
       getReciter: () => audio.getReciter(),
       actions: {
         playVerse: ({ surah, ayah }) => audio.playFrom({ surah, ayah }),
-        playWord: ({ surah, ayah, startAt }) => audio.playFrom({ surah, ayah, startAt }),
+        playWord: ({ surah, ayah, startAt }) => {
+          // As with Play in Study Mode: continuous reading moves on without it
+          if (sheet.isOpen && audio.getPreferredMode() !== 'single') sheet.close();
+          audio.playFrom({ surah, ayah, startAt });
+        },
         bookmark: (verse) => sheet.moveBookmark(verse),
         save: (verse) => sheet.saveOrEditNote(verse),
       },
@@ -382,6 +392,7 @@ async function boot() {
     showToast(t('toastFocusMode'));
   });
   document.getElementById('btn-bookmarks').addEventListener('click', () => modals.openBookmarks());
+  document.getElementById('btn-feedback-quick').addEventListener('click', () => modals.openFeedback());
 
   // Layout menu above its button in the bottom bar. Picking a layout closes it; its switches and sliders keep it open
   const btnLayout = document.getElementById('btn-layout-quick');
@@ -409,7 +420,9 @@ async function boot() {
 
   // Keyboard shortcuts for desktop/iPad hardware keyboards
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest('input, textarea')) return;
+    // The feedback shortcuts start in its message, which is kept when Escape closes the window
+    const isLeavingFeedback = e.key === 'Escape' && e.target.closest('#feedback-form');
+    if (e.target.closest('input, textarea') && !isLeavingFeedback) return;
     if (onboarding.isOpen) {
       if (e.key === 'ArrowRight') onboarding.goToStep(onboarding.step + (isRtl() ? -1 : 1));
       else if (e.key === 'ArrowLeft') onboarding.goToStep(onboarding.step + (isRtl() ? 1 : -1));
@@ -441,14 +454,14 @@ async function boot() {
         modals.closeOverlay(settingsEl);
       } else if (!navEl.classList.contains('hidden')) {
         modals.closeOverlay(navEl);
+      } else if (reader.wordPeek.isOpen) {
+        reader.wordPeek.close();
       } else if (sheet.isOpen) {
         if (sheet.moreMenu && !sheet.moreMenu.classList.contains('hidden')) {
           sheet.closeMoreMenu();
         } else {
           sheet.close();
         }
-      } else if (reader.wordPeek.isOpen) {
-        reader.wordPeek.close();
       } else {
         document.body.classList.remove('chrome-hidden');
       }

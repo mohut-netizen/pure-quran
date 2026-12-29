@@ -3,7 +3,7 @@ import { TOTAL_PAGES, getSurahMeta, pageOfVerse, renderAyahOrb } from './meta.js
 import { fetchPage, fetchPageEdition, fetchPageTajweed, fetchPageTransliteration, fetchV4Layout, fetchPageWords, fetchVerse, stripLeadingBismillah, normalizeForKfgqpc, renderTajweedHtml, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
 import { desktopQuery, getReaderTranslation, getReadingMode, getState, setLastPosition, setReadingMode } from './store.js';
 import { formatSurahName, t } from './i18n.js';
-import { hasPrintFont, loadPrintFont } from './print-font.js';
+import { hasPrintFont, loadPrintFont, printGlyphsHtml } from './print-font.js';
 
 // One-screen Mushaf View grid, in letter heights (em)
 const PAGE_LINES = 15;
@@ -572,7 +572,7 @@ export class QuranReader {
           const content = w.isEnd
             ? renderAyahOrb(w.ayah) // the print's own ornament has much smaller numbers
             : printFamily
-            ? w.glyphs
+            ? printGlyphsHtml(pageNum, w.glyphs)
             : renderTajweedHtml(
                 normalizeForKfgqpc(w.text, { nextWordStartsWithBa }),
                 getState().tajweedEnabled ? w.tajweedHtml : null

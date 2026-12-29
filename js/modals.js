@@ -37,7 +37,7 @@ import { applyTheme, clearThemeOverride, getScheduleSummary } from './theme.js';
 import { attachSheetDrag, attachVerticalDragReorder } from './drag.js';
 import { matchSurahs, matchVerses, normalizeArabic, searchVerses } from './search.js';
 import { buildWhatsNewHtml } from './whatsnew.js';
-import { FEEDBACK_FORM, isFeedbackConfigured, submitFeedback } from './feedback.js';
+import { FEEDBACK_FORM, detectPlatform, isFeedbackConfigured, isHomeScreenApp, submitFeedback } from './feedback.js';
 import {
   formatDay,
   applyLanguageToDocument,
@@ -407,6 +407,22 @@ export class ModalsController {
     this.syncSettingsUI();
     this.showSettingsPage(page);
     this.openOverlay(this.settingsModal);
+  }
+
+  /** The feedback form in Settings. A `verse` being reported is named at the start of the message. */
+  openFeedback(verse) {
+    this.openSettings('about');
+    const messageEl = document.getElementById('feedback-message');
+    // A verse named earlier with nothing written about it gives way; a draft stays
+    let draft = messageEl.value.trim();
+    if (this.reportedRef && draft.endsWith(this.reportedRef)) draft = draft.slice(0, -this.reportedRef.length).trim();
+    this.reportedRef = verse ? `${formatSurahName(getSurahMeta(verse.surah))} ${verse.surah}:${verse.ayah}:` : '';
+    const isNamed = draft.includes(this.reportedRef);
+    messageEl.value = [draft, !isNamed && `${this.reportedRef} `].filter(Boolean).join('\n\n');
+    document.getElementById('feedback-status').classList.add('hidden');
+    document.getElementById('feedback-section').scrollIntoView({ block: 'start' });
+    messageEl.focus({ preventScroll: true });
+    messageEl.setSelectionRange(messageEl.value.length, messageEl.value.length);
   }
 
   showSettingsPage(pageId = 'general') {
@@ -1583,6 +1599,9 @@ export class ModalsController {
 
     const messageEl = document.getElementById('feedback-message');
     const emailEl = document.getElementById('feedback-email');
+    const platformEl = document.getElementById('feedback-platform');
+    const browserEl = document.getElementById('feedback-browser');
+    const browserOtherEl = document.getElementById('feedback-browser-other');
     const statusEl = document.getElementById('feedback-status');
     const submitBtn = document.getElementById('btn-submit-feedback');
     const fallbackLink = document.getElementById('feedback-fallback-link');
@@ -1620,6 +1639,22 @@ export class ModalsController {
       });
     });
 
+    // The browser is asked, as some (such as Zen) call themselves another. From the Home Screen there is none to name.
+    const platform = detectPlatform();
+    const isFromHomeScreen = () => isHomeScreenApp() && platformEl.value === platform;
+    const syncBrowser = () => {
+      const isAsked = !isFromHomeScreen();
+      document.getElementById('feedback-browser-field').classList.toggle('hidden', !isAsked);
+      browserOtherEl.classList.toggle('hidden', !isAsked || browserEl.value !== 'Other');
+    };
+    platformEl.value = platform;
+    syncBrowser();
+    platformEl.addEventListener('change', syncBrowser);
+    browserEl.addEventListener('change', () => {
+      syncBrowser();
+      if (browserEl.value === 'Other') browserOtherEl.focus();
+    });
+
     messageEl?.addEventListener('input', hideStatus);
     emailEl?.addEventListener('input', hideStatus);
 
@@ -1630,7 +1665,7 @@ export class ModalsController {
       const message = (messageEl?.value || '').trim();
       const email = (emailEl?.value || '').trim();
 
-      if (!message) {
+      if (!message || message === this.reportedRef) {
         showStatus(t('feedbackErrorMessage'), 'is-error');
         messageEl?.focus();
         return;
@@ -1651,7 +1686,10 @@ export class ModalsController {
       }
 
       try {
-        await submitFeedback({ category: selectedCategory, message, email });
+        const browser = isFromHomeScreen()
+          ? 'Home Screen app'
+          : (browserEl.value === 'Other' && browserOtherEl.value.trim()) || browserEl.value;
+        await submitFeedback({ category: selectedCategory, message, platform: platformEl.value, browser, email });
         if (messageEl) messageEl.value = '';
         if (emailEl) emailEl.value = '';
         showStatus(t('feedbackSuccess'), 'is-success');

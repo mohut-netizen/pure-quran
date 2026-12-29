@@ -50,7 +50,7 @@ function wordRanges(root) {
   return ranges;
 }
 
-/** The word of a verse under the pointer (`box` is the element or range it takes up): { surah, ayah, position, box }, or null beside the words. */
+/** The word under the pointer, in a verse with data-surah and data-ayah (`box` is the element or range it takes up): { surah, ayah, position, box }, or null beside the words. */
 export function findWordAt(ayahEl, x, y) {
   const surah = Number(ayahEl.dataset.surah);
   const ayah = Number(ayahEl.dataset.ayah);
@@ -78,7 +78,7 @@ export function findWordAt(ayahEl, x, y) {
 }
 
 /**
- * With a mouse: says a word of the reader aloud, marks it and shows its meaning above it,
+ * With a mouse: says a word of the reader or of Study Mode's verse aloud, marks it and shows its meaning above it,
  * next to a button with a menu of things to do with the verse.
  */
 export class WordPeek {
@@ -114,7 +114,8 @@ export class WordPeek {
     });
     window.addEventListener('scroll', (e) => {
       // Pages loading above also scroll, without moving the text
-      if (this.isOpen && e.target === document && Math.abs(this.word.box.getBoundingClientRect().top - this.top) > 2) this.close();
+      const isAroundWord = e.target === document || (this.inStudy && e.target.id === 'sheet-scroll');
+      if (this.isOpen && isAroundWord && Math.abs(this.word.box.getBoundingClientRect().top - this.top) > 2) this.close();
     }, { passive: true, capture: true });
     window.addEventListener('resize', () => this.close());
   }
@@ -130,8 +131,10 @@ export class WordPeek {
     return Boolean(this.word);
   }
 
-  async open(word) {
+  async open(word, { inStudy = false } = {}) {
     this.close();
+    this.inStudy = inStudy;
+    for (const el of [this.mark, this.el, this.menu]) el.classList.toggle('is-in-study', inStudy);
     const token = this.token;
     const { surah, ayah, position, box } = word;
     this.word = word;
@@ -225,6 +228,16 @@ export class WordPeek {
     const toggle = (key, icon, label) =>
       `<button type="button" class="sheet-more-item" role="menuitemcheckbox" data-word-action="${key}">${ICONS[icon]}<span>${escapeHtml(t(label))}<small></small></span><span class="word-switch" aria-hidden="true"></span></button>`;
     const line = '<div class="sheet-more-sep" aria-hidden="true"></div>';
+    if (this.inStudy) {
+      // The rest is in the bar above the verse
+      this.menu.innerHTML = [
+        item('playWord', 'word', 'wordPlayWord', 'disabled'),
+        line,
+        toggle('wordTranslation', 'translation', 'wordShowTranslation'),
+        toggle('wordArabicMeaning', 'arabic', 'wordShowArabic'),
+      ].join('');
+      return;
+    }
     this.menu.innerHTML = [
       item('playVerse', 'verse', 'wordPlayVerse'),
       item('playWord', 'word', 'wordPlayWord', 'disabled'),

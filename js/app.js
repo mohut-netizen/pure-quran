@@ -8,6 +8,7 @@ import { VerseSheet } from './sheet.js';
 import { ModalsController } from './modals.js';
 import { OnboardingController } from './onboarding.js';
 import { AudioPlayer } from './audio.js';
+import { takeLinkedVerse } from './share.js';
 import { LATEST_RELEASE } from './whatsnew.js';
 
 // Same choices as Playback Speed in Playback Settings
@@ -442,7 +443,15 @@ async function boot() {
     }
   });
 
-  await reader.init();
+  // A shared link opens at its verse, also when it is opened in a tab the app is already in
+  window.addEventListener('hashchange', () => {
+    const verse = takeLinkedVerse();
+    if (!verse) return;
+    document.querySelectorAll('.modal-overlay.open').forEach((overlay) => modals.closeOverlay(overlay));
+    if (sheet.isOpen) sheet.close();
+    reader.jumpTo({ ...verse, highlight: true, smooth: false });
+  });
+  await reader.init(takeLinkedVerse());
 
   if (onboarding.shouldShow()) {
     onboarding.open();

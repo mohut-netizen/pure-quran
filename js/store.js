@@ -75,6 +75,7 @@ const DEFAULT_STATE = {
   wordHintSeen: false,
   onboardingCompleted: false,
   showWhatsNew: true, // after an update
+  shareLink: false, // shared and copied text ends with a link to the verse
   whatsNewSeen: 0, // the latest release whose highlights were shown
   audio: {
     reciter: 'ar.alafasy',
@@ -195,6 +196,7 @@ function mergeState(saved) {
     wordHintSeen: Boolean(saved.wordHintSeen),
     onboardingCompleted: Boolean(saved.onboardingCompleted),
     showWhatsNew: saved.showWhatsNew !== false,
+    shareLink: saved.shareLink === true,
     whatsNewSeen: clampInt(saved.whatsNewSeen, 0, 1e6, 0),
     audio: {
       reciter: typeof saved.audio?.reciter === 'string' ? saved.audio.reciter : 'ar.alafasy',
@@ -541,6 +543,11 @@ export function adaptToLanguageSwitch(lang) {
 
 export function setOnboardingCompleted(done = true) {
   state.onboardingCompleted = Boolean(done);
+  persist();
+}
+
+export function setShareLink(include) {
+  state.shareLink = Boolean(include);
   persist();
 }
 

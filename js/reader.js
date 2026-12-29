@@ -122,11 +122,13 @@ export class QuranReader {
     this.initObservers();
   }
 
-  async init() {
+  /** `linked`: the verse of a shared link the app was opened with, in place of where the reader was. */
+  async init(linked = null) {
     const mode = getState().readingMode;
     this.applyModeClasses(mode);
     const pos = getState().lastPosition;
-    await this.jumpTo({ page: pos.page, surah: pos.surah, ayah: pos.ayah, offset: pos.offset, highlight: false });
+    if (linked) await this.jumpTo({ ...linked, highlight: true });
+    else await this.jumpTo({ page: pos.page, surah: pos.surah, ayah: pos.ayah, offset: pos.offset, highlight: false });
     // Text set before its font arrives changes height
     document.fonts?.ready.then(() => {
       if (getState().readingMode !== 'page' && this.hasJumpTarget()) this.scrollToJumpTarget();

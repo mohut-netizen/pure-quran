@@ -1900,6 +1900,14 @@ html[lang="ar"] .hint-bubble {
   color: var(--accent);
 }
 
+.share-link-row {
+  cursor: pointer;
+}
+
+.share-link-row .settings-toggle-text > span {
+  display: block;
+}
+
 .share-actions {
   display: flex;
   flex-direction: column;
@@ -2715,6 +2723,11 @@ body.chrome-hidden .audio-mini-bar {
   overflow: hidden auto;
   overscroll-behavior: none; /* no bounce: dragging on at the top closes the page */
   -webkit-overflow-scrolling: touch;
+}
+
+/* Held still up and down while swiping to another tab */
+.sheet-scroll.is-swiping {
+  overflow-y: hidden;
 }
 
 .sheet-verse {

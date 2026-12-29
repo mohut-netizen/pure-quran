@@ -1,4 +1,5 @@
 import { copyTextToClipboard } from './api.js';
+import { SURAHS } from './meta.js';
 
 const EVERY_AYAH_BASE = 'https://everyayah.com/data';
 
@@ -9,6 +10,24 @@ function pad3(n) {
 export function buildEveryAyahUrl(reciter, surah, ayah) {
   const folder = reciter?.everyAyah || 'Alafasy_128kbps';
   return `${EVERY_AYAH_BASE}/${folder}/${pad3(surah)}${pad3(ayah)}.mp3`;
+}
+
+/** The address that opens the app at a verse: …/pure-quran/#2/255 */
+export function buildVerseLink(surah, ayah) {
+  return new URL(`./#${surah}/${ayah}`, window.location.href).href;
+}
+
+/**
+ * The verse the page was opened at with a shared link, or null. The address is cleaned, so that
+ * reloading later returns to where the reader was instead.
+ */
+export function takeLinkedVerse() {
+  const match = window.location.hash.match(/^#(\d{1,3})\/(\d{1,3})$/);
+  if (!match) return null;
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  const surah = Number(match[1]);
+  const ayah = Number(match[2]);
+  return ayah >= 1 && ayah <= (SURAHS[surah - 1]?.v || 0) ? { surah, ayah } : null;
 }
 
 const MPEG1_L3_BITRATES = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];

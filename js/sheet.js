@@ -224,8 +224,6 @@ export class VerseSheet {
 
     // Horizontal swipe between enabled reference modules
     this.swipeViewport.addEventListener('touchstart', (e) => this.handleSwipeStart(e), { passive: true });
-    this.swipeViewport.addEventListener('touchmove', (e) => this.handleSwipeMove(e), { passive: true });
-    this.swipeViewport.addEventListener('touchend', () => this.handleSwipeEnd());
 
     this.sheet.addEventListener('touchstart', (e) => this.handlePullStart(e), { passive: true });
     // Letting go over a button after a pull does not press it
@@ -249,6 +247,8 @@ export class VerseSheet {
     this.justPulled = false;
     this.endPull?.(false);
     if (!this.isOpen || e.touches.length !== 1) return;
+    this.dragLocked = null;
+    this.scroller.classList.remove('is-swiping');
     const fromBar = e.target.closest('.sheet-bar') && !e.target.closest('#sheet-more-menu');
     if (!fromBar && !e.target.closest('.sheet-scroll')) return;
     const beganAtTop = fromBar || this.scroller.scrollTop <= 0;
@@ -270,6 +270,10 @@ export class VerseSheet {
     const move = (ev) => {
       if (ev.touches.length !== 1) {
         this.endPull(false);
+        return;
+      }
+      if (this.dragLocked === 'h') {
+        this.endPull(false); // a tab swipe never pulls the page down
         return;
       }
       const { clientX: x, clientY: y } = ev.touches[0];
@@ -359,6 +363,18 @@ export class VerseSheet {
     this.dragStartY = e.touches[0].clientY;
     this.dragDeltaX = 0;
     this.swipeTrack.classList.add('dragging');
+
+    // Followed on the touched element itself, which still hears the finger lift
+    // when newly loaded text replaces it during the swipe
+    this.swipeTouch?.abort();
+    this.swipeTouch = new AbortController();
+    const { signal } = this.swipeTouch;
+    e.target.addEventListener('touchmove', (ev) => this.handleSwipeMove(ev), { passive: false, signal });
+    e.target.addEventListener('touchend', () => this.handleSwipeEnd(), { signal });
+    e.target.addEventListener('touchcancel', () => {
+      this.dragDeltaX = 0; // the system took the touch: stay on this tab
+      this.handleSwipeEnd();
+    }, { signal });
   }
 
   handleSwipeMove(e) {
@@ -368,20 +384,24 @@ export class VerseSheet {
 
     if (!this.dragLocked && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
       this.dragLocked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
-      if (this.dragLocked === 'h') this.alignPanels();
+      if (this.dragLocked === 'h') {
+        this.alignPanels();
+        this.scroller.classList.add('is-swiping');
+      }
     }
     if (this.dragLocked === 'h') {
+      if (e.cancelable) e.preventDefault();
       const tabs = getVisibleTabs();
       const rtl = isRtl();
       const atStart = this.activeTabIndex === 0;
       const atEnd = this.activeTabIndex === tabs.length - 1;
-      // Subtle edge resistance matching reading direction
-      let effectiveDx = dx;
       const pullingPastStart = rtl ? dx < 0 : dx > 0;
       const pullingPastEnd = rtl ? dx > 0 : dx < 0;
-      if ((atStart && pullingPastStart) || (atEnd && pullingPastEnd)) {
-        effectiveDx = dx * 0.25;
-      }
+      // Follows the finger at first, then slows to a stop at the limit: part of the way
+      // to the next tab, or only a little where there is no tab to go to
+      const isPastEdge = (atStart && pullingPastStart) || (atEnd && pullingPastEnd);
+      const limit = this.swipeViewport.clientWidth * (isPastEdge ? 0.08 : 0.35);
+      const effectiveDx = Math.sign(dx) * limit * (1 - Math.exp(-Math.abs(dx) / limit));
       this.dragDeltaX = dx;
       const sign = rtl ? 1 : -1;
       const basePct = sign * this.activeTabIndex * 100;
@@ -392,6 +412,8 @@ export class VerseSheet {
   handleSwipeEnd() {
     if (!this.dragActive) return;
     this.dragActive = false;
+    this.swipeTouch?.abort();
+    this.scroller.classList.remove('is-swiping');
     this.swipeTrack.classList.remove('dragging');
     const tabs = getVisibleTabs();
     const rtl = isRtl();

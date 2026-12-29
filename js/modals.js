@@ -1,6 +1,6 @@
 import { JUZ_LIST, RECITERS, REVELATION_ORDER, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta, hizbQuarterOnPage, pageOfVerse } from './meta.js';
 import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchSurahInfo, fetchVerse, formatVersesForCopy, normalizeForKfgqpc, stripLeadingBismillah } from './api.js';
-import { buildAudioFile, canShareAudioFiles, canShareText, downloadFile, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
+import { buildAudioFile, buildVerseLink, canShareAudioFiles, canShareText, downloadFile, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
   addRecentSearch,
   clearRecentSearches,
@@ -18,6 +18,7 @@ import {
   setBottomBarItem,
   setDoubleTap,
   setLanguage,
+  setShareLink,
   setShowWhatsNew,
   setTranslationView,
   setTafsirOrder,
@@ -1744,6 +1745,13 @@ export class ModalsController {
       return isRtl() ? `سورة ${meta.ar}: ${a}` : `${meta.en} ${sel.surah}:${a}`;
     };
 
+    // A range or a page opens at its first verse
+    const withLink = (text, items) =>
+      getState().shareLink ? `${text}\n\n${buildVerseLink(items[0].surahNum, items[0].ayahNum)}` : text;
+
+    this.shareLinkToggle = document.getElementById('toggle-share-link');
+    this.shareLinkToggle.addEventListener('change', () => setShareLink(this.shareLinkToggle.checked));
+
     const buildFileName = (sel) => {
       if (sel.scope === 'page') return `pure-quran-page-${sel.page}.mp3`;
       if (sel.scope === 'range' && sel.a1 !== sel.a2) return `pure-quran-${sel.surah}-${sel.a1}-${sel.a2}.mp3`;
@@ -1831,7 +1839,7 @@ export class ModalsController {
       if (cached) {
         const outcome = await shareTextOrCopy({
           title: cached.refLine,
-          text: cached.payload,
+          text: withLink(cached.payload, cached.items),
           allowCopyFallback: !isIosDevice(),
         });
         if (outcome === 'needs-tap') {
@@ -1867,7 +1875,7 @@ export class ModalsController {
         };
         const outcome = await shareTextOrCopy({
           title: refLine,
-          text: payload,
+          text: withLink(payload, items),
           allowCopyFallback: false,
         });
         if (outcome === 'needs-tap') {
@@ -1908,7 +1916,7 @@ export class ModalsController {
           ({ sel, items } = await resolveItems());
           pureArabic = formatVersesForCopy(items);
         }
-        await copyTextToClipboard(pureArabic);
+        await copyTextToClipboard(withLink(pureArabic, items));
         this.closeOverlay(this.shareModal);
         if (sel.scope === 'page') {
           this.onToast(t('toastPageCopied', { page: sel.page }));
@@ -2134,6 +2142,7 @@ export class ModalsController {
     const p = Math.max(1, Math.min(TOTAL_PAGES, Number(page) || 1));
     this.shareContext = { surah: s, ayah: a, page: p };
     this.shareScope = 'verse';
+    this.shareLinkToggle.checked = getState().shareLink;
     this.shareModal.querySelectorAll('[data-share-scope]').forEach((b) => {
       b.classList.toggle('active', b.dataset.shareScope === 'verse');
     });

@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v141
+- Add a link when sharing a verse: turn on Include Link and it opens the app at that exact place
+- Swiping between study tabs moves only sideways, stops partway and settles cleanly on the next tab
+
 ### v140
 - The Tajweed Guide now explains the stopping signs (مـ, لا, ج, صلى, قلى and the paired dots) along with the colors
 - Open the guide from Settings even when Tajweed colors are off

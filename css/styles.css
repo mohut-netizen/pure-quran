@@ -3232,6 +3232,7 @@ body.chrome-hidden .audio-mini-bar {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain; /* reaching its end does not move the reader behind */
   padding: 14px 16px calc(22px + var(--safe-bottom));
 }
 
@@ -3274,10 +3275,31 @@ body.chrome-hidden .audio-mini-bar {
   padding-top: var(--safe-top);
   border: 0;
   border-radius: 0;
+  clip-path: inset(var(--pull-trim, 0px) 0 0 round var(--pull-radius, 0px) var(--pull-radius, 0px) 0 0);
+  transition: transform 0.28s var(--ease-out), clip-path 0.28s var(--ease-out), opacity 0.22s ease;
 }
 
 #search-modal .modal-header {
   gap: 8px;
+}
+
+/* Follows the finger when dragged down to close, shaped like Study Mode (.verse-sheet) */
+#search-modal.is-pulled .modal-card {
+  transition: none;
+}
+
+#search-modal.is-dropped {
+  opacity: 1;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: background-color 0.28s ease;
+}
+
+#search-modal.is-dropped .modal-card {
+  opacity: 1;
+  transform: translateY(100dvh);
+  transition: transform 0.28s var(--ease-out);
 }
 
 #search-form {
@@ -3286,7 +3308,13 @@ body.chrome-hidden .audio-mini-bar {
   margin: 0;
 }
 
+/* Stays the same height as the list gets shorter, so that results don't end up behind the keyboard */
+#nav-modal .modal-card:has(#nav-panel-surah:not(.hidden)) {
+  height: 86dvh;
+}
+
 /* 16px: iOS zooms into smaller fields */
+#surah-search-input,
 #search-input {
   font-size: 16px;
 }
@@ -3337,6 +3365,7 @@ body.chrome-hidden .audio-mini-bar {
   #search-modal .modal-card {
     height: 80dvh;
     padding-top: 0;
+    clip-path: none;
     border: 1px solid var(--border);
     border-radius: 22px;
   }
@@ -4353,11 +4382,22 @@ html[lang="ar"] .study-prose[lang="en"] {
   opacity: 0;
   transition: opacity 0.26s ease;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-gutter: stable both-edges; /* its scrollbar must not shift the card */
 }
 
 .onboarding-overlay.open {
   opacity: 1;
+}
+
+/* The reader stays still behind anything open over it (js/scroll-lock.js does the same for touch) */
+html:has(.modal-overlay.open, .verse-sheet.open, .menu-backdrop:not(.hidden)) {
+  overflow: hidden;
+}
+
+/* Its scrollbar leaves its space behind, so nothing shifts */
+html:has(.modal-overlay.open, .verse-sheet.open, .menu-backdrop:not(.hidden)):has(body:not(.mode-page)) {
+  scrollbar-gutter: stable;
 }
 
 /* The page behind has a scrollbar in some layouts only, which would shift the card */
@@ -4736,10 +4776,6 @@ html[lang="ar"] .ob-gesture-desc {
   opacity: 0.35;
 }
 
-.bottom-sheet .modal-body {
-  overscroll-behavior: contain;
-}
-
 /* A sideways phone has no height to spare */
 @media (max-height: 499px) {
   .bottom-sheet .modal-card {
@@ -4759,6 +4795,36 @@ html[lang="ar"] .ob-gesture-desc {
 
   .bottom-sheet .modal-header::before {
     display: none;
+  }
+}
+
+/* Navigate, Settings and the like open at their full height */
+.bottom-sheet.page-sheet .modal-card {
+  max-height: 86dvh;
+}
+
+.bottom-sheet.page-sheet .modal-card-tall {
+  max-height: 90dvh;
+}
+
+/* With a mouse there is nothing to drag: they stay windows in the middle */
+@media (min-width: 640px) and (hover: hover) and (pointer: fine) {
+  .modal-overlay.bottom-sheet.page-sheet {
+    align-items: center;
+    padding: 20px;
+  }
+
+  .bottom-sheet.page-sheet .modal-card {
+    border-radius: 22px;
+    border-bottom: 1px solid var(--border);
+    opacity: 0;
+    transform: translateY(28px);
+    transition: transform 0.28s var(--ease-out), opacity 0.22s ease;
+  }
+
+  .bottom-sheet.page-sheet.open .modal-card {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

@@ -208,20 +208,6 @@ export class VerseSheet {
     this.btnPrev.addEventListener('click', () => this.stepVerse(-1));
     this.btnNext.addEventListener('click', () => this.stepVerse(1));
 
-    // The reader stays still while the sheet is open, including under a finger that opened
-    // the sheet by holding a verse and then kept moving
-    const holdReaderStill = (e) => {
-      if (!this.isOpen || !e.cancelable) return;
-      const canScroll = ['.sheet-tabs', '.sheet-scroll'].some((selector) => {
-        const el = e.target.closest?.(selector);
-        return el && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
-      });
-      if (canScroll) return;
-      if (e.target.closest?.('#verse-sheet, #sheet-backdrop, #reader-root, .chrome')) e.preventDefault();
-    };
-    document.addEventListener('touchmove', holdReaderStill, { passive: false });
-    document.addEventListener('wheel', holdReaderStill, { passive: false });
-
     // Horizontal swipe between enabled reference modules
     this.swipeViewport.addEventListener('touchstart', (e) => this.handleSwipeStart(e), { passive: true });
 

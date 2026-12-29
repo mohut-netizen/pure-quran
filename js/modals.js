@@ -140,6 +140,7 @@ export class ModalsController {
     this.searchInput = document.getElementById('search-input');
     this.searchResults = document.getElementById('search-results');
     this.surahList = document.getElementById('surah-list');
+    this.surahSearch = document.getElementById('surah-search-input');
     this.juzGrid = document.getElementById('juz-grid');
     this.pageJumpInput = document.getElementById('page-jump-input');
     this.verseJumpSurah = document.getElementById('verse-jump-surah');
@@ -178,12 +179,22 @@ export class ModalsController {
         if (e.target === overlay) this.closeOverlay(overlay);
       });
     });
-    attachSheetDrag(this.surahInfoModal, () => this.closeOverlay(this.surahInfoModal));
+    // Not the note or the questions before deleting: a drag would lose or skip something
+    [this.navModal, this.bookmarksModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.surahInfoModal].forEach((overlay) => {
+      attachSheetDrag(overlay, () => this.closeOverlay(overlay));
+    });
+    attachSheetDrag(this.searchModal, () => {
+      this.searchModal.classList.add('is-dropped');
+      this.closeOverlay(this.searchModal);
+    });
   }
 
   openOverlay(overlay) {
     if (!overlay) return;
-    overlay.classList.remove('hidden');
+    overlay.classList.remove('hidden', 'is-dropped');
+    const card = overlay.querySelector('.modal-card');
+    card.style.removeProperty('--pull-trim');
+    card.style.removeProperty('--pull-radius');
     // Drawn out of view first, so that a sheet always slides in
     if (overlay.classList.contains('bottom-sheet')) overlay.getBoundingClientRect();
     requestAnimationFrame(() => {
@@ -211,7 +222,7 @@ export class ModalsController {
       if (!overlay.classList.contains('open')) {
         overlay.classList.add('hidden');
       }
-    }, overlay.classList.contains('bottom-sheet') ? 340 : 260);
+    }, overlay.matches('.bottom-sheet, .is-dropped') ? 340 : 260);
   }
 
   openNav({ page: currentPage = 1, surah = 1, ayah = 1 } = {}) {
@@ -220,6 +231,10 @@ export class ModalsController {
     this.verseJumpSurah.value = String(surah);
     this.verseJumpAyah.value = String(ayah);
     this.syncVerseJump();
+    if (this.surahSearch.value) {
+      this.surahSearch.value = '';
+      this.renderSurahList();
+    }
     this.openOverlay(this.navModal);
   }
 
@@ -474,6 +489,12 @@ export class ModalsController {
 
     // Surah list + live filter
     this.renderSurahList();
+    this.surahSearch.addEventListener('input', () => this.renderSurahList());
+    this.surahSearch.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') this.surahSearch.blur();
+    });
+    // Scrolling the list puts the keyboard away
+    this.surahList.addEventListener('touchmove', () => this.surahSearch.blur(), { passive: true });
     this.searchInput.addEventListener('input', () => {
       this.searchResults.scrollTop = 0;
       this.renderSearch();
@@ -678,8 +699,14 @@ export class ModalsController {
     });
   }
 
+  /** Every surah, or those matching the box above the list; "2:255" finds a verse. */
   renderSurahList() {
-    this.surahList.innerHTML = SURAHS.map(surahRow).join('');
+    const query = this.surahSearch.value.trim();
+    const rows = query
+      ? matchVerses(query).map(({ surah, ayah }) => verseRow(surah.n, ayah, `<div class="surah-row-sub">${escapeHtml(t('verseJumpRow', { ayah }))}</div>`)).join('')
+        || matchSurahs(query).map(surahRow).join('')
+      : SURAHS.map(surahRow).join('');
+    this.surahList.innerHTML = rows || `<div class="empty-state" role="status">${escapeHtml(t('noSurahMatch', { query }))}</div>`;
     this.bindResultRows(this.surahList);
   }
 

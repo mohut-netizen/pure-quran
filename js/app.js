@@ -10,6 +10,7 @@ import { OnboardingController } from './onboarding.js';
 import { AudioPlayer } from './audio.js';
 import { takeLinkedVerse } from './share.js';
 import { LATEST_RELEASE } from './whatsnew.js';
+import { initScrollLock } from './scroll-lock.js';
 
 // Same choices as Playback Speed in Playback Settings
 const AUDIO_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
@@ -460,6 +461,8 @@ async function boot() {
   }
   // Also when nothing was shown: new readers and those who turned it off should not get old news later
   setWhatsNewSeen(LATEST_RELEASE);
+
+  initScrollLock();
 
   // Prevent accidental pinch-zoom (including iOS Safari gesture events)
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {

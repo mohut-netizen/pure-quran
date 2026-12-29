@@ -2,6 +2,14 @@
 
 The main updates to the app, newest first. Small fixes are left out.
 
+## December 29, 2026
+
+### v142
+- The search box is back above the surah list: find a surah by name, meaning, number or a verse like 2:255
+- Common spellings of surah names now work, such as Yasin, An-Nur and Ad-Duha
+- Drag down to close Navigate, Settings, Search and the other main windows
+- The reader stays still behind every window
+
 ## December 28, 2026
 
 ### v141

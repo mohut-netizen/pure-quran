@@ -5,7 +5,7 @@ const TEXT_URL = 'https://api.alquran.cloud/v1/quran/quran-simple'; // everyday 
 
 let versesPromise = null; // [{ surah, ayah, words, starts, plain }]
 
-/** Loosely normalizes a surah name so "baqarah", "Al-Baqara" and unvowelled Arabic all match. */
+/** Loosely normalizes a surah name so "baqarah", "Al-Baqara", "Yasin", "Yaseen" and unvowelled Arabic all match. */
 function normalizeSurahName(text) {
   return text
     .toLowerCase()
@@ -14,6 +14,10 @@ function normalizeSurahName(text) {
     .replace(/\u0649/g, '\u064A')
     .replace(/\u0629/g, '\u0647')
     .replace(/[^a-z\u0621-\u064A]/g, '')
+    .replace(/ee/g, 'i')
+    .replace(/oo|ou/g, 'u')
+    .replace(/ai/g, 'ay')
+    .replace(/dh/g, 'd')
     .replace(/([a-z])\1+/g, '$1')
     .replace(/ah$/, 'a');
 }

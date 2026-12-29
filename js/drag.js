@@ -394,7 +394,8 @@ export function attachHorizontalDragReorder(container, {
 }
 
 /**
- * A bottom sheet opens part-way. Dragging up raises it (`is-raised`), and the same movement
+ * A bottom sheet opens part-way, or at its full height if it is a `page-sheet` (Navigate,
+ * Settings and the like, and the full-screen Search). From part-way, dragging up raises it (`is-raised`), and the same movement
  * carries on into scrolling its text. Scrolling it in any other way raises it too.
  * Dragging down closes it: from its header at any time, or from its text once that is at the
  * top. Same distances as Study Mode (handlePullStart in sheet.js).
@@ -404,6 +405,12 @@ export function attachSheetDrag(overlay, onClose) {
   const body = overlay.querySelector('.modal-body');
   let stop = null;
   let endGlide = null;
+
+  /** Search fills the screen: the space for the status bar goes, and its corners round, with the finger. */
+  const shape = (distance, spareTop) => {
+    card.style.setProperty('--pull-trim', `${Math.min(spareTop, distance)}px`);
+    card.style.setProperty('--pull-radius', `${Math.min(24, distance)}px`);
+  };
 
   /** Leaves the sheet at its full height, or lets it settle back to part-way. */
   const settle = (isRaised) => {
@@ -437,17 +444,6 @@ export function attachSheetDrag(overlay, onClose) {
     frame = requestAnimationFrame(step);
   };
 
-  // The reader stays still, including under the finger that opened the sheet
-  document.addEventListener(
-    'touchmove',
-    (e) => {
-      if (!overlay.classList.contains('open') || !e.cancelable) return;
-      if (body.contains(e.target) && body.scrollHeight > body.clientHeight + 1) return;
-      e.preventDefault();
-    },
-    { passive: false }
-  );
-
   // Scrolled without a finger, such as with a mouse or a screen reader
   body.addEventListener('scroll', () => {
     if (body.scrollTop > 0) overlay.classList.add('is-raised');
@@ -456,7 +452,8 @@ export function attachSheetDrag(overlay, onClose) {
   card.addEventListener('touchstart', (e) => {
     stop?.(false);
     endGlide?.();
-    if (e.touches.length !== 1) return;
+    // These are dragged themselves
+    if (e.touches.length !== 1 || e.target.closest('.drag-handle, input[type="range"], textarea')) return;
     const target = e.target; // followed on this element, so the drag survives new content
     const fromHeader = !body.contains(target);
     const { clientX: startX, clientY: startY } = e.touches[0];
@@ -465,6 +462,7 @@ export function attachSheetDrag(overlay, onClose) {
     let pulling = false;
     let raising = false;
     const startHeight = card.offsetHeight;
+    const spareTop = Math.max(0, parseFloat(getComputedStyle(card).paddingTop) - 8);
     let pullFrom = startY;
     let distance = 0;
     let speed = 0; // px per ms, downwards
@@ -486,7 +484,7 @@ export function attachSheetDrag(overlay, onClose) {
         if (Math.abs(y - startY) <= Math.abs(x - startX) || !window.getSelection().isCollapsed) return stop(false);
         isVertical = true;
         const hasMore = body.scrollHeight > body.clientHeight + 1;
-        raising = y < startY && hasMore && !overlay.classList.contains('is-raised');
+        raising = y < startY && hasMore && !overlay.matches('.is-raised, .page-sheet');
         if (raising) overlay.classList.add('is-pulled');
       }
       if (raising) {
@@ -508,6 +506,7 @@ export function attachSheetDrag(overlay, onClose) {
         }
         pulling = true;
         pullFrom = lastY;
+        if (card.contains(document.activeElement)) document.activeElement.blur(); // puts the keyboard away
         overlay.classList.add('is-pulled');
       }
       if (ev.cancelable) ev.preventDefault();
@@ -517,6 +516,7 @@ export function attachSheetDrag(overlay, onClose) {
       lastTime = ev.timeStamp;
       distance = Math.max(0, y - pullFrom);
       card.style.transform = `translateY(${distance}px)`;
+      shape(distance, spareTop);
       if (!distance && !fromHeader) {
         pulling = false;
         hasScrolled = true;
@@ -559,7 +559,9 @@ export function attachSheetDrag(overlay, onClose) {
       overlay.classList.remove('is-pulled');
       card.style.transform = '';
       card.style.maxHeight = '';
+      // Closing keeps the shape until it is out of view
       if (shouldClose) onClose();
+      else shape(0, 0);
     };
     target.addEventListener('touchmove', move, { passive: false });
     target.addEventListener('touchend', end);

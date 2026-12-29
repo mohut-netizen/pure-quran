@@ -324,7 +324,7 @@
   </aside>
 
   <!-- Navigation Jump Modal (Surah / Juz / Page) -->
-  <div id="nav-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="nav-modal-title">
+  <div id="nav-modal" class="modal-overlay bottom-sheet page-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="nav-modal-title">
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="nav-modal-title" data-i18n="navigate">Navigate</h2>
@@ -340,6 +340,10 @@
       </div>
       <div class="modal-body" id="nav-modal-body">
         <div id="nav-panel-surah" class="nav-panel">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="surah-search-input" type="search" enterkeyhint="search" dir="auto" placeholder="Surah name, number, or 2:255…" data-i18n-placeholder="searchSurahPlaceholder" aria-label="Find a surah" data-i18n-aria-label="ariaSurahSearch" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+          </div>
           <div id="surah-list" class="surah-list"></div>
         </div>
 
@@ -390,7 +394,7 @@
   </div>
 
   <!-- Search: surahs, verse references and Arabic text -->
-  <div id="search-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Search" data-i18n-aria-label="search">
+  <div id="search-modal" class="modal-overlay page-sheet hidden" role="dialog" aria-modal="true" aria-label="Search" data-i18n-aria-label="search">
     <div class="modal-card">
       <div class="modal-header">
         <form id="search-form" class="search-box" role="search">
@@ -406,7 +410,7 @@
   </div>
 
   <!-- Bookmarks & Saved Verses (opened by the bookmark in the top bar) -->
-  <div id="bookmarks-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bookmarks-modal-title">
+  <div id="bookmarks-modal" class="modal-overlay bottom-sheet page-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="bookmarks-modal-title">
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="bookmarks-modal-title" data-i18n="bookmarksTitle">Bookmark &amp; Saved Verses</h2>
@@ -433,7 +437,7 @@
   </div>
 
   <!-- Settings & Customization Modal (Pill-Based Tabs) -->
-  <div id="settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+  <div id="settings-modal" class="modal-overlay bottom-sheet page-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
     <div class="modal-card modal-card-tall">
       <div class="modal-header">
         <h2 id="settings-modal-title" data-i18n="settings">Settings</h2>
@@ -868,7 +872,7 @@
   </div>
 
   <!-- Unified Share Modal (This Verse / Range A–B / Full Page, Text + MP3 Audio) -->
-  <div id="share-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+  <div id="share-modal" class="modal-overlay bottom-sheet page-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="share-modal-title" data-i18n="shareModalTitle">Share</h2>
@@ -1039,7 +1043,7 @@
     </div>
   </div>
 
-  <div id="tajweed-guide-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tajweed-guide-title">
+  <div id="tajweed-guide-modal" class="modal-overlay bottom-sheet page-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="tajweed-guide-title">
     <div class="modal-card modal-card-tall">
       <div class="modal-header">
         <div>
@@ -1100,7 +1104,7 @@
   </div>
 
   <!-- Playback Settings Modal (Advanced options tucked cleanly away) -->
-  <div id="audio-settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="audio-settings-title">
+  <div id="audio-settings-modal" class="modal-overlay bottom-sheet page-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="audio-settings-title">
     <div class="modal-card modal-card-tall">
       <div class="modal-header">
         <h2 id="audio-settings-title" data-i18n="audioSettingsTitle">Playback Settings</h2>

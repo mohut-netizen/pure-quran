@@ -1137,11 +1137,10 @@ export class ModalsController {
     document.getElementById('menu-quran-size').classList.toggle('hidden', !isArabicShown);
     document.getElementById('menu-study-size').classList.toggle('hidden', !isTranslation);
 
-    // Tajweed colors toggle + Reference Sheet shortcut visibility
+    // Tajweed colors toggle and the color key above the bottom bar
     const tjEnabled = Boolean(state.tajweedEnabled);
     document.querySelectorAll('[data-tajweed-toggle]').forEach((input) => { input.checked = tjEnabled; });
     document.body.classList.toggle('tajweed-enabled', tjEnabled);
-    document.getElementById('btn-open-tajweed-guide')?.classList.toggle('hidden', !tjEnabled);
     document.getElementById('tajweed-mini-legend')?.classList.toggle('hidden', !tjEnabled);
     this.renderTajweedLegend();
 
@@ -2446,6 +2445,30 @@ export class ModalsController {
           <p class="tajweed-legend-desc">${escapeHtml(t(r.descKey))}</p>
         </div>
         <span class="tajweed-example-ar" dir="rtl" lang="ar">${r.exampleHtml}</span>
+      </div>`
+      )
+      .join('');
+
+    // The signs as the Quran font draws them, each on a word from the Quran. The font sets them at
+    // different heights, so each has its own drop (em) to sit in the middle of its box.
+    const signs = [
+      ['Must', '\u06D8', 0.2, 'ٱللَّهُۘ'],
+      ['No', '\u06D9', 0.23, 'ٱلۡعِلۡمِۙ'],
+      ['Either', '\u06DA', 0.4, 'ٱلۡأَرۡضِۚ'],
+      ['Go', '\u06D6', 0.35, 'قَبۡلُۖ'],
+      ['Stop', '\u06D7', 0.37, 'ٱلۡحَقِّۗ'],
+      ['Pair', '\u06DB\u00A0\u00A0\u06DB', 0.18, 'رَيۡبَۛ فِيهِۛ'],
+    ];
+    document.getElementById('tajweed-signs-list').innerHTML = signs
+      .map(
+        ([key, sign, drop, example]) => `
+      <div class="tajweed-legend-card">
+        <span class="waqf-sign" dir="rtl" lang="ar" aria-hidden="true" style="top: ${drop}em">\u00A0${sign}</span>
+        <div class="tajweed-legend-body">
+          <span class="tajweed-legend-title">${escapeHtml(t(`waqf${key}Title`))}</span>
+          <p class="tajweed-legend-desc">${escapeHtml(t(`waqf${key}Desc`))}</p>
+        </div>
+        <span class="tajweed-example-ar" dir="rtl" lang="ar">${example}</span>
       </div>`
       )
       .join('');

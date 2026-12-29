@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v140
+- The Tajweed Guide now explains the stopping signs (مـ, لا, ج, صلى, قلى and the paired dots) along with the colors
+- Open the guide from Settings even when Tajweed colors are off
+
 ### v139
 - Turn Tajweed colors on or off from the layout menu
 - Settings is easier to scan: text sizes and Tajweed sit together near the top, and all the Advanced options share one box

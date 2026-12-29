@@ -2089,10 +2089,6 @@ html[lang="ar"] .hint-bubble {
   margin-top: 12px;
 }
 
-.type-preview-arabic.tajweed-sample {
-  font-size: 28px;
-}
-
 .tajweed-guide-settings-btn {
   width: 100%;
   display: inline-flex;
@@ -2174,6 +2170,27 @@ html[lang="ar"] .hint-bubble {
   flex-shrink: 0;
   padding-inline-start: 6px;
   white-space: nowrap;
+}
+
+#tajweed-guide-modal .settings-heading {
+  margin-bottom: 10px;
+}
+
+#tajweed-guide-modal .tajweed-signs-heading {
+  margin-top: 26px;
+}
+
+.waqf-sign {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  overflow: visible;
+  font-family: var(--font-arabic);
+  font-size: 40px;
+  line-height: 60px;
+  text-align: center;
+  color: var(--text-arabic);
 }
 
 /* Tafsir Books Manager — Inline Book Info Accordion */

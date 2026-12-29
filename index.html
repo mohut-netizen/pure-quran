@@ -136,7 +136,7 @@
 
   <!-- Subtle Bottom Reader Chrome (single-tap toggles visibility) -->
   <footer id="bottom-chrome" class="chrome chrome-bottom" aria-label="Page progress" data-i18n-aria-label="ariaPageProgress">
-    <button id="tajweed-mini-legend" class="tajweed-mini-legend hidden" type="button" aria-label="Open Tajweed color guide" data-i18n-aria-label="ariaTajweedGuideQuick" title="Open Tajweed color guide" data-i18n-title="ariaTajweedGuideQuick">
+    <button id="tajweed-mini-legend" class="tajweed-mini-legend hidden" type="button" aria-label="Open Tajweed guide" data-i18n-aria-label="ariaTajweedGuideQuick" title="Open Tajweed guide" data-i18n-title="ariaTajweedGuideQuick">
       <span class="tj-mini-grid">
         <span class="tj-mini-item"><span class="tj-dot tj-dot-silent" aria-hidden="true"></span><span class="tj-mini-label" data-i18n="tjShortSilent">Silent</span></span>
         <span class="tj-mini-item"><span class="tj-dot tj-dot-ghunnah" aria-hidden="true"></span><span class="tj-mini-label" data-i18n="tjShortGhunnah">Ghunnah</span></span>
@@ -499,14 +499,13 @@
               </div>
               <input type="checkbox" class="ios-switch" data-tajweed-toggle aria-label="Tajweed Colors" data-i18n-aria-label="settingsTajweed" />
             </div>
-            <div class="type-preview-arabic tajweed-sample" dir="rtl" lang="ar" aria-hidden="true">إِ<span class="tj-ghunnah">نَّ</span><span class="tj-madd-obligatory">آ</span> أَعۡطَيۡنَ<span class="tj-madd-normal">ـٰ</span>كَ <span class="tj-silent">ٱ</span>لۡكَوۡثَرَ</div>
-            <button id="btn-open-tajweed-guide" type="button" class="secondary-btn tajweed-guide-settings-btn hidden">
+            <button id="btn-open-tajweed-guide" type="button" class="secondary-btn tajweed-guide-settings-btn">
               <span class="tajweed-mini-dots" aria-hidden="true">
                 <span class="tj-dot tj-dot-ghunnah"></span>
                 <span class="tj-dot tj-dot-qalqalah"></span>
                 <span class="tj-dot tj-dot-obligatory"></span>
               </span>
-              <span data-i18n="btnTajweedGuide">Tajweed Color Guide</span>
+              <span data-i18n="btnTajweedGuide">Tajweed Guide</span>
             </button>
           </section>
 
@@ -1036,15 +1035,18 @@
     <div class="modal-card modal-card-tall">
       <div class="modal-header">
         <div>
-          <h2 id="tajweed-guide-title" data-i18n="tajweedGuideTitle">Tajweed Color Guide</h2>
-          <p class="tajweed-guide-subtitle" data-i18n="tajweedGuideSubtitle">Quick color reference for Hafs recitation rules.</p>
+          <h2 id="tajweed-guide-title" data-i18n="tajweedGuideTitle">Tajweed Guide</h2>
+          <p class="tajweed-guide-subtitle" data-i18n="tajweedGuideSubtitle">Colors and stopping signs for Hafs recitation.</p>
         </div>
         <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="tajweed-guide-modal" aria-label="Close Tajweed guide" data-i18n-aria-label="ariaCloseTajweedGuide">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div class="modal-body">
+        <h3 class="settings-heading" data-i18n="tajweedGuideColors">Colors</h3>
         <div id="tajweed-legend-list" class="tajweed-legend-list"></div>
+        <h3 class="settings-heading tajweed-signs-heading" data-i18n="tajweedGuideSigns">Stopping Signs</h3>
+        <div id="tajweed-signs-list" class="tajweed-legend-list"></div>
       </div>
     </div>
   </div>

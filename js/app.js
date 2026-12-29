@@ -1,5 +1,5 @@
 import { getSurahMeta, hizbQuarterOnPage, TOTAL_PAGES } from './meta.js';
-import { getState, setWhatsNewSeen } from './store.js';
+import { desktopQuery, getReadingMode, getState, setWhatsNewSeen } from './store.js';
 import { initTheme, toggleLightDarkOverride } from './theme.js';
 import { refreshPrintColors } from './print-font.js';
 import { applyLanguageToDocument, formatHizbStart, formatSurahName, isRtl, setTopBarSurah, t } from './i18n.js';
@@ -76,7 +76,7 @@ function updateHud({ surah, page, juz }) {
   document.getElementById('page-info-surah').textContent = formatSurahName(meta);
   document.getElementById('page-info-juz').textContent = t('juzOnly', { juz });
   document.getElementById('page-info-page').textContent = page;
-  document.getElementById('page-info-hizb').textContent = getState().readingMode === 'page' ? hizb : '';
+  document.getElementById('page-info-hizb').textContent = getReadingMode() === 'page' ? hizb : '';
 }
 
 async function boot() {
@@ -248,6 +248,16 @@ async function boot() {
       if (getState().doubleTap === 'save') sheet.saveOrEditNote(verse);
       else sheet.moveBookmark(verse);
     },
+    wordPeek: {
+      onPlay: () => audio.pause(),
+      getReciter: () => audio.getReciter(),
+      actions: {
+        playVerse: ({ surah, ayah }) => audio.playFrom({ surah, ayah }),
+        playWord: ({ surah, ayah, startAt }) => audio.playFrom({ surah, ayah, startAt }),
+        bookmark: (verse) => sheet.moveBookmark(verse),
+        save: (verse) => sheet.saveOrEditNote(verse),
+      },
+    },
     onToast: showToast,
     onHudUpdate: updateHud,
   });
@@ -365,6 +375,12 @@ async function boot() {
   });
 
   document.getElementById('btn-search').addEventListener('click', () => modals.openSearch());
+  // Shown only with a mouse, where clicking a word does not hide the bars
+  document.getElementById('btn-focus').addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    document.body.classList.add('chrome-hidden');
+    showToast(t('toastFocusMode'));
+  });
   document.getElementById('btn-bookmarks').addEventListener('click', () => modals.openBookmarks());
 
   // Layout menu above its button in the bottom bar. Picking a layout closes it; its switches and sliders keep it open
@@ -431,6 +447,10 @@ async function boot() {
         } else {
           sheet.close();
         }
+      } else if (reader.wordPeek.isOpen) {
+        reader.wordPeek.close();
+      } else {
+        document.body.classList.remove('chrome-hidden');
       }
     } else if (document.querySelector('.modal-overlay.open')) {
       return;
@@ -438,7 +458,7 @@ async function boot() {
       sheet.stepVerse(isRtl() ? -1 : 1);
     } else if (sheet.isOpen && e.key === 'ArrowLeft') {
       sheet.stepVerse(isRtl() ? 1 : -1);
-    } else if (!sheet.isOpen && getState().readingMode === 'page') {
+    } else if (!sheet.isOpen && getReadingMode() === 'page') {
       if (e.key === 'ArrowLeft') reader.turnPage(1);
       else if (e.key === 'ArrowRight') reader.turnPage(-1);
     }
@@ -463,6 +483,7 @@ async function boot() {
   setWhatsNewSeen(LATEST_RELEASE);
 
   initScrollLock();
+  desktopQuery.addEventListener('change', () => modals.syncSettingsUI());
 
   // Prevent accidental pinch-zoom (including iOS Safari gesture events)
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {

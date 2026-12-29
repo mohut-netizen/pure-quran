@@ -1,9 +1,10 @@
 // The 1441H print's own lettering: one color font per page, in which every word is a single
 // shape drawn for its line. Loaded from Quran.com, and kept offline by the service worker.
-import { getState } from './store.js';
+import { desktopQuery, getState } from './store.js';
 
 const FONT_BASE = 'https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/woff2';
 const MAX_LOADED = 8;
+const MAX_LOADED_DESKTOP = 24; // several pages are on screen or near it while scrolling
 const LOAD_TIMEOUT_MS = 6000;
 
 const requests = new Map(); // page -> Promise<FontFace>, least recently used first
@@ -51,6 +52,11 @@ export function refreshPrintColors() {
   if (styleEl.textContent !== css) styleEl.textContent = css;
 }
 
+/** False once a page's font was dropped to save memory: its words cannot be read until it loads again. */
+export function hasPrintFont(page) {
+  return requests.has(page);
+}
+
 /** Loads a page's font and returns its family name. Rejects when it cannot load. */
 export async function loadPrintFont(page) {
   let request = requests.get(page);
@@ -65,7 +71,7 @@ export async function loadPrintFont(page) {
     );
   }
   requests.set(page, request);
-  while (requests.size > MAX_LOADED) {
+  while (requests.size > (desktopQuery.matches ? MAX_LOADED_DESKTOP : MAX_LOADED)) {
     const [oldest, old] = requests.entries().next().value;
     requests.delete(oldest);
     old.then((face) => document.fonts.delete(face)).catch(() => {});

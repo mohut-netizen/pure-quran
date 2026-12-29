@@ -176,8 +176,8 @@ export async function fetchPageWords(pageNum) {
           const markup = (w.text_uthmani_tajweed || '').replace(/مَا$/, '');
           const glyphs = [...(w.code_v2 || '').replace(/\s/g, '')];
           words.push(
-            { ...base, text: pair[1], tajweedHtml: markup, glyphs: glyphs[0] || '' },
-            { ...base, text: pair[2], tajweedHtml: '', glyphs: glyphs.slice(1).join('') }
+            { ...base, position: w.position, text: pair[1], tajweedHtml: markup, glyphs: glyphs[0] || '' },
+            { ...base, position: w.position, text: pair[2], tajweedHtml: '', glyphs: glyphs.slice(1).join('') }
           );
           pastPair = true;
           continue;
@@ -185,6 +185,7 @@ export async function fetchPageWords(pageNum) {
         words.push({
           id: w.id,
           isEnd: w.char_type_name === 'end',
+          position: w.position, // counts words only, like the recordings
           text: w.text_uthmani || w.text || '',
           glyphs: w.code_v2 || '',
           tajweedHtml: (pastPair && markupIsLate ? verseWords[i + 1] : w)?.text_uthmani_tajweed || '',
@@ -270,7 +271,7 @@ function parseTajweedMarkup(rawMarkup) {
  * Colours `plainText` (our own, already normalized Quran text) using Quran.com Tajweed markup.
  * The markup's spelling differs from the Madani text, so it only decides which letters get a
  * colour: the visible text is always `plainText`. The only addition is a tatweel (joining line,
- * not a letter) under a coloured dagger alef, as in Classic Page View's own text, because
+ * not a letter) under a coloured dagger alef, as in one-screen Mushaf View's own text, because
  * browsers cannot colour a mark separately from the letter it sits on.
  */
 export function renderTajweedHtml(plainText, rawMarkup) {
@@ -584,7 +585,7 @@ export async function fetchPageTransliteration(page) {
  * Recordings are numbered by word position. The API's own audio_url also counts
  * pause marks, so after one it points to the wrong word (e.g. 60:1, word 21).
  */
-function buildWordAudioUrl(surah, ayah, position) {
+export function wordAudioUrl(surah, ayah, position) {
   const name = [surah, ayah, position].map((n) => String(n).padStart(3, '0')).join('_');
   return `${WORD_AUDIO_BASE}/${name}.mp3`;
 }
@@ -606,11 +607,27 @@ export async function fetchWordByWord(surah, ayah) {
     .map((w) => ({
       position: w.position,
       arabic: w.text_uthmani || w.text || '',
-      audioUrl: buildWordAudioUrl(surah, ayah, w.position),
+      audioUrl: wordAudioUrl(surah, ayah, w.position),
       translation: w.translation?.text || '',
     }));
   wbwCache.set(key, words);
   return words;
+}
+
+const wordTimesCache = new Map(); // "recitation:s:a" -> [[from, to, startMs, endMs]]
+
+/** The second at which a recitation (`timings` in RECITERS) starts a word of a verse; null if it has no time of its own. */
+export async function fetchWordTime(timings, surah, ayah, position) {
+  const key = `${timings}:${surah}:${ayah}`;
+  if (!wordTimesCache.has(key)) {
+    const res = await fetch(`${QURAN_COM_BASE}/recitations/${timings}/by_ayah/${surah}:${ayah}?fields=segments`);
+    if (!res.ok) throw new Error(`Word times fetch failed (${res.status})`);
+    const segments = (await res.json()).audio_files?.[0]?.segments || [];
+    wordTimesCache.set(key, segments.filter((s) => s.length === 4).map((s) => s.map(Number)));
+  }
+  // Some words have no time of their own, or share one that starts at an earlier word
+  const segment = wordTimesCache.get(key).find(([from]) => from === position - 1);
+  return segment ? segment[2] / 1000 : null;
 }
 
 /**
@@ -717,6 +734,64 @@ export async function fetchArabicDictionary(surah, ayah) {
   }
   const map = arDictSurahCache.get(s);
   return map?.get(Number(ayah)) || [];
+}
+
+/**
+ * Ways to compare the mushaf's spelling with the dictionary's, strictest first: without vowel marks,
+ * without alefs (the mushaf leaves many out), and without any long vowels
+ * or doubled lams.
+ */
+const plainSpelling = (text) =>
+  text
+    .replace(/[\u0622\u0623\u0625\u0670\u0671]/g, '\u0627')
+    .replace(/\u0649/g, '\u064a')
+    .replace(/\u0624/g, '\u0648')
+    .replace(/\u0629/g, '\u062a')
+    .replace(/[^\u0627-\u063a\u0641-\u064a]/g, '');
+const SPELLINGS = [
+  plainSpelling,
+  (text) => plainSpelling(text).replace(/\u0627/g, ''),
+  (text) => plainSpelling(text).replace(/[\u0627\u0648\u064a]/g, '').replace(/\u0644+/g, '\u0644'),
+];
+
+/** Where `phrase` stands in a verse: [[first, last]] word indexes. */
+function findPhrase(words, phrase, spell) {
+  const target = spell(phrase);
+  const found = [];
+  if (!target) return found;
+  words.forEach((_, first) => {
+    let text = '';
+    for (let last = first; last < words.length && text.length < target.length; last++) {
+      text = spell(words.slice(first, last + 1).join(' '));
+      if (text === target) found.push([first, last]);
+    }
+  });
+  return found;
+}
+
+/**
+ * The dictionary entry on a word of a verse, or null. `words` are the verse's words in order.
+ * An entry may explain a phrase: `isPhrase` is then true.
+ */
+export function findArabicMeaning(words, entries, position) {
+  let best = null;
+  for (const entry of entries) {
+    let places = [];
+    for (const spell of SPELLINGS) {
+      places = findPhrase(words, entry.word, spell);
+      if (places.length) break;
+    }
+    // Without long vowels, only a single match is sure
+    if (places.length > 1 && !findPhrase(words, entry.word, SPELLINGS[1]).length) places = [];
+    // A word explained twice in a verse has its entries in order
+    const same = entries.filter((e) => e.word === entry.word);
+    if (same.length > 1) places = places.slice(same.indexOf(entry), same.indexOf(entry) + 1);
+    for (const [first, last] of places) {
+      if (position - 1 < first || position - 1 > last) continue;
+      if (!best || last - first < best.length) best = { ...entry, length: last - first, isPhrase: last > first };
+    }
+  }
+  return best;
 }
 
 /**

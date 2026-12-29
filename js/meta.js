@@ -417,25 +417,26 @@ export const SEED_PAGES = {"1": [{"number": 1, "text": "﻿بِسْمِ ٱللّ
 
 /**
  * `everyAyahOnly`: Islamic Network has no 128 kbps recording, so listening uses EveryAyah too.
+ * `timings`: Quran.com's number for the same recording, which has the time of every word.
  * `photo`: a portrait in icons/reciters; the others show their initial.
  */
 export const RECITERS = [
-  { id: 'ar.alafasy', everyAyah: 'Alafasy_128kbps', en: 'Mishary Rashid Alafasy', ar: 'مشاري راشد العفاسي', shortEn: 'Alafasy', shortAr: 'العفاسي', photo: 'alafasy' },
-  { id: 'ar.husary', everyAyah: 'Husary_128kbps', en: 'Mahmoud Khalil Al-Husary', ar: 'محمود خليل الحصري', shortEn: 'Al-Husary', shortAr: 'الحصري', photo: 'husary' },
+  { id: 'ar.alafasy', timings: 7, everyAyah: 'Alafasy_128kbps', en: 'Mishary Rashid Alafasy', ar: 'مشاري راشد العفاسي', shortEn: 'Alafasy', shortAr: 'العفاسي', photo: 'alafasy' },
+  { id: 'ar.husary', timings: 6, everyAyah: 'Husary_128kbps', en: 'Mahmoud Khalil Al-Husary', ar: 'محمود خليل الحصري', shortEn: 'Al-Husary', shortAr: 'الحصري', photo: 'husary' },
   { id: 'ar.husarymujawwad', everyAyah: 'Husary_128kbps_Mujawwad', en: 'Al-Husary (Mujawwad)', ar: 'محمود خليل الحصري (المجود)', shortEn: 'Al-Husary (Muj.)', shortAr: 'الحصري (مجود)', photo: 'husary' },
-  { id: 'minshawi', everyAyah: 'Minshawy_Murattal_128kbps', en: 'Mohamed Siddiq Al-Minshawi', ar: 'محمد صديق المنشاوي', shortEn: 'Al-Minshawi', shortAr: 'المنشاوي', photo: 'minshawi', everyAyahOnly: true },
-  { id: 'minshawi-mujawwad', everyAyah: 'Minshawy_Mujawwad_192kbps', en: 'Al-Minshawi (Mujawwad)', ar: 'محمد صديق المنشاوي (المجود)', shortEn: 'Al-Minshawi (Muj.)', shortAr: 'المنشاوي (مجود)', photo: 'minshawi', everyAyahOnly: true },
-  { id: 'ar.abdulsamad', everyAyah: 'Abdul_Basit_Murattal_192kbps', en: 'Abdul Basit Abdus Samad', ar: 'عبد الباسط عبد الصمد', shortEn: 'Abdul Basit', shortAr: 'عبد الباسط', photo: 'abdulbasit', everyAyahOnly: true },
-  { id: 'abdulbasit-mujawwad', everyAyah: 'Abdul_Basit_Mujawwad_128kbps', en: 'Abdul Basit (Mujawwad)', ar: 'عبد الباسط عبد الصمد (المجود)', shortEn: 'Abdul Basit (Muj.)', shortAr: 'عبد الباسط (مجود)', photo: 'abdulbasit', everyAyahOnly: true },
-  { id: 'ar.abdurrahmaansudais', everyAyah: 'Abdurrahmaan_As-Sudais_192kbps', en: 'Abdurrahman As-Sudais', ar: 'عبد الرحمن السديس', shortEn: 'As-Sudais', shortAr: 'السديس', photo: 'sudais', everyAyahOnly: true },
-  { id: 'ar.saoodshuraym', everyAyah: 'Saood_ash-Shuraym_128kbps', en: 'Saood Ash-Shuraym', ar: 'سعود الشريم', shortEn: 'Ash-Shuraym', shortAr: 'الشريم', photo: 'shuraym', everyAyahOnly: true },
+  { id: 'minshawi', timings: 9, everyAyah: 'Minshawy_Murattal_128kbps', en: 'Mohamed Siddiq Al-Minshawi', ar: 'محمد صديق المنشاوي', shortEn: 'Al-Minshawi', shortAr: 'المنشاوي', photo: 'minshawi', everyAyahOnly: true },
+  { id: 'minshawi-mujawwad', timings: 8, everyAyah: 'Minshawy_Mujawwad_192kbps', en: 'Al-Minshawi (Mujawwad)', ar: 'محمد صديق المنشاوي (المجود)', shortEn: 'Al-Minshawi (Muj.)', shortAr: 'المنشاوي (مجود)', photo: 'minshawi', everyAyahOnly: true },
+  { id: 'ar.abdulsamad', timings: 2, everyAyah: 'Abdul_Basit_Murattal_192kbps', en: 'Abdul Basit Abdus Samad', ar: 'عبد الباسط عبد الصمد', shortEn: 'Abdul Basit', shortAr: 'عبد الباسط', photo: 'abdulbasit', everyAyahOnly: true },
+  { id: 'abdulbasit-mujawwad', timings: 1, everyAyah: 'Abdul_Basit_Mujawwad_128kbps', en: 'Abdul Basit (Mujawwad)', ar: 'عبد الباسط عبد الصمد (المجود)', shortEn: 'Abdul Basit (Muj.)', shortAr: 'عبد الباسط (مجود)', photo: 'abdulbasit', everyAyahOnly: true },
+  { id: 'ar.abdurrahmaansudais', timings: 3, everyAyah: 'Abdurrahmaan_As-Sudais_192kbps', en: 'Abdurrahman As-Sudais', ar: 'عبد الرحمن السديس', shortEn: 'As-Sudais', shortAr: 'السديس', photo: 'sudais', everyAyahOnly: true },
+  { id: 'ar.saoodshuraym', timings: 10, everyAyah: 'Saood_ash-Shuraym_128kbps', en: 'Saood Ash-Shuraym', ar: 'سعود الشريم', shortEn: 'Ash-Shuraym', shortAr: 'الشريم', photo: 'shuraym', everyAyahOnly: true },
   { id: 'ar.mahermuaiqly', everyAyah: 'MaherAlMuaiqly128kbps', en: 'Maher Al Muaiqly', ar: 'ماهر المعيقلي', shortEn: 'Al-Muaiqly', shortAr: 'المعيقلي', photo: 'muaiqly', everyAyahOnly: true },
   { id: 'yasser-dosari', everyAyah: 'Yasser_Ad-Dussary_128kbps', en: 'Yasser Ad-Dosari', ar: 'ياسر الدوسري', shortEn: 'Ad-Dosari', shortAr: 'الدوسري', photo: 'dosari', everyAyahOnly: true },
   { id: 'abdullah-juhany', everyAyah: 'Abdullaah_3awwaad_Al-Juhaynee_128kbps', en: 'Abdullah Awad Al-Juhany', ar: 'عبد الله عواد الجهني', shortEn: 'Al-Juhany', shortAr: 'الجهني', photo: 'juhany', everyAyahOnly: true },
   { id: 'saad-ghamdi', everyAyah: 'Ghamadi_40kbps', en: 'Saad Al-Ghamdi', ar: 'سعد الغامدي', shortEn: 'Al-Ghamdi', shortAr: 'الغامدي', photo: 'ghamdi', everyAyahOnly: true },
   { id: 'ahmed-ajmi', everyAyah: 'ahmed_ibn_ali_al_ajamy_128kbps', en: 'Ahmed Al-Ajmi', ar: 'أحمد بن علي العجمي', shortEn: 'Al-Ajmi', shortAr: 'العجمي', everyAyahOnly: true },
   { id: 'nasser-qatami', everyAyah: 'Nasser_Alqatami_128kbps', en: 'Nasser Al-Qatami', ar: 'ناصر القطامي', shortEn: 'Al-Qatami', shortAr: 'القطامي', photo: 'qatami', everyAyahOnly: true },
-  { id: 'ar.shaatree', everyAyah: 'Abu_Bakr_Ash-Shaatree_128kbps', en: 'Abu Bakr Ash-Shaatree', ar: 'أبو بكر الشاطري', shortEn: 'Ash-Shaatree', shortAr: 'الشاطري' },
+  { id: 'ar.shaatree', timings: 4, everyAyah: 'Abu_Bakr_Ash-Shaatree_128kbps', en: 'Abu Bakr Ash-Shaatree', ar: 'أبو بكر الشاطري', shortEn: 'Ash-Shaatree', shortAr: 'الشاطري' },
   { id: 'ar.muhammadayyoub', everyAyah: 'Muhammad_Ayyoub_128kbps', en: 'Muhammad Ayyoub', ar: 'محمد أيوب', shortEn: 'Ayyoub', shortAr: 'محمد أيوب' },
   { id: 'ar.hudhaify', everyAyah: 'Hudhaify_128kbps', en: 'Ali Al-Hudhaify', ar: 'علي بن عبدالرحمن الحذيفي', shortEn: 'Al-Hudhaify', shortAr: 'الحذيفي', photo: 'hudhaify' },
 ];

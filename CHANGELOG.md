@@ -4,6 +4,15 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 29, 2026
 
+### v143
+- On a computer, click a word to hear it and see its meaning, in English or in Arabic from Al-Siraj
+- The ⋯ menu next to the meaning plays from that verse or word, moves the bookmark, saves the verse or opens Study Mode
+- On a computer, double-click a verse or click its number to study it, and click a surah's banner for its information
+- On a computer, scrolling and page view are now one Mushaf View: a wider, justified page in the printed mushaf's lettering
+- Hide the bars with the new eye button on a computer; Esc brings them back
+- The welcome guide on a computer explains the mouse clicks
+- Classic Page View is now called Mushaf View on phones too
+
 ### v142
 - The search box is back above the surah list: find a surah by name, meaning, number or a verse like 2:255
 - Common spellings of surah names now work, such as Yasin, An-Nur and Ad-Duha

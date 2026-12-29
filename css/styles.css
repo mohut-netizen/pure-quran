@@ -406,7 +406,7 @@ html:not([dir="rtl"]) .nav-pill-surah.is-calligraphy {
   height: 34px;
 }
 
-/* Lock viewport scrolling/rubber-banding completely in Classic Page View */
+/* Lock viewport scrolling/rubber-banding completely in one-screen Mushaf View */
 body.mode-page {
   overflow: hidden;
   overscroll-behavior: none;
@@ -622,7 +622,7 @@ html[dir="rtl"] .layout-menu {
   border-top: 1px solid var(--border);
 }
 
-/* Classic Page View sizes its own text */
+/* One-screen Mushaf View sizes its own text */
 body.mode-page .menu-text-sizes {
   display: none;
 }
@@ -779,6 +779,64 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
   unicode-bidi: isolate;
   text-rendering: optimizeLegibility;
   font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+/* Desktop: Continuous Scroll shows the mushaf's own pages and lines, sized by the text size setting.
+   The condition matches desktopQuery in js/store.js. */
+.continuous-view.is-mushaf {
+  --flow-size: min(calc(var(--quran-font-size) * 1.25), calc((100vw - 60px) / 16.6));
+  max-width: none;
+}
+
+.is-mushaf .mushaf-page-body {
+  --mushaf-page-font-size: var(--flow-size);
+  --mushaf-column: calc(var(--flow-size) * 16.6);
+  --mushaf-line-height: calc(var(--flow-size) * 1.95);
+  display: block;
+  overflow: visible;
+  padding: 0;
+}
+
+/* The simple lettering is wider */
+.is-mushaf .mushaf-lines:not(.is-print) {
+  font-size: calc(var(--flow-size) * 0.9);
+}
+
+.is-mushaf .page-break-divider {
+  max-width: calc(var(--flow-size) * 16.6);
+  margin-inline: auto;
+}
+
+.is-font-loading .mushaf-lines {
+  visibility: hidden;
+}
+
+@media (min-width: 860px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
+  html [data-setting-mode="page"][data-setting-mode],
+  html [data-ob-mode="page"][data-ob-mode],
+  .not-desktop.not-desktop {
+    display: none;
+  }
+
+  /* The bottom bar and the Tajweed color key are as wide as the top bar */
+  .chrome-bottom .chrome-bottom-inner,
+  .tajweed-mini-legend .tj-mini-grid {
+    max-width: 920px;
+    padding-inline: 14px;
+  }
+  .chrome-bottom .tajweed-mini-legend {
+    padding-inline: 0;
+  }
+  .tajweed-mini-legend .tj-mini-grid {
+    display: flex;
+    justify-content: space-between;
+  }
+}
+
+@media not all and (min-width: 860px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
+  .desktop-only.desktop-only {
+    display: none;
+  }
 }
 
 /* Translation Mode: one verse after another, each with its translation */
@@ -1089,7 +1147,7 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
 }
 
 /* ============================================================
-   Classic Page View (Mushaf Mode — Exact 1-Screen Auto-Fit)
+   Mushaf View (Exact 1-Screen Auto-Fit)
    ============================================================ */
 .page-view {
   position: fixed;
@@ -1098,7 +1156,7 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
   width: 100%;
   padding-top: calc(var(--chrome-h) + var(--safe-top) + 8px);
   /* The bottom bar's space stays reserved while it is hidden, so the page never moves.
-     The Tajweed color key has no space of its own: it covers the last line while shown. */
+     On phones the Tajweed color key has no space of its own: it covers the last line while shown. */
   padding-bottom: calc(56px + var(--safe-bottom));
   padding-left: max(8px, var(--safe-left));
   padding-right: max(8px, var(--safe-right));
@@ -1365,6 +1423,13 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
   .page-stage {
     max-width: min(900px, calc(100% - 132px));
   }
+  /* The Tajweed color key fits on one row here, above the bottom bar and clear of the last line */
+  .tajweed-mini-legend .tj-mini-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  body.tajweed-enabled .page-view {
+    padding-bottom: calc(56px + 28px + var(--safe-bottom));
+  }
 }
 
 /* Backup layout, used when the 15-line data cannot load: same letter size, scrolls if long */
@@ -1374,7 +1439,7 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
   touch-action: pan-y;
 }
 
-/* Landscape optimization for Classic Page View & Scroll */
+/* Landscape optimization for one-screen Mushaf View & Scroll */
 @media (orientation: landscape) and (max-height: 600px) {
   .mushaf-page-body {
     overflow-y: auto;
@@ -1497,6 +1562,162 @@ html[lang="ar"] .hint-bubble {
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+}
+
+/* Reading with a mouse: click a word to hear it and see its meaning (js/word-peek.js) */
+.word-peek {
+  position: fixed;
+  z-index: 50;
+  max-width: min(320px, calc(100vw - 16px));
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* The meaning and the menu button are separate blocks, so the dots don't read as part of the text */
+.word-peek-text,
+.word-peek-more {
+  min-height: 34px;
+  border-radius: 10px;
+  background: var(--text-primary);
+  color: var(--bg-page);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+}
+
+.word-peek-text {
+  padding: 7px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: center;
+}
+
+.word-peek-arabic {
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.word-peek-arabic:not(.hidden) + .word-peek-translation:not(.hidden) {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.word-peek-more {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+}
+
+.word-peek-more:hover,
+.word-peek-more[aria-expanded="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.word-peek-more svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* The clicked word */
+.word-mark {
+  position: fixed;
+  z-index: 1;
+  border-radius: 8px;
+  background: var(--gold-border);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.word-menu {
+  position: fixed;
+  z-index: 51;
+  min-width: 232px;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+}
+
+.word-menu .sheet-more-item:disabled {
+  opacity: 0.6;
+  cursor: default;
+  background: transparent;
+}
+
+.word-menu .sheet-more-item small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.word-menu .sheet-more-item small:empty {
+  display: none;
+}
+
+.word-switch {
+  position: relative;
+  width: 32px;
+  height: 19px;
+  margin-inline-start: auto;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background-color 0.16s ease;
+}
+
+.word-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.16s ease;
+}
+
+.word-switch.is-on {
+  background: var(--accent);
+}
+
+.word-switch.is-on::after {
+  transform: translateX(13px);
+}
+
+#btn-focus {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #btn-focus {
+    display: inline-flex;
+  }
+
+  /* Double click always opens Study Mode */
+  .touch-only {
+    display: none;
+  }
+
+  .surah-banner,
+  .verse-ref {
+    cursor: pointer;
+  }
+
+  .ayah-orb:hover .orb-fill {
+    fill: var(--gold-border);
+  }
+
+  .verse-ref:hover {
+    color: var(--text-primary);
+  }
 }
 
 .toast {

@@ -10,6 +10,7 @@ import {
   adaptToLanguageSwitch,
   getHiddenTabs,
   getSavedVerse,
+  getReadingMode,
   getState,
   getVisibleTabs,
   importSavedVerses,
@@ -1136,7 +1137,7 @@ export class ModalsController {
       b.setAttribute('aria-pressed', String(isActive));
     });
     document.querySelectorAll('[data-setting-mode]').forEach((b) => {
-      const isActive = b.dataset.settingMode === state.readingMode;
+      const isActive = b.dataset.settingMode === getReadingMode();
       b.classList.toggle('active', isActive);
       b.setAttribute('aria-pressed', String(isActive));
     });
@@ -1147,8 +1148,8 @@ export class ModalsController {
 
     document.getElementById('slider-quran-size').value = String(state.quranFontSize);
     document.getElementById('val-quran-size').textContent = t('sizePx', { size: state.quranFontSize });
-    // Classic Page View sizes its own text, so the slider would do nothing there
-    const isPageView = state.readingMode === 'page';
+    // One-screen Mushaf View sizes its own text, so the slider would do nothing there
+    const isPageView = getReadingMode() === 'page';
     for (const id of ['val-quran-size', 'quran-size-row', 'preview-arabic']) {
       document.getElementById(id).classList.toggle('hidden', isPageView);
     }
@@ -1157,7 +1158,7 @@ export class ModalsController {
     document.getElementById('val-study-size').textContent = t('sizePx', { size: state.studyFontSize });
 
     // The layout menu shows only the options for text on screen
-    const isTranslation = state.readingMode === 'translation';
+    const isTranslation = getReadingMode() === 'translation';
     document.getElementById('menu-slider-quran-size').value = String(state.quranFontSize);
     document.getElementById('menu-slider-study-size').value = String(state.studyFontSize);
     const isArabicShown = !isTranslation || state.translationView.arabic;

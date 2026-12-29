@@ -119,7 +119,8 @@ export class AudioPlayer {
     }
   }
 
-  async play({ surah, ayah, mode = null, range = null }) {
+  /** `startAt`: seconds into the first verse. */
+  async play({ surah, ayah, mode = null, range = null, startAt = 0 }) {
     if (mode) this.mode = mode;
     if (range) this.range = { ...range };
 
@@ -138,6 +139,11 @@ export class AudioPlayer {
     const url = this.buildUrl(s, a);
     this.audio.src = url;
     this.audio.playbackRate = this.getSpeed();
+    if (startAt) {
+      this.audio.addEventListener('loadedmetadata', () => {
+        if (token === this.playToken) this.audio.currentTime = startAt;
+      }, { once: true });
+    }
     this.emitState();
 
     try {
@@ -158,8 +164,8 @@ export class AudioPlayer {
     return this.play({ surah, ayah, mode: 'single' });
   }
 
-  playFrom({ surah, ayah }) {
-    return this.play({ surah, ayah, mode: this.getPreferredMode() });
+  playFrom({ surah, ayah, startAt = 0 }) {
+    return this.play({ surah, ayah, startAt, mode: this.getPreferredMode() });
   }
 
   playRange({ surah, fromAyah, toAyah }) {

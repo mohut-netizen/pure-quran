@@ -1,7 +1,9 @@
 import { escapeHtml } from './api.js';
 import {
   applyFirstRunDefaults,
+  getReadingMode,
   getState,
+  mouseQuery,
   setLanguage,
   setOnboardingCompleted,
   setTypography,
@@ -18,6 +20,9 @@ const MODES = [
   ['translation', 'modeTranslationFull'],
 ];
 
+const modeName = (icon, label, cls = '') =>
+  `<svg class="mode-icon ${cls}" aria-hidden="true"><use href="#icon-mode-${icon}"/></svg><span class="${cls}">${escapeHtml(t(label))}</span>`;
+
 const GESTURES = [
   {
     title: 'obGestureTap',
@@ -33,6 +38,21 @@ const GESTURES = [
     title: 'obGestureHold',
     desc: 'obGestureHoldDesc',
     icon: '<path d="M12 6.5C10 5 7 4.5 3.5 4.5v13.5c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.5C17 4.5 14 5 12 6.5zM12 6.5V20"/>',
+  },
+];
+
+// What differs with a mouse
+const MOUSE_GESTURES = [
+  { ...GESTURES[2], title: 'obMouseStudy', desc: 'obMouseStudyDesc' },
+  {
+    title: 'obMouseWord',
+    desc: 'obMouseWordDesc',
+    icon: '<path d="M9 9l5 12 1.8-5.2L21 14 9 9zM7.2 2.2 8 5.1M5.1 8l-2.9-.8M14 4.1 12 6M6 12l-1.9 2"/>',
+  },
+  {
+    title: 'obMouseHide',
+    desc: 'obMouseHideDesc',
+    icon: '<path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-2.6 3.5M6.6 6.6A16.6 16.6 0 0 0 2.5 12S6 19 12 19a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/>',
   },
 ];
 
@@ -158,10 +178,12 @@ export class OnboardingController {
     }
 
     if (this.step === 2) {
+      const touchGestures =
+        state.doubleTap === 'save' ? GESTURES : GESTURES.map((g) => (g.title === 'obGestureDouble' ? DOUBLE_TAP_BOOKMARK : g));
       return `
-        <h2 class="ob-title">${escapeHtml(t('obGesturesTitle'))}</h2>
+        <h2 class="ob-title">${escapeHtml(t(mouseQuery.matches ? 'obMouseTitle' : 'obGesturesTitle'))}</h2>
         <ul class="ob-gestures">
-          ${(state.doubleTap === 'save' ? GESTURES : GESTURES.map((g) => (g.title === 'obGestureDouble' ? DOUBLE_TAP_BOOKMARK : g))).map(({ title, desc, icon }) => `
+          ${(mouseQuery.matches ? MOUSE_GESTURES : touchGestures).map(({ title, desc, icon }) => `
             <li class="ob-gesture">
               <span class="ob-gesture-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>
@@ -176,7 +198,7 @@ export class OnboardingController {
     }
 
     const activeTheme = state.theme.mode === 'sepia' || state.theme.mode === 'dark' ? state.theme.mode : 'light';
-    const isPage = state.readingMode === 'page';
+    const isPage = getReadingMode() === 'page';
 
     return `
       <div class="ob-setup">
@@ -185,7 +207,9 @@ export class OnboardingController {
         <div class="ob-setup-group">
           <span class="ob-setup-label">${escapeHtml(t('settingsReaderLayout'))}</span>
           <div class="segmented ob-segmented" role="group" aria-label="${escapeHtml(t('ariaDefaultReadingMode'))}">
-            ${MODES.map(([mode, label]) => `<button type="button" class="seg-btn${mode === state.readingMode ? ' active' : ''}" data-ob-mode="${mode}"><svg class="mode-icon" aria-hidden="true"><use href="#icon-mode-${mode}"/></svg><span>${escapeHtml(t(label))}</span></button>`).join('')}
+            ${MODES.map(([mode, label]) => `<button type="button" class="seg-btn${mode === getReadingMode() ? ' active' : ''}" data-ob-mode="${mode}">${
+              mode === 'scroll' ? modeName(mode, label, 'not-desktop') + modeName('page', 'modePageFull', 'desktop-only') : modeName(mode, label)
+            }</button>`).join('')}
           </div>
         </div>
 
@@ -226,7 +250,7 @@ export class OnboardingController {
           }
         </div>
         ${
-          state.readingMode === 'translation'
+          getReadingMode() === 'translation'
             ? `
         <div class="ob-setup-group">
           <div class="slider-header ob-slider-header">
@@ -282,7 +306,7 @@ export class OnboardingController {
       });
     });
 
-    // Bind Step 2 text size sliders: Arabic (not in Classic Page View) and translation (Translation Mode only)
+    // Bind Step 2 text size sliders: Arabic (not in one-screen Mushaf View) and translation (Translation Mode only)
     [
       ['quran-size', 'quranFontSize', '--quran-font-size'],
       ['study-size', 'studyFontSize', '--study-font-size'],

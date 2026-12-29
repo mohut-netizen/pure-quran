@@ -1,10 +1,11 @@
+import { WordPeek, findWordAt } from './word-peek.js';
 import { TOTAL_PAGES, getSurahMeta, pageOfVerse, renderAyahOrb } from './meta.js';
 import { fetchPage, fetchPageEdition, fetchPageTajweed, fetchPageTransliteration, fetchV4Layout, fetchPageWords, fetchVerse, stripLeadingBismillah, normalizeForKfgqpc, renderTajweedHtml, CANONICAL_BISMILLAH, escapeHtml } from './api.js';
-import { getReaderTranslation, getState, setLastPosition, setReadingMode } from './store.js';
+import { desktopQuery, getReaderTranslation, getReadingMode, getState, setLastPosition, setReadingMode } from './store.js';
 import { formatSurahName, t } from './i18n.js';
-import { loadPrintFont } from './print-font.js';
+import { hasPrintFont, loadPrintFont } from './print-font.js';
 
-// Classic Page View grid, in letter heights (em)
+// One-screen Mushaf View grid, in letter heights (em)
 const PAGE_LINES = 15;
 const SIMPLE_GRID = {
   column: 18, // half of the print's lines fit in 16em
@@ -62,7 +63,18 @@ function savedVerseClasses() {
 }
 
 export class QuranReader {
-  constructor({ onOpenVerse, onOpenSurahInfo, onDoubleTapVerse, onToast, onHudUpdate }) {
+  constructor({ onOpenVerse, onOpenSurahInfo, onDoubleTapVerse, wordPeek, onToast, onHudUpdate }) {
+    this.wordPeek = new WordPeek({
+      ...wordPeek,
+      onError: onToast,
+      actions: {
+        ...wordPeek.actions,
+        study: ({ surah, ayah }) => {
+          this.setSelectedVerse(surah, ayah);
+          this.onOpenVerse({ surah, ayah, page: pageOfVerse(surah, ayah) });
+        },
+      },
+    });
     this.onOpenSurahInfo = onOpenSurahInfo;
     this.onOpenVerse = onOpenVerse;
     this.onDoubleTapVerse = onDoubleTapVerse;
@@ -124,24 +136,22 @@ export class QuranReader {
 
   /** `linked`: the verse of a shared link the app was opened with, in place of where the reader was. */
   async init(linked = null) {
-    const mode = getState().readingMode;
+    const mode = getReadingMode();
     this.applyModeClasses(mode);
     const pos = getState().lastPosition;
     if (linked) await this.jumpTo({ ...linked, highlight: true });
     else await this.jumpTo({ page: pos.page, surah: pos.surah, ayah: pos.ayah, offset: pos.offset, highlight: false });
     // Text set before its font arrives changes height
     document.fonts?.ready.then(() => {
-      if (getState().readingMode !== 'page' && this.hasJumpTarget()) this.scrollToJumpTarget();
+      if (getReadingMode() !== 'page' && this.hasJumpTarget()) this.scrollToJumpTarget();
     });
   }
 
   /** Saves the exact scroll place, so the app reopens where the reader left off. */
   savePlace() {
     clearTimeout(this.savePlaceTimer);
-    if (getState().readingMode === 'page' || this.hasJumpTarget()) return;
-    const rect = this.contPages
-      .querySelector(`.ayah-span[data-surah="${this.currentSurah}"][data-ayah="${this.currentAyah}"]`)
-      ?.getBoundingClientRect();
+    if (getReadingMode() === 'page' || this.hasJumpTarget()) return;
+    const rect = this.verseRect(this.currentSurah, this.currentAyah);
     if (!rect?.height) return;
     setLastPosition({
       surah: this.currentSurah,
@@ -165,6 +175,16 @@ export class QuranReader {
   }
 
   initObservers() {
+    // Fonts of pages scrolled far away are dropped; they return before the page does
+    this.printObserver = new IntersectionObserver(
+      (entries) => entries.forEach((entry) => entry.isIntersecting && this.restorePrintFont(entry.target)),
+      { rootMargin: '100% 0px 100% 0px' }
+    );
+    desktopQuery.addEventListener('change', () => {
+      this.applyModeClasses(getReadingMode());
+      this.jumpTo({ page: this.currentPage, surah: this.currentSurah, ayah: this.currentAyah, highlight: false, smooth: false });
+    });
+
     this.sentinelObserver = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) this.loadNearbyPages();
@@ -177,7 +197,7 @@ export class QuranReader {
     window.addEventListener(
       'scroll',
       () => {
-        if (getState().readingMode === 'page') return;
+        if (getReadingMode() === 'page') return;
         clearTimeout(this.savePlaceTimer);
         this.savePlaceTimer = setTimeout(() => this.savePlace(), 250);
         if (this.scrollTick) return;
@@ -200,7 +220,8 @@ export class QuranReader {
   }
 
   bindEvents() {
-    // Long-press a verse to open Study Mode, double-tap to bookmark (or save) it; single-tap toggles chrome bars
+    // Long-press a verse to open Study Mode, double-tap to bookmark (or save) it; single-tap toggles chrome bars.
+    // With a mouse, a click says a word, or opens Study Mode on a verse number and the Surah Card on a banner.
     this.root.addEventListener('pointerdown', (e) => this.handlePointerDown(e));
     this.root.addEventListener('pointermove', (e) => this.handlePointerMove(e));
     this.root.addEventListener('pointerup', (e) => this.handlePointerUp(e));
@@ -208,6 +229,7 @@ export class QuranReader {
 
     // Prevent native iOS context menu during long-press; on desktop right-click opens Verse Sheet
     this.root.addEventListener('contextmenu', (e) => {
+      this.wordPeek.close();
       const ayahEl = e.target.closest('.ayah-span');
       if (!ayahEl) return;
       e.preventDefault();
@@ -234,7 +256,7 @@ export class QuranReader {
       }
     });
 
-    // Classic Page View arrow buttons (RTL: right arrow = prev page, left arrow = next page)
+    // One-screen Mushaf View arrow buttons (RTL: right arrow = prev page, left arrow = next page)
     this.btnPrevPage.addEventListener('click', (e) => {
       e.stopPropagation();
       this.turnPage(-1);
@@ -244,7 +266,7 @@ export class QuranReader {
       this.turnPage(1);
     });
 
-    // Classic Page View swipe gestures (clean page turn, no manual card dragging).
+    // One-screen Mushaf View swipe gestures (clean page turn, no manual card dragging).
     // Uses Pointer Events so both mobile touch and desktop mouse/trackpad switch pages cleanly.
     this.pageView.addEventListener('pointerdown', (e) => this.handlePagePointerDown(e));
     this.pageView.addEventListener('pointermove', (e) => this.handlePagePointerMove(e));
@@ -254,17 +276,17 @@ export class QuranReader {
       if (this.swipeLocked === 'h' && e.cancelable) e.preventDefault();
     }, { passive: false });
 
-    // Re-fit Classic Page View whenever its space changes (window resize, rotation, Tajweed
+    // Re-fit one-screen Mushaf View whenever its space changes (window resize, rotation, Tajweed
     // legend). Hiding the bars does not change its space, so the page stays still.
     this.fitTimer = null;
     new ResizeObserver(() => {
-      if (getState().readingMode !== 'page') return;
+      if (getReadingMode() !== 'page') return;
       clearTimeout(this.fitTimer);
       this.fitTimer = setTimeout(() => this.fitMushafPage(), 60);
     }).observe(this.pageBody);
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
-        if (getState().readingMode === 'page') this.fitMushafPage();
+        if (getReadingMode() === 'page') this.fitMushafPage();
       });
     }
   }
@@ -272,6 +294,10 @@ export class QuranReader {
   handlePointerDown(e) {
     if (e.target.closest('button, input, a')) return;
     if (e.button !== undefined && e.button !== 0) return;
+
+    // Clicking away from a word's meaning only closes it
+    this.closedWordPeek = this.wordPeek.isOpen;
+    this.wordPeek.close();
 
     this.pointerStartX = e.clientX;
     this.pointerStartY = e.clientY;
@@ -282,7 +308,8 @@ export class QuranReader {
 
     if (ayahEl) {
       this.longPressTarget = ayahEl;
-      ayahEl.classList.add('pressing');
+      // With a mouse the click itself marks the word
+      if (e.pointerType !== 'mouse') ayahEl.classList.add('pressing');
       this.longPressTimer = setTimeout(() => {
         this.longPressTriggered = true;
         ayahEl.classList.remove('pressing');
@@ -339,10 +366,19 @@ export class QuranReader {
     if (ayahEl) {
       const s = Number(ayahEl.dataset.surah);
       const a = Number(ayahEl.dataset.ayah);
-      const key = `${s}:${a}`;
+      const isMouse = e.pointerType === 'mouse';
+      if (isMouse && e.target.closest('.ayah-orb, .verse-ref, .mushaf-word.is-verse-end')) {
+        this.setSelectedVerse(s, a);
+        this.onOpenVerse({ surah: s, ayah: a, page: Number(ayahEl.dataset.page) });
+        return;
+      }
+      const word = isMouse ? findWordAt(ayahEl, e.clientX, e.clientY) : null;
+      // With a mouse, two quick clicks on different words are not a double click
+      const key = `${s}:${a}:${word?.position || 0}`;
       const now = Date.now();
 
-      // Double-tap on the same verse moves the bookmark to it, or saves it, as chosen in Settings
+      // Double-tap on the same verse moves the bookmark to it, or saves it, as chosen in Settings.
+      // A double click with a mouse opens Study Mode.
       if (this.lastVerseTapKey === key && now - this.lastVerseTapTime < 280) {
         this.lastVerseTapTime = 0;
         this.lastVerseTapKey = null;
@@ -351,6 +387,11 @@ export class QuranReader {
           this.singleTapTimer = null;
         }
         this.clearSelection();
+        if (isMouse) {
+          this.setSelectedVerse(s, a);
+          this.onOpenVerse({ surah: s, ayah: a, page: Number(ayahEl.dataset.page) });
+          return;
+        }
         if (navigator.vibrate) {
           try { navigator.vibrate(10); } catch {}
         }
@@ -361,6 +402,12 @@ export class QuranReader {
       this.lastVerseTapTime = now;
       this.lastVerseTapKey = key;
       if (this.singleTapTimer) clearTimeout(this.singleTapTimer);
+      this.singleTapTimer = null;
+      if (word) {
+        this.wordPeek.open(word);
+        return;
+      }
+      if (isMouse && this.closedWordPeek) return;
       this.singleTapTimer = setTimeout(() => {
         document.body.classList.toggle('chrome-hidden');
         this.singleTapTimer = null;
@@ -374,6 +421,14 @@ export class QuranReader {
     if (this.singleTapTimer) {
       clearTimeout(this.singleTapTimer);
       this.singleTapTimer = null;
+    }
+    if (e.pointerType === 'mouse') {
+      const banner = e.target.closest('[data-surah-banner]');
+      if (banner) {
+        this.onOpenSurahInfo(Number(banner.dataset.surahBanner));
+        return;
+      }
+      if (this.closedWordPeek) return;
     }
     document.body.classList.toggle('chrome-hidden');
   }
@@ -397,7 +452,7 @@ export class QuranReader {
   }
 
   handlePagePointerDown(e) {
-    if (getState().readingMode !== 'page' || !e.isPrimary) return;
+    if (getReadingMode() !== 'page' || !e.isPrimary) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.target.closest('button')) return;
     this.swipeActive = true;
@@ -522,7 +577,7 @@ export class QuranReader {
                 normalizeForKfgqpc(w.text, { nextWordStartsWithBa }),
                 getState().tajweedEnabled ? w.tajweedHtml : null
               );
-          return `<span class="${cls.join(' ')}" tabindex="${w.isEnd ? '0' : '-1'}" role="button" aria-label="${escapeHtml(t('ariaAyahLabel', { surah: w.surah, ayah: w.ayah }))}" data-surah="${w.surah}" data-ayah="${w.ayah}" data-page="${pageNum}" data-juz="${w.juz}">${content}</span>`;
+          return `<span class="${cls.join(' ')}" tabindex="${w.isEnd ? '0' : '-1'}" role="button" aria-label="${escapeHtml(t('ariaAyahLabel', { surah: w.surah, ayah: w.ayah }))}" data-surah="${w.surah}" data-ayah="${w.ayah}" data-page="${pageNum}" data-juz="${w.juz}"${w.isEnd ? '' : ` data-word="${w.position}"`}>${content}</span>`;
         }).join('');
         rowsHtml.push(`<div class="mushaf-line mushaf-line-ayah${isCentered || isRoundPage ? ' is-centered' : ' is-justified'}" dir="rtl" lang="ar">${inner}</div>`);
       }
@@ -535,8 +590,8 @@ export class QuranReader {
 
   /** What the scrolling pages show: changes with the layout, the translation and its options. */
   contentKey() {
-    const { readingMode, translationView } = getState();
-    if (readingMode !== 'translation') return 'scroll';
+    const { translationView } = getState();
+    if (getReadingMode() !== 'translation') return desktopQuery.matches ? 'mushaf' : 'scroll';
     return ['translation', getReaderTranslation().id, translationView.arabic, translationView.transliteration].join();
   }
 
@@ -607,9 +662,13 @@ export class QuranReader {
     }
 
     if (!isPageMode) {
-      html += `<div class="page-break-divider" data-break-page="${pageNum}"><span class="page-break-pill" aria-label="${escapeHtml(t('pageLabel', { page: pageNum }))}">${pageNum}</span></div>`;
+      html += this.pageBreakHtml(pageNum);
     }
     return html;
+  }
+
+  pageBreakHtml(pageNum) {
+    return `<div class="page-break-divider" data-break-page="${pageNum}"><span class="page-break-pill" aria-label="${escapeHtml(t('pageLabel', { page: pageNum }))}">${pageNum}</span></div>`;
   }
 
   async renderContinuousFromPage(targetPage, { scrollToVerse = null, offset = 0, highlight = false } = {}) {
@@ -628,7 +687,10 @@ export class QuranReader {
     try {
       const [ayahs, block] = await Promise.all([fetchPage(p), this.fetchScrollBlock(p)]);
       if (request !== this.contRequest) return; // a newer jump has started since
+      this.printObserver.disconnect();
+      this.contView.classList.toggle('is-mushaf', this.shownContent === 'mushaf');
       this.contPages.replaceChildren(block);
+      this.fitScrollBlock(block);
       this.loadedPages.push(p);
       // Room to scroll any verse to the top before the next page arrives. Not at the very end,
       // where too little text follows for that anyway.
@@ -670,14 +732,24 @@ export class QuranReader {
   scrollToJumpTarget() {
     const { page, verse, offset, smooth } = this.jumpTarget;
     // A surah's first verse is shown with its title, unless returning to an exact place
-    const el =
-      (verse?.ayah === 1 && !offset && this.contPages.querySelector(`[data-surah-banner="${verse.surah}"]`)) ||
-      (verse && this.contPages.querySelector(`.ayah-span[data-surah="${verse.surah}"][data-ayah="${verse.ayah}"]`)) ||
-      this.contPages.querySelector(`.scroll-page-block[data-page="${page}"]`);
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
+    const start =
+      verse?.ayah === 1 && !offset && this.contPages.querySelector(`[data-surah-banner="${verse.surah}"]`);
+    const rect =
+      (start && start.getBoundingClientRect()) ||
+      (verse && this.verseRect(verse.surah, verse.ayah)) ||
+      this.contPages.querySelector(`.scroll-page-block[data-page="${page}"]`)?.getBoundingClientRect();
+    if (!rect) return;
     const top = window.scrollY + rect.top + offset * rect.height - this.readingTop();
     window.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'instant' });
+  }
+
+  /** Where a loaded verse is on screen, also when each of its words is separate; null if not loaded. */
+  verseRect(surah, ayah) {
+    const parts = this.contPages.querySelectorAll(`.ayah-span[data-surah="${surah}"][data-ayah="${ayah}"]`);
+    if (!parts.length) return null;
+    const { top } = parts[0].getBoundingClientRect();
+    const { bottom } = parts[parts.length - 1].getBoundingClientRect();
+    return { top, bottom, height: bottom - top };
   }
 
   /** Where the text starts below the top bar. */
@@ -715,7 +787,7 @@ export class QuranReader {
 
   /** Loads the previous or next page whenever the text's start or end is near the screen. */
   loadNearbyPages() {
-    if (getState().readingMode === 'page' || !this.loadedPages.length) return;
+    if (getReadingMode() === 'page' || !this.loadedPages.length) return;
     // After a failure (offline), wait before trying again
     if (Date.now() - this.lastLoadFailure < 4000) return;
     const rect = this.contPages.getBoundingClientRect();
@@ -752,6 +824,7 @@ export class QuranReader {
       this.contPages.style.marginBottom = '';
       if (!block) return;
       this.contPages.appendChild(block);
+      this.fitScrollBlock(block);
       this.loadedPages.push(next);
     });
     if (block) this.loadNearbyPages();
@@ -777,13 +850,72 @@ export class QuranReader {
       this.topLoader.classList.add('hidden');
       if (!block) return;
       this.contPages.prepend(block);
+      this.fitScrollBlock(block);
       this.loadedPages.unshift(prev);
     });
     if (block) this.loadNearbyPages();
   }
 
+  /** A page's 15 lines as printed: { html, first }, or null without the layout or its words. */
+  async fetchMushafPage(page) {
+    try {
+      const [layout, wordData, family] = await Promise.all([
+        fetchV4Layout(),
+        fetchPageWords(page),
+        loadPrintFont(page).catch(() => null),
+      ]);
+      const pageLines = layout?.[String(page)];
+      const words = wordData?.words;
+      if (!pageLines || !words?.length) return null;
+      // Without its font or glyph codes, the page is still readable in the simple lettering
+      const printFamily = family && words.every((w) => w.glyphs) ? family : null;
+      const html = this.buildV4MushafPageHtml(page, pageLines, words, printFamily);
+      return html && { html, first: words[0] };
+    } catch {
+      return null;
+    }
+  }
+
+  async restorePrintFont(block) {
+    const page = Number(block.dataset.page);
+    if (!block.querySelector('.is-print')) return;
+    const isMissing = !hasPrintFont(page);
+    block.classList.toggle('is-font-loading', isMissing);
+    try {
+      await loadPrintFont(page);
+    } catch {
+      // Offline without a copy: the same page in the simple lettering
+      if (isMissing) await this.redrawBlock(block);
+    }
+    block.classList.remove('is-font-loading');
+  }
+
+  async redrawBlock(block) {
+    block.innerHTML = (await this.fetchScrollBlock(Number(block.dataset.page))).innerHTML;
+    this.fitScrollBlock(block);
+  }
+
+  /** Once a mushaf page is in the document: its long lines are narrowed. Its size is set in the styles. */
+  fitScrollBlock(block) {
+    const lines = block.querySelector('.mushaf-lines');
+    if (!lines) return;
+    this.printObserver.observe(block);
+    const size = parseFloat(getComputedStyle(lines).fontSize);
+    this.fitLines(lines, lines.classList.contains('is-print') ? PRINT_GRID : SIMPLE_GRID, size, lines.clientWidth);
+  }
+
   async fetchScrollBlock(page) {
-    const book = this.shownContent === 'scroll' ? null : getReaderTranslation();
+    if (this.shownContent === 'mushaf') {
+      const mushaf = await this.fetchMushafPage(page);
+      if (mushaf) {
+        const block = document.createElement('div');
+        block.className = 'scroll-page-block';
+        block.dataset.page = String(page);
+        block.innerHTML = `<div class="mushaf-page-body" dir="rtl">${mushaf.html}</div>${this.pageBreakHtml(page)}`;
+        return block;
+      }
+    }
+    const book = getReadingMode() === 'translation' ? getReaderTranslation() : null;
     const [ayahs, tajweedMap, texts, transliteration] = await Promise.all([
       fetchPage(page),
       getState().tajweedEnabled ? fetchPageTajweed(page).catch(() => null) : null,
@@ -799,11 +931,11 @@ export class QuranReader {
   }
 
   /**
-   * Sizes Classic Page View. Every page shares one letter size, column width and line
+   * Sizes one-screen Mushaf View. Every page shares one letter size, column width and line
    * height, worked out from the screen alone, so turning a page never changes them.
    */
   fitMushafPage() {
-    if (getState().readingMode !== 'page') return;
+    if (getReadingMode() !== 'page') return;
     const body = this.pageBody;
     if (!body) return;
 
@@ -828,8 +960,12 @@ export class QuranReader {
     stage.style.setProperty('--mushaf-inset', `${inset.toFixed(2)}px`);
     body.style.setProperty('--mushaf-line-height', `${lineHeight.toFixed(2)}px`);
 
-    // The few lines longer than the column are narrowed slightly instead of shrinking the page
-    const lines = [...body.querySelectorAll('.mushaf-line-ayah')];
+    this.fitLines(body, grid, size, column);
+  }
+
+  /** The few lines longer than the column are narrowed slightly instead of shrinking the page. */
+  fitLines(container, grid, size, column) {
+    const lines = [...container.querySelectorAll('.mushaf-line-ayah')];
     for (const line of lines) {
       line.style.width = '';
       line.style.transform = '';
@@ -844,7 +980,7 @@ export class QuranReader {
     lines.forEach((line, i) => {
       line.classList.remove('is-measuring');
       if (natural[i] <= column) return;
-      line.style.width = `${natural[i].toFixed(2)}px`;
+      line.style.width = `${(natural[i] / size).toFixed(4)}em`;
       line.style.transform = `scaleX(${(column / natural[i]).toFixed(4)})`;
     });
   }
@@ -853,34 +989,9 @@ export class QuranReader {
     const p = Math.max(1, Math.min(TOTAL_PAGES, Number(targetPage)));
     const request = (this.pageRequest = {});
     try {
-      // Load QUL 1441H 15-line layout + exact Quran.com v4 word list in parallel with page metadata
-      let renderedHtml = null;
-      let headerMeta = null;
-      let printFamily = null;
-
-      try {
-        const [layout, wordData, family] = await Promise.all([
-          fetchV4Layout(),
-          fetchPageWords(p),
-          loadPrintFont(p).catch(() => null),
-        ]);
-        const pageLines = layout?.[String(p)];
-        if (pageLines && wordData?.words?.length) {
-          // Without its font or glyph codes, the page is still readable in the simple lettering
-          printFamily = family && wordData.words.every((w) => w.glyphs) ? family : null;
-          renderedHtml = this.buildV4MushafPageHtml(p, pageLines, wordData.words, printFamily);
-          const firstWord = wordData.words[0];
-          if (firstWord) {
-            headerMeta = {
-              surah: firstWord.surah,
-              ayah: firstWord.ayah,
-              juz: firstWord.juz,
-            };
-          }
-        }
-      } catch {
-        // Fallback below to alquran.cloud flow renderer
-      }
+      const mushaf = await this.fetchMushafPage(p);
+      let renderedHtml = mushaf?.html;
+      let headerMeta = mushaf?.first;
 
       if (!renderedHtml || !headerMeta) {
         const [ayahs, tajweedMap] = await Promise.all([
@@ -990,7 +1101,7 @@ export class QuranReader {
   }
 
   async switchMode(nextMode) {
-    if (nextMode === getState().readingMode) return;
+    if (nextMode === getReadingMode()) return;
     const saved = {
       page: this.currentPage,
       surah: this.currentSurah,
@@ -1004,7 +1115,7 @@ export class QuranReader {
   async jumpTo({ page, surah = null, ayah = null, offset = 0, highlight = true, smooth = true }) {
     // Saved positions may hold a page number from the APIs' different page breaks
     if (surah && ayah) page = pageOfVerse(surah, ayah);
-    const mode = getState().readingMode;
+    const mode = getReadingMode();
     const verseRef = surah && ayah ? { surah, ayah } : null;
 
     if (mode !== 'page') {
@@ -1034,16 +1145,14 @@ export class QuranReader {
 
   /** Redraws Translation Mode after its translation or options change, from the verse being read. */
   refreshTranslation() {
-    if (getState().readingMode !== 'translation' || this.shownContent === this.contentKey()) return;
+    if (getReadingMode() !== 'translation' || this.shownContent === this.contentKey()) return;
     this.jumpTo({ page: this.currentPage, surah: this.currentSurah, ayah: this.currentAyah, highlight: false, smooth: false });
   }
 
   /** Marks the verse last studied, moving the reader only if that verse is off screen. */
   returnToVerse({ page, surah, ayah }) {
-    if (getState().readingMode !== 'page') {
-      const rect = this.contPages
-        .querySelector(`.ayah-span[data-surah="${surah}"][data-ayah="${ayah}"]`)
-        ?.getBoundingClientRect();
+    if (getReadingMode() !== 'page') {
+      const rect = this.verseRect(surah, ayah);
       if (rect && rect.bottom > this.readingTop() && rect.top < window.innerHeight - 100) {
         this.flashVerse(surah, ayah);
         return;
@@ -1083,7 +1192,7 @@ export class QuranReader {
     const key = `${surah}:${ayah}`;
     this.playingVerseKey = key;
     const selector = `.ayah-span[data-surah="${surah}"][data-ayah="${ayah}"]`;
-    const mode = getState().readingMode;
+    const mode = getReadingMode();
     const container = mode === 'page' ? this.pageBody : this.contPages;
     let target = container?.querySelector(selector);
     // The reader stays still behind Study Mode
@@ -1104,7 +1213,7 @@ export class QuranReader {
     document.querySelectorAll(selector).forEach((el) => el.classList.add('is-playing'));
 
     if (target && mode !== 'page' && canMove()) {
-      const rect = target.getBoundingClientRect();
+      const rect = this.verseRect(surah, ayah);
       const vh = window.innerHeight || 700;
       if (rect.top < 84 || rect.bottom > vh - 130) {
         this.jumpTarget = null;
@@ -1112,7 +1221,7 @@ export class QuranReader {
           // Too tall to fit: center would hide how the verse begins
           window.scrollBy({ top: rect.top - this.readingTop(), behavior: 'smooth' });
         } else {
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          window.scrollBy({ top: rect.top - (vh - rect.height) / 2, behavior: 'smooth' });
         }
       }
     }
@@ -1151,7 +1260,7 @@ export class QuranReader {
   }
 
   async refreshTajweedDisplay() {
-    if (getState().readingMode === 'page') {
+    if (getReadingMode() === 'page') {
       // Drop hidden scroll blocks so switching modes re-renders them with the new setting
       this.contRequest += 1;
       this.contPages.innerHTML = '';
@@ -1165,7 +1274,7 @@ export class QuranReader {
         const p = Number(block.dataset.page);
         if (!p) return;
         try {
-          block.innerHTML = (await this.fetchScrollBlock(p)).innerHTML;
+          await this.redrawBlock(block);
         } catch {
           // Leave existing block untouched if offline
         }

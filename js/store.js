@@ -28,6 +28,17 @@ const MAX_RECENT_SEARCHES = 5;
 
 export const READING_MODES = ['scroll', 'page', 'translation'];
 
+/** A mouse or trackpad is the main way to point. css/styles.css has the same condition. */
+export const mouseQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+/** A window with a mouse and room for the mushaf's lines. css/styles.css has the same condition. */
+export const desktopQuery = window.matchMedia('(min-width: 860px) and (min-height: 500px) and (hover: hover) and (pointer: fine)');
+
+/** The layout on screen. On desktop, Continuous Scroll and the one-screen Mushaf View are one. */
+export function getReadingMode() {
+  return desktopQuery.matches && state.readingMode === 'page' ? 'scroll' : state.readingMode;
+}
+
 const DEFAULT_STATE = {
   language: 'en', // 'en' | 'ar'
   readingMode: 'scroll', // one of READING_MODES
@@ -60,6 +71,9 @@ const DEFAULT_STATE = {
   showBreakMeta: true,
   showTafsirPills: true,
   bottomBar: { ...DEFAULT_BOTTOM_BAR },
+  // Shown above a clicked word, with a mouse; null follows the app's language
+  wordTranslation: null,
+  wordArabicMeaning: null,
   doubleTap: 'bookmark', // what double-tapping a verse does: 'bookmark' | 'save'
   theme: {
     mode: 'light', // 'light' | 'sepia' | 'dark' | 'system' | 'auto'
@@ -194,6 +208,8 @@ function mergeState(saved) {
           : 'light',
     },
     wordHintSeen: Boolean(saved.wordHintSeen),
+    wordTranslation: typeof saved.wordTranslation === 'boolean' ? saved.wordTranslation : null,
+    wordArabicMeaning: typeof saved.wordArabicMeaning === 'boolean' ? saved.wordArabicMeaning : null,
     onboardingCompleted: Boolean(saved.onboardingCompleted),
     showWhatsNew: saved.showWhatsNew !== false,
     shareLink: saved.shareLink === true,
@@ -661,6 +677,16 @@ export async function eraseSavedData() {
 export function markWordHintSeen() {
   state.wordHintSeen = true;
   persist();
+}
+
+/** `key`: 'wordTranslation' (on by default in English) or 'wordArabicMeaning' (on by default in Arabic). */
+export function showsAboveWord(key) {
+  return state[key] ?? (key === 'wordArabicMeaning') === (state.language === 'ar');
+}
+
+export function toggleAboveWord(key) {
+  state[key] = !showsAboveWord(key);
+  emit(key);
 }
 
 export function updateAudioPrefs(partial) {

@@ -2,6 +2,8 @@ import { JUZ_LIST, RECITERS, REVELATION_ORDER, SURAHS, TAFSIR_CATALOG, TRANSLATI
 import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchSurahInfo, fetchVerse, formatVersesForCopy, normalizeForKfgqpc, stripLeadingBismillah } from './api.js';
 import { buildAudioFile, canShareAudioFiles, canShareText, downloadFile, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
+  addRecentSearch,
+  clearRecentSearches,
   deleteAllSavedVerses,
   eraseSavedData,
   exportSavedVerses,
@@ -31,6 +33,7 @@ import {
 } from './store.js';
 import { applyTheme, clearThemeOverride, getScheduleSummary } from './theme.js';
 import { attachSheetDrag, attachVerticalDragReorder } from './drag.js';
+import { matchSurahs, matchVerses, normalizeArabic, searchVerses } from './search.js';
 import { buildWhatsNewHtml } from './whatsnew.js';
 import { FEEDBACK_FORM, isFeedbackConfigured, submitFeedback } from './feedback.js';
 import {
@@ -49,45 +52,35 @@ import {
 const BAR_PREVIEW_PAGE = 187; // a hizb quarter begins here, so the preview can show it
 const BAR_PREVIEW_META = [9, 10]; // that page's surah and juz
 
-/** Loosely normalizes a surah name so "baqarah", "Al-Baqara" and unvowelled Arabic all match. */
-function normalizeSurahName(text) {
-  return text
-    .toLowerCase()
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-    .replace(/[\u0671\u0622\u0623\u0625]/g, '\u0627')
-    .replace(/\u0649/g, '\u064A')
-    .replace(/[^a-z\u0621-\u064A]/g, '')
-    .replace(/([a-z])\1+/g, '$1')
-    .replace(/ah$/, 'a');
+const SEARCH_BATCH = 50;
+const HISTORY_ICON = '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+
+function surahRow(s) {
+  const rtl = isRtl();
+  return `
+          <button type="button" class="surah-row" data-go="${s.n}:1">
+            <span class="surah-num-badge">${s.n}</span>
+            <span class="surah-row-info">
+              <div class="surah-row-name">${escapeHtml(rtl ? s.ar : s.en)}</div>
+              <div class="surah-row-sub">${rtl ? '' : `${escapeHtml(s.tr)} · `}${escapeHtml(formatRevelationType(s.type))} · ${escapeHtml(t('ayahsCount', { count: s.v }))}</div>
+            </span>
+            <span class="surah-row-right">
+              <div class="surah-row-ar" dir="${rtl ? 'ltr' : 'rtl'}" lang="${rtl ? 'en' : 'ar'}">${escapeHtml(rtl ? s.en : s.ar)}</div>
+              <div class="surah-row-page">${escapeHtml(t('pageAbbrev', { page: s.p }))}</div>
+            </span>
+          </button>`;
 }
 
-function toWesternDigits(text) {
-  return text
-    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
-}
-
-function matchSurahs(query) {
-  const q = toWesternDigits(query).trim().toLowerCase();
-  if (!q) return SURAHS;
-  if (/^\d+$/.test(q)) return SURAHS.filter((s) => String(s.n) === q);
-  const name = normalizeSurahName(q);
-  return SURAHS.filter(
-    (s) =>
-      s.tr.toLowerCase().includes(q) ||
-      (name.length >= Math.min(2, q.length) && (normalizeSurahName(s.en).includes(name) || normalizeSurahName(s.ar).includes(name)))
-  );
-}
-
-/** Reads "2:255", "2 255" or "baqarah 255" as verse references. */
-function matchVerses(query) {
-  const m = toWesternDigits(query).trim().match(/^(.*?)[\s:.]+(\d{1,3})$/);
-  if (!m || !m[1].trim()) return [];
-  const ayah = Number(m[2]);
-  return matchSurahs(m[1])
-    .filter((s) => ayah >= 1 && ayah <= s.v)
-    .slice(0, 5)
-    .map((s) => ({ surah: s, ayah }));
+/** `line`, below the surah's name, is HTML. */
+function verseRow(surah, ayah, line) {
+  return `
+          <button type="button" class="surah-row" data-go="${surah}:${ayah}">
+            <span class="surah-num-badge surah-num-badge-verse">${surah}:${ayah}</span>
+            <span class="surah-row-info">
+              <div class="surah-row-name">${escapeHtml(formatSurahName(getSurahMeta(surah)))}</div>
+              ${line}
+            </span>
+          </button>`;
 }
 
 function getPageSummary(pageNum) {
@@ -142,7 +135,9 @@ export class ModalsController {
     this.savedList = document.getElementById('saved-list');
     this.savedFilterBar = document.getElementById('saved-filter');
 
-    this.surahSearch = document.getElementById('surah-search-input');
+    this.searchModal = document.getElementById('search-modal');
+    this.searchInput = document.getElementById('search-input');
+    this.searchResults = document.getElementById('search-results');
     this.surahList = document.getElementById('surah-list');
     this.juzGrid = document.getElementById('juz-grid');
     this.pageJumpInput = document.getElementById('page-jump-input');
@@ -176,7 +171,7 @@ export class ModalsController {
     });
 
     // Not the note: a stray tap beside it would lose what was typed
-    [this.navModal, this.bookmarksModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal, this.whatsNewModal, this.surahInfoModal].forEach((overlay) => {
+    [this.navModal, this.bookmarksModal, this.searchModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal, this.whatsNewModal, this.surahInfoModal].forEach((overlay) => {
       if (!overlay) return;
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeOverlay(overlay);
@@ -225,6 +220,49 @@ export class ModalsController {
     this.verseJumpAyah.value = String(ayah);
     this.syncVerseJump();
     this.openOverlay(this.navModal);
+  }
+
+  /** Opens empty, with the recent searches below. */
+  openSearch() {
+    this.searchInput.value = '';
+    this.renderSearch();
+    this.searchResults.scrollTop = 0;
+    this.openOverlay(this.searchModal);
+    this.searchInput.focus({ preventScroll: true });
+  }
+
+  renderRecentSearches() {
+    const { recentSearches } = getState();
+    this.searchResults.innerHTML = `
+      <div class="recent-heading">
+        <h3 class="settings-heading">${escapeHtml(t('recentSearches'))}</h3>
+        <button type="button" class="recent-clear">${escapeHtml(t('recentClear'))}</button>
+      </div>
+      ${recentSearches
+        .map((query) => `
+          <button type="button" class="surah-row" data-recent>
+            <span class="surah-num-badge is-previous"><svg viewBox="0 0 24 24" aria-hidden="true">${HISTORY_ICON}</svg></span>
+            <span class="surah-row-info"><div class="surah-row-name"><bdi>${escapeHtml(query)}</bdi></div></span>
+          </button>`)
+        .join('')}`;
+    this.searchResults.querySelectorAll('[data-recent]').forEach((row, i) => {
+      row.addEventListener('click', () => {
+        this.searchInput.value = recentSearches[i];
+        this.searchInput.blur(); // the results matter now, not the keyboard
+        addRecentSearch(recentSearches[i]);
+        this.renderSearch();
+      });
+    });
+    this.searchResults.querySelector('.recent-clear').addEventListener('click', () => {
+      clearRecentSearches();
+      this.renderSearch();
+    });
+  }
+
+  /** Only once a result is opened or Search is pressed, so half-typed words aren't kept. */
+  rememberSearch() {
+    const query = this.searchInput.value.trim();
+    if (query) addRecentSearch(query);
   }
 
   openBookmarks() {
@@ -382,13 +420,12 @@ export class ModalsController {
     const copy = document.querySelector('#bottom-chrome .bottom-quick-row').cloneNode(true);
     copy.querySelector('[data-bar-text="page"]').textContent = t('pageOfTotal', { page: BAR_PREVIEW_PAGE, total: TOTAL_PAGES });
     copy.querySelector('[data-bar-text="hizb"]').textContent = formatHizbStart(hizbQuarterOnPage(BAR_PREVIEW_PAGE));
-    const title = document.getElementById('btn-nav-jump').cloneNode(true);
+    const top = document.querySelector('.chrome-top-inner').cloneNode(true);
     const [surah, juz] = BAR_PREVIEW_META;
-    setTopBarSurah(title.querySelector('.nav-pill-surah'), getSurahMeta(surah));
-    title.querySelector('.nav-pill-meta').textContent = t('hudMeta', { juz, page: BAR_PREVIEW_PAGE });
-    title.classList.add('english-only');
+    setTopBarSurah(top.querySelector('.nav-pill-surah'), getSurahMeta(surah));
+    top.querySelector('.nav-pill-meta').textContent = t('hudMeta', { juz, page: BAR_PREVIEW_PAGE });
     const preview = document.getElementById('bar-preview');
-    preview.replaceChildren(title, copy);
+    preview.replaceChildren(top, copy);
     preview.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
   }
 
@@ -435,10 +472,21 @@ export class ModalsController {
     });
 
     // Surah list + live filter
-    this.renderSurahList('');
-    this.surahSearch.addEventListener('input', () => {
-      this.renderSurahList(this.surahSearch.value.trim());
+    this.renderSurahList();
+    this.searchInput.addEventListener('input', () => {
+      this.searchResults.scrollTop = 0;
+      this.renderSearch();
     });
+    this.searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') this.closeOverlay(this.searchModal);
+    });
+    document.getElementById('search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.rememberSearch();
+      this.searchInput.blur();
+    });
+    // Scrolling the results puts the keyboard away
+    this.searchResults.addEventListener('touchmove', () => this.searchInput.blur(), { passive: true });
 
     // Juz grid
     this.renderJuzGrid();
@@ -505,7 +553,7 @@ export class ModalsController {
   }
 
   goToVerse(surah, ayah) {
-    [this.navModal, this.bookmarksModal].forEach((modal) => {
+    [this.navModal, this.bookmarksModal, this.searchModal].forEach((modal) => {
       if (modal.classList.contains('open')) this.closeOverlay(modal);
     });
     this.onNavigate({ page: pageOfVerse(surah, ayah), surah, ayah });
@@ -534,30 +582,36 @@ export class ModalsController {
     });
   }
 
-  /** The bookmark, then where it was before, in case it was moved by mistake; tapping one of those puts it back there. */
+  /** The one bookmark, then where it was before, in case it was moved by mistake; tapping one of those puts it back there. */
   renderBookmarks() {
     const { bookmark, previousBookmarks } = getState();
-    // A new reader's bookmark has no date: it was never placed
-    const bookmarks = bookmark.updatedAt ? [bookmark, ...previousBookmarks] : [];
-    const list = document.getElementById('bookmarks-list');
-    list.innerHTML = bookmarks.length ? bookmarks
-      .map(
-        ({ surah, ayah, updatedAt }, i) => `
+    const row = ({ surah, ayah, updatedAt }, badgeClass, icon) => `
           <button type="button" class="surah-row">
-            <span class="surah-num-badge surah-num-badge-verse${i ? '' : ' is-bookmark'}">${surah}:${ayah}</span>
+            <span class="surah-num-badge ${badgeClass}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span>
             <span class="surah-row-info">
-              <div class="surah-row-name">${escapeHtml(formatSurahName(getSurahMeta(surah)))}</div>
-              <div class="surah-row-sub">${i ? '' : `${escapeHtml(t('currentBookmark'))} · `}${escapeHtml(formatDay(updatedAt))}</div>
+              <div class="surah-row-name">${escapeHtml(formatSurahName(getSurahMeta(surah)))} <bdi>${surah}:${ayah}</bdi></div>
+              <div class="surah-row-sub">${escapeHtml(formatDay(updatedAt))}</div>
             </span>
-          </button>`
-      )
-      .join('') : `<div class="empty-state">${escapeHtml(t('bookmarksEmpty'))}</div>`;
-    list.querySelectorAll('button').forEach((row, i) => {
-      const { surah, ayah } = bookmarks[i];
-      row.addEventListener('click', () => {
-        if (i) this.onMoveBookmark({ surah, ayah });
-        this.goToVerse(surah, ayah);
-      });
+          </button>`;
+    const bindRows = (list, places, onPick) => list.querySelectorAll('button').forEach((btn, i) => {
+      btn.addEventListener('click', () => onPick(places[i]));
+    });
+
+    const current = document.getElementById('bookmark-current');
+    // A new reader's bookmark has no date: it was never placed
+    current.innerHTML = bookmark.updatedAt
+      ? row(bookmark, 'is-bookmark', '<path d="M6 3a2 2 0 0 0-2 2v16l8-4 8 4V5a2 2 0 0 0-2-2H6z" fill="currentColor"/>')
+      : `<div class="empty-state">${escapeHtml(t('bookmarksEmpty'))}</div>`;
+    bindRows(current, [bookmark], ({ surah, ayah }) => this.goToVerse(surah, ayah));
+
+    document.getElementById('bookmark-previous').classList.toggle('hidden', !previousBookmarks.length);
+    const previous = document.getElementById('bookmark-previous-list');
+    previous.innerHTML = previousBookmarks
+      .map((place) => row(place, 'is-previous', HISTORY_ICON))
+      .join('');
+    bindRows(previous, previousBookmarks, ({ surah, ayah }) => {
+      this.onMoveBookmark({ surah, ayah });
+      this.goToVerse(surah, ayah);
     });
   }
 
@@ -623,56 +677,95 @@ export class ModalsController {
     });
   }
 
-  renderSurahList(query) {
-    const rtl = isRtl();
-    const matches = matchSurahs(query);
-    const verses = matchVerses(query);
-    const verseRows = verses
-      .map(
-        ({ surah: s, ayah }) => `
-          <button type="button" class="surah-row" data-verse-surah="${s.n}" data-verse-ayah="${ayah}">
-            <span class="surah-num-badge surah-num-badge-verse">${s.n}:${ayah}</span>
-            <span class="surah-row-info">
-              <div class="surah-row-name">${escapeHtml(formatSurahName(s))}</div>
-              <div class="surah-row-sub">${escapeHtml(t('verseJumpRow', { ayah }))}</div>
-            </span>
-          </button>`
-      )
+  renderSurahList() {
+    this.surahList.innerHTML = SURAHS.map(surahRow).join('');
+    this.bindResultRows(this.surahList);
+  }
+
+  /** Surahs and verses found by name or number, then verses containing the Arabic words. */
+  async renderSearch() {
+    const query = this.searchInput.value.trim();
+    const request = (this.searchRequest = {});
+    const status = (key, params) => `<div class="empty-state" role="status">${escapeHtml(t(key, params))}</div>`;
+    if (!query) {
+      if (getState().recentSearches.length) this.renderRecentSearches();
+      else this.searchResults.innerHTML = status('searchHint');
+      return;
+    }
+    const isArabic = /[\u0621-\u064A\u0671]/.test(query);
+    const refs = matchVerses(query);
+    const surahs = matchSurahs(query).slice(0, isArabic ? 5 : undefined);
+    const named = refs.map(({ surah, ayah }) => verseRow(surah.n, ayah, `<div class="surah-row-sub">${escapeHtml(t('verseJumpRow', { ayah }))}</div>`)).join('')
+      + surahs.map(surahRow).join('');
+    const show = (html) => {
+      this.searchResults.innerHTML = html;
+      this.bindResultRows(this.searchResults);
+    };
+    if (!isArabic) {
+      show(named || status('searchArabicOnly'));
+      return;
+    }
+    // One letter would match nearly every verse
+    if (refs.length || normalizeArabic(query).length < 2) {
+      show(named || status('searchHint'));
+      return;
+    }
+
+    const loading = setTimeout(() => show(named + status('searchLoading')), 150);
+    let verses;
+    try {
+      verses = await searchVerses(query);
+    } catch {
+      verses = null;
+    }
+    clearTimeout(loading);
+    if (request !== this.searchRequest) return; // something else was typed since
+    if (!verses) {
+      show(named + status('searchOffline'));
+      return;
+    }
+    if (!verses.length) {
+      show(named || status('searchNone', { query }));
+      return;
+    }
+    show(`${named}<h3 class="settings-heading search-count" role="status">${escapeHtml(t(verses.length === 1 ? 'searchCountOne' : 'searchCount', { count: verses.length }))}</h3>`);
+    this.appendSearchVerses(verses, 0);
+  }
+
+  /** A part at a time: a common word is in thousands of verses. */
+  appendSearchVerses(verses, from) {
+    const batch = document.createElement('div');
+    batch.innerHTML = verses
+      .slice(from, from + SEARCH_BATCH)
+      .map(({ surah, ayah, words, hits }) => {
+        const start = Math.max(0, Math.min(...hits) - 2);
+        const text = words
+          .map((word, i) => (hits.has(i) ? `<mark class="search-hit">${escapeHtml(word)}</mark>` : escapeHtml(word)))
+          .slice(start)
+          .join(' ');
+        return verseRow(surah, ayah, `<div class="saved-row-text" dir="rtl" lang="ar">${start ? '… ' : ''}${text}</div>`);
+      })
       .join('');
-
-    this.surahList.innerHTML = verseRows || (matches.length
-      ? matches
-          .map(
-            (s) => `
-          <button type="button" class="surah-row" data-surah-num="${s.n}" data-surah-page="${s.p}">
-            <span class="surah-num-badge">${s.n}</span>
-            <span class="surah-row-info">
-              <div class="surah-row-name">${escapeHtml(rtl ? s.ar : s.en)}</div>
-              <div class="surah-row-sub">${rtl ? '' : `${escapeHtml(s.tr)} · `}${escapeHtml(formatRevelationType(s.type))} · ${escapeHtml(t('ayahsCount', { count: s.v }))}</div>
-            </span>
-            <span class="surah-row-right">
-              <div class="surah-row-ar" dir="${rtl ? 'ltr' : 'rtl'}" lang="${rtl ? 'en' : 'ar'}">${escapeHtml(rtl ? s.en : s.ar)}</div>
-              <div class="surah-row-page">${escapeHtml(t('pageAbbrev', { page: s.p }))}</div>
-            </span>
-          </button>
-        `
-          )
-          .join('')
-      : `<div class="empty-state">${escapeHtml(t('noSurahMatch', { query }))}</div>`);
-
-    this.surahList.querySelectorAll('[data-verse-surah]').forEach((row) => {
-      row.addEventListener('click', () => {
-        this.goToVerse(Number(row.dataset.verseSurah), Number(row.dataset.verseAyah));
-      });
+    this.bindResultRows(batch);
+    this.searchResults.append(batch);
+    if (from + SEARCH_BATCH >= verses.length) return;
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'secondary-btn search-more';
+    more.textContent = t('searchMore');
+    more.addEventListener('click', () => {
+      more.remove();
+      this.appendSearchVerses(verses, from + SEARCH_BATCH);
     });
-    this.surahList.querySelectorAll('[data-surah-num]').forEach((row) => {
+    this.searchResults.append(more);
+  }
+
+  bindResultRows(root) {
+    root.querySelectorAll('[data-go]').forEach((row) => {
+      const [surah, ayah] = row.dataset.go.split(':').map(Number);
       row.addEventListener('click', () => {
-        this.closeOverlay(this.navModal);
-        this.onNavigate({
-          page: Number(row.dataset.surahPage),
-          surah: Number(row.dataset.surahNum),
-          ayah: 1,
-        });
+        if (root !== this.surahList) this.rememberSearch();
+        this.goToVerse(surah, ayah);
       });
     });
   }
@@ -760,7 +853,7 @@ export class ModalsController {
           fbStatus.classList.add('hidden');
           fbStatus.textContent = '';
         }
-        this.renderSurahList(this.surahSearch.value.trim());
+        this.renderSurahList();
         this.renderVerseJumpSurahs();
         this.renderJuzGrid();
         this.populateShareRangeSurahs();

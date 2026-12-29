@@ -9,6 +9,16 @@ const MAX_ITEMS = 4;
  */
 const RELEASES = [
   {
+    release: 138,
+    items: [
+      {
+        icon: '<circle cx="11" cy="11" r="7.5"/><path d="M20.5 20.5l-4.2-4.2"/>',
+        en: ['Search', 'Tap the magnifying glass to find a surah, a verse like 2:255, or words of the Quran in Arabic.'],
+        ar: ['البحث', 'انقر على العدسة للبحث عن سورة، أو آية مثل 2:255، أو كلمات من القرآن.'],
+      },
+    ],
+  },
+  {
     release: 137,
     items: [
       {
@@ -18,8 +28,8 @@ const RELEASES = [
       },
       {
         icon: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
-        en: ['Bookmarks and saved verses', 'Tap the bookmark at the top to see your last 3 bookmarks and all your saved verses.'],
-        ar: ['العلامات والآيات المحفوظة', 'انقر على العلامة في الأعلى لعرض آخر 3 علامات وجميع آياتك المحفوظة.'],
+        en: ['Bookmark and saved verses', 'Tap the bookmark at the top to go to it, put it back where it was, or see your saved verses.'],
+        ar: ['العلامة والآيات المحفوظة', 'انقر على العلامة في الأعلى للانتقال إليها، أو إعادتها إلى موضعها السابق، أو عرض آياتك المحفوظة.'],
       },
     ],
   },

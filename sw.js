@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'noor-quran-shell-v137';
+const SHELL_CACHE = 'noor-quran-shell-v138';
 const DATA_CACHE = 'noor-quran-data-v2';
 
 const SHELL_ASSETS = [
@@ -20,6 +20,7 @@ const SHELL_ASSETS = [
   './js/print-font.js',
   './js/reader.js',
   './js/drag.js',
+  './js/search.js',
   './js/sheet.js',
   './js/modals.js',
   './js/feedback.js',
@@ -88,8 +89,8 @@ self.addEventListener('fetch', (event) => {
       caches.open(DATA_CACHE).then(async (cache) => {
         const cached = await cache.match(req);
         if (cached) {
-          // Mushaf page fonts never change
-          if (url.pathname.endsWith('.woff2')) return cached;
+          // Mushaf page fonts and the text for search never change
+          if (url.pathname.endsWith('.woff2') || url.pathname.endsWith('/quran-simple')) return cached;
           fetch(req)
             .then((res) => {
               if (res && res.ok) cache.put(req, res.clone());

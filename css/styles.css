@@ -318,6 +318,10 @@ html:not([dir="rtl"]) .nav-pill-surah.is-calligraphy {
 }
 
 .nav-pill-meta {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 11.5px;
   color: var(--text-secondary);
   font-weight: 500;
@@ -464,8 +468,12 @@ html[lang="ar"] .english-only {
   display: none;
 }
 
-.bar-preview .nav-pill {
+.bar-preview .chrome-top-inner {
   margin-bottom: 10px;
+  padding: 0;
+}
+
+.bar-preview .nav-pill {
   padding: 0 4px;
 }
 
@@ -3170,6 +3178,86 @@ body.chrome-hidden .audio-mini-bar {
   font-size: 14.5px;
 }
 
+/* Fills a phone's screen from the top, where the keyboard can't cover the search box */
+#search-modal {
+  align-items: flex-start;
+  padding: 0;
+}
+
+#search-modal .modal-card {
+  height: 100dvh;
+  max-height: none;
+  padding-top: var(--safe-top);
+  border: 0;
+  border-radius: 0;
+}
+
+#search-modal .modal-header {
+  gap: 8px;
+}
+
+#search-form {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+/* 16px: iOS zooms into smaller fields */
+#search-input {
+  font-size: 16px;
+}
+
+#search-results .search-count {
+  margin: 14px 0 6px;
+}
+
+.recent-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.recent-heading .settings-heading {
+  margin: 0;
+}
+
+.recent-clear {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-hit {
+  padding: 0 3px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.search-more {
+  width: 100%;
+  margin-top: 12px;
+}
+
+@media (min-width: 640px) and (min-height: 500px) {
+  #search-modal {
+    align-items: center;
+    padding: 20px;
+  }
+
+  #search-modal .modal-card {
+    height: 80dvh;
+    padding-top: 0;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+  }
+}
+
 .surah-row {
   width: 100%;
   border: none;
@@ -3212,6 +3300,16 @@ body.chrome-hidden .audio-mini-bar {
 .surah-num-badge.is-bookmark {
   background: var(--gold-soft);
   color: var(--gold);
+}
+
+.surah-num-badge.is-previous {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+.surah-num-badge svg {
+  width: 18px;
+  height: 18px;
 }
 
 .surah-row-info {
@@ -3325,8 +3423,13 @@ body.chrome-hidden .audio-mini-bar {
   margin-block: 8px 10px;
 }
 
-#bookmarks-list {
+#bookmark-current,
+#bookmark-previous-list {
   margin-bottom: 20px;
+}
+
+#bookmark-previous .settings-hint {
+  margin: 2px 0 4px;
 }
 
 /* Juz Grid */

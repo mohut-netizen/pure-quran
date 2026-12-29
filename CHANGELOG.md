@@ -4,6 +4,12 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 28, 2026
 
+### v138
+- Search from the magnifying glass at the top: surahs in English or Arabic, verses like 2:255, and words of the Quran in Arabic
+- Your last 5 searches are listed when you open search
+- The search button can be hidden in Customize UI
+- The bookmark window now separates your bookmark, its previous places and your saved verses
+
 ### v137
 - Double-tap a verse to move your bookmark there, with Undo (a setting switches it back to saving verses)
 - The bookmark at the top now opens your last 3 bookmarks and all your saved verses, in place of the Saved tab

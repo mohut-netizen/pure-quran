@@ -165,7 +165,7 @@ async function boot() {
         juz: reader.currentJuz,
       });
       reader.refreshLocalizedContent();
-      modals.renderSurahList(modals.surahSearch.value.trim());
+      modals.renderSurahList();
       modals.renderVerseJumpSurahs();
       modals.renderJuzGrid();
       modals.syncSettingsUI();
@@ -362,6 +362,7 @@ async function boot() {
     modals.openTajweedGuide();
   });
 
+  document.getElementById('btn-search').addEventListener('click', () => modals.openSearch());
   document.getElementById('btn-bookmarks').addEventListener('click', () => modals.openBookmarks());
 
   // Layout menu above its button in the bottom bar. Picking a layout closes it; its switches and sliders keep it open
@@ -409,7 +410,7 @@ async function boot() {
       const audioEl = document.getElementById('audio-settings-modal');
       const tajweedEl = document.getElementById('tajweed-guide-modal');
       const resetEl = document.getElementById('reset-app-modal');
-      const topDialog = [modals.surahInfoModal, modals.whatsNewModal, modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl, modals.bookmarksModal].find((el) => !el.classList.contains('hidden'));
+      const topDialog = [modals.surahInfoModal, modals.whatsNewModal, modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl, modals.bookmarksModal, modals.searchModal].find((el) => !el.classList.contains('hidden'));
       if (topDialog) {
         modals.closeOverlay(topDialog);
       } else if (tajweedEl && !tajweedEl.classList.contains('hidden')) {

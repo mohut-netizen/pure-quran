@@ -74,11 +74,15 @@
       </button>
 
       <div class="chrome-actions">
-        <button id="btn-bookmarks" class="icon-pill bookmark-resume-btn" type="button" aria-label="Open bookmarks and saved verses" data-i18n-aria-label="ariaOpenBookmarks" title="Bookmarks" data-i18n-title="bookmarksHeading">
+        <button id="btn-bookmarks" class="icon-pill bookmark-resume-btn" type="button" aria-label="Open bookmarks and saved verses" data-i18n-aria-label="ariaOpenBookmarks" title="Bookmark &amp; Saved Verses" data-i18n-title="bookmarksTitle">
           <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M6 3a2 2 0 0 0-2 2v16l8-4 8 4V5a2 2 0 0 0-2-2H6z"/>
           </svg>
           <span id="hud-bookmark-label" class="bookmark-label">1:1</span>
+        </button>
+
+        <button id="btn-search" class="icon-btn" type="button" data-bar-item="search" aria-label="Search" data-i18n-aria-label="search" title="Search" data-i18n-title="search">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="M20.5 20.5l-4.2-4.2"/></svg>
         </button>
 
         <button id="btn-settings" class="icon-btn" type="button" aria-label="Open settings" data-i18n-aria-label="ariaOpenSettings" title="Settings" data-i18n-title="titleOpenSettings">
@@ -333,10 +337,6 @@
       </div>
       <div class="modal-body" id="nav-modal-body">
         <div id="nav-panel-surah" class="nav-panel">
-          <div class="search-box">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input id="surah-search-input" type="search" placeholder="Surah name, number, or 2:255…" data-i18n-placeholder="searchSurahPlaceholder" autocomplete="off" />
-          </div>
           <div id="surah-list" class="surah-list"></div>
         </div>
 
@@ -386,17 +386,39 @@
     </div>
   </div>
 
+  <!-- Search: surahs, verse references and Arabic text -->
+  <div id="search-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Search" data-i18n-aria-label="search">
+    <div class="modal-card">
+      <div class="modal-header">
+        <form id="search-form" class="search-box" role="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="search-input" type="search" enterkeyhint="search" dir="auto" placeholder="Surah, 2:255, or Arabic words" data-i18n-placeholder="searchPlaceholder" aria-label="Search" data-i18n-aria-label="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+        </form>
+        <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="search-modal" aria-label="Close search" data-i18n-aria-label="ariaCloseSearch">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="search-results" class="modal-body surah-list"></div>
+    </div>
+  </div>
+
   <!-- Bookmarks & Saved Verses (opened by the bookmark in the top bar) -->
   <div id="bookmarks-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bookmarks-modal-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="bookmarks-modal-title" data-i18n="bookmarksHeading">Bookmarks</h2>
+        <h2 id="bookmarks-modal-title" data-i18n="bookmarksTitle">Bookmark &amp; Saved Verses</h2>
         <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="bookmarks-modal" aria-label="Close" data-i18n-aria-label="ariaCloseBookmarks">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div class="modal-body">
-        <div id="bookmarks-list" class="surah-list"></div>
+        <h3 class="settings-heading" data-i18n="yourBookmark">Your Bookmark</h3>
+        <div id="bookmark-current" class="surah-list"></div>
+        <div id="bookmark-previous" class="hidden">
+          <h3 class="settings-heading" data-i18n="previousPlaces">Previous Places</h3>
+          <p class="settings-hint" data-i18n="previousPlacesHint">Moved it by mistake? Tap a place to put your bookmark back.</p>
+          <div id="bookmark-previous-list" class="surah-list"></div>
+        </div>
         <h3 class="settings-heading" data-i18n="savedVersesHeading">Saved Verses</h3>
         <div id="saved-filter" class="segmented saved-filter hidden" role="group" aria-label="Show" data-i18n-aria-label="ariaSavedFilter">
           <button type="button" class="seg-btn active" data-saved-filter="all" data-i18n="savedFilterAll">All</button>
@@ -688,6 +710,16 @@
                 <p class="settings-hint settings-hint-inline" data-i18n="barItemArabicSurahHint">In the top bar and in Study Mode.</p>
               </div>
               <input type="checkbox" class="ios-switch" data-bar-toggle="arabicSurah" aria-label="Show Surah Names in Arabic" data-i18n-aria-label="barItemArabicSurah" />
+            </div>
+          </section>
+
+          <section class="settings-section">
+            <h3 class="settings-heading" data-i18n="barTop">Top Bar</h3>
+            <div class="settings-toggle-row bar-item-row">
+              <div class="settings-toggle-text">
+                <span class="ref-cat-title" data-i18n="barItemSearch">Search Button</span>
+              </div>
+              <input type="checkbox" class="ios-switch" data-bar-toggle="search" aria-label="Search Button" data-i18n-aria-label="barItemSearch" />
             </div>
           </section>
 

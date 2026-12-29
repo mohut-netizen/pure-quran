@@ -20,10 +20,11 @@ function buildDefaultTafsirOrder(lang = 'en') {
   ];
 }
 
-// Choices on the Customize UI screen: the bottom bar's items and the surah name in the top bar
-const DEFAULT_BOTTOM_BAR = { theme: true, layout: true, listen: true, hizb: false, arabicSurah: false };
+// Choices on the Customize UI screen: the bars' items and the language of surah names
+const DEFAULT_BOTTOM_BAR = { theme: true, layout: true, listen: true, hizb: false, arabicSurah: false, search: true };
 
 const MAX_PREVIOUS_BOOKMARKS = 2;
+const MAX_RECENT_SEARCHES = 5;
 
 export const READING_MODES = ['scroll', 'page', 'translation'];
 
@@ -47,6 +48,7 @@ const DEFAULT_STATE = {
   previousBookmarks: [],
   // Verses kept with the Save button, newest first: { surah, ayah, text, note }
   savedVerses: [],
+  recentSearches: [], // newest first
   tabOrder: REFERENCE_TABS.map((t) => t.id),
   hiddenTabs: [],
   translationOrder: TRANSLATION_CATALOG.map((b) => ({ id: b.id, enabled: b.defaultEnabled })),
@@ -161,6 +163,9 @@ function mergeState(saved) {
       ? saved.previousBookmarks.filter((b) => b?.updatedAt).slice(0, MAX_PREVIOUS_BOOKMARKS).map(mergeBookmark)
       : [],
     savedVerses: mergeSavedVerses(saved.savedVerses),
+    recentSearches: Array.isArray(saved.recentSearches)
+      ? saved.recentSearches.filter((q) => typeof q === 'string' && q).slice(0, MAX_RECENT_SEARCHES)
+      : [],
     tabOrder: savedTabs,
     hiddenTabs: savedHidden,
     translationOrder: savedTrans,
@@ -354,6 +359,17 @@ export function restoreBookmark({ bookmark, previousBookmarks }) {
   state.bookmark = bookmark;
   state.previousBookmarks = previousBookmarks;
   emit('bookmark');
+}
+
+export function addRecentSearch(query) {
+  const others = state.recentSearches.filter((q) => q.toLowerCase() !== query.toLowerCase());
+  state.recentSearches = [query, ...others].slice(0, MAX_RECENT_SEARCHES);
+  emit('recentSearches');
+}
+
+export function clearRecentSearches() {
+  state.recentSearches = [];
+  emit('recentSearches');
 }
 
 export function setDoubleTap(action) {

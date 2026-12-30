@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 29, 2026
 
+### v152
+- Larger Arabic interface text on desktop, including numbers, the surah name and the Tajweed color key
+
 ### v151
 - On older iPads and iPhones, words with Tajweed colors stay joined, and buttons show their icons at full size
 

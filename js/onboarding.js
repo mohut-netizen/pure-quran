@@ -204,7 +204,7 @@ export class OnboardingController {
       <div class="ob-setup">
         <h2 class="ob-title">${escapeHtml(t('obSetupTitle'))}</h2>
 
-        <div class="ob-setup-group">
+        <div class="ob-setup-group layout-choice">
           <span class="ob-setup-label">${escapeHtml(t('settingsReaderLayout'))}</span>
           <div class="segmented ob-segmented" role="group" aria-label="${escapeHtml(t('ariaDefaultReadingMode'))}">
             ${MODES.map(([mode, label]) => `<button type="button" class="seg-btn${mode === getReadingMode() ? ' active' : ''}" data-ob-mode="${mode}">${
@@ -240,9 +240,9 @@ export class OnboardingController {
             !isPage
               ? `
             <div class="slider-control-row ob-slider-row" dir="ltr">
-              <span class="slider-glyph slider-glyph-sm slider-glyph-ar" aria-hidden="true" lang="ar">نص</span>
+              <span class="slider-glyph slider-glyph-sm slider-glyph-ar" aria-hidden="true" lang="ar">ع</span>
               <input id="ob-slider-quran-size" class="range-slider" type="range" min="22" max="50" step="1" value="${state.quranFontSize}" dir="ltr" />
-              <span class="slider-glyph slider-glyph-lg slider-glyph-ar" aria-hidden="true" lang="ar">نص</span>
+              <span class="slider-glyph slider-glyph-lg slider-glyph-ar" aria-hidden="true" lang="ar">ع</span>
             </div>
             <div class="type-preview-arabic ob-arabic-preview" dir="rtl" lang="ar">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
           `

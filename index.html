@@ -183,21 +183,25 @@
               <div id="menu-quran-size">
                 <label for="menu-slider-quran-size" data-i18n="arabicTextSize">Arabic text size</label>
                 <div class="slider-control-row" dir="ltr">
-                  <span class="slider-glyph slider-glyph-sm slider-glyph-ar" aria-hidden="true" lang="ar">نص</span>
+                  <span class="slider-glyph slider-glyph-sm slider-glyph-ar" aria-hidden="true" lang="ar">ع</span>
                   <input id="menu-slider-quran-size" class="range-slider" type="range" min="22" max="50" step="1" value="32" dir="ltr" />
-                  <span class="slider-glyph slider-glyph-lg slider-glyph-ar" aria-hidden="true" lang="ar">نص</span>
+                  <span class="slider-glyph slider-glyph-lg slider-glyph-ar" aria-hidden="true" lang="ar">ع</span>
                 </div>
               </div>
               <div id="menu-study-size">
                 <label for="menu-slider-study-size" data-i18n="translationTextSize">Translation text size</label>
                 <div class="slider-control-row" dir="ltr">
-                  <span class="slider-glyph slider-glyph-sm" aria-hidden="true"><span class="glyph-en">A</span><span class="glyph-ar" lang="ar">نص</span></span>
+                  <span class="slider-glyph slider-glyph-sm" aria-hidden="true"><span class="glyph-en">A</span><span class="glyph-ar" lang="ar">ع</span></span>
                   <input id="menu-slider-study-size" class="range-slider" type="range" min="14" max="24" step="1" value="16" dir="ltr" />
-                  <span class="slider-glyph slider-glyph-lg" aria-hidden="true"><span class="glyph-en">A</span><span class="glyph-ar" lang="ar">نص</span></span>
+                  <span class="slider-glyph slider-glyph-lg" aria-hidden="true"><span class="glyph-en">A</span><span class="glyph-ar" lang="ar">ع</span></span>
                 </div>
               </div>
             </div>
             <div id="menu-more" class="menu-more">
+              <div id="menu-tajweed">
+                <label class="toggle-row"><span data-i18n="settingsTajweed">Tajweed Colors</span><input type="checkbox" class="ios-switch" data-tajweed-toggle /></label>
+                <p class="settings-hint hidden" data-tajweed-unavailable data-i18n="tajweedUnavailable">Only available with the Madinah fonts.</p>
+              </div>
               <button id="btn-menu-more" type="button" class="menu-more-row" aria-expanded="false" aria-controls="menu-more-items">
                 <span data-i18n="sheetMore">More</span>
                 <svg class="menu-more-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
@@ -214,8 +218,6 @@
                     <span class="settings-choice-value" data-arabic-font-name>Madinah</span>
                     <svg class="ref-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                   </button>
-                  <label class="toggle-row"><span data-i18n="settingsTajweed">Tajweed Colors</span><input type="checkbox" class="ios-switch" data-tajweed-toggle /></label>
-                  <p class="settings-hint hidden" data-tajweed-unavailable data-i18n="tajweedUnavailable">Only available with the Madinah fonts.</p>
                 </div>
               </div>
             </div>
@@ -270,6 +272,15 @@
               <span data-i18n="sheetMore">More</span>
             </button>
             <div id="sheet-more-menu" class="sheet-more-menu hidden" role="menu">
+              <div class="sheet-text-size" role="group" aria-labelledby="sheet-text-size-label">
+                <span class="sheet-text-size-icon" aria-hidden="true"><svg class="glyph-en" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19 8 5l6 14M4.2 14h7.6M15.5 19l3.25-8L22 19M16.6 16.4h4.3"/></svg><span class="glyph-ar" lang="ar"><span>ع</span><span>ع</span></span></span>
+                <span id="sheet-text-size-label" data-i18n="studyTextSize">Text size</span>
+                <span class="sheet-text-size-btns" dir="ltr">
+                  <button type="button" data-study-size-step="-1" aria-label="Smaller study text" data-i18n-aria-label="ariaStudyTextSmaller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+                  <button type="button" data-study-size-step="1" aria-label="Larger study text" data-i18n-aria-label="ariaStudyTextLarger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+                </span>
+              </div>
+              <div class="sheet-more-sep" aria-hidden="true"></div>
               <button id="btn-more-copy" class="sheet-more-item" type="button" role="menuitem">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 <span data-i18n="menuCopyVerse">Copy Arabic Verse</span>
@@ -486,7 +497,7 @@
       <div class="modal-body settings-body" id="settings-modal-body">
         <!-- Tab 1: General (Reader Layout, Text, Theme, Language, Advanced) -->
         <div class="settings-page" data-settings-page="general">
-          <section class="settings-section">
+          <section class="settings-section layout-choice">
             <h3 class="settings-heading" data-i18n="settingsReaderLayout">Reader Layout</h3>
             <div class="segmented mode-segmented" role="group" aria-label="Default reading mode" data-i18n-aria-label="ariaDefaultReadingMode">
               <button type="button" class="seg-btn" data-setting-mode="scroll"><svg class="mode-icon not-desktop" aria-hidden="true"><use href="#icon-mode-scroll"/></svg><span class="not-desktop" data-i18n="modeScrollFull">Continuous Scroll</span><svg class="mode-icon desktop-only" aria-hidden="true"><use href="#icon-mode-page"/></svg><span class="desktop-only" data-i18n="modePageFull">Mushaf View</span></button>
@@ -507,9 +518,9 @@
                 <span id="val-quran-size" class="slider-val">32 px</span>
               </div>
               <div class="slider-control-row" id="quran-size-row" dir="ltr">
-                <span class="slider-glyph slider-glyph-sm slider-glyph-ar" aria-hidden="true" lang="ar">نص</span>
+                <span class="slider-glyph slider-glyph-sm slider-glyph-ar" aria-hidden="true" lang="ar">ع</span>
                 <input id="slider-quran-size" class="range-slider" type="range" min="22" max="50" step="1" value="32" dir="ltr" />
-                <span class="slider-glyph slider-glyph-lg slider-glyph-ar" aria-hidden="true" lang="ar">نص</span>
+                <span class="slider-glyph slider-glyph-lg slider-glyph-ar" aria-hidden="true" lang="ar">ع</span>
               </div>
               <div class="type-preview-arabic" id="preview-arabic" dir="rtl" lang="ar">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
               <div class="ob-note ob-page-fit-note hidden" id="quran-size-note" data-i18n="obSetupPageFitNote">Mushaf View auto-fits a full 15-line page to your screen.</div>
@@ -521,9 +532,9 @@
                 <span id="val-study-size" class="slider-val">16 px</span>
               </div>
               <div class="slider-control-row" dir="ltr">
-                <span class="slider-glyph slider-glyph-sm" aria-hidden="true"><span class="glyph-en">A</span><span class="glyph-ar" lang="ar">نص</span></span>
+                <span class="slider-glyph slider-glyph-sm" aria-hidden="true"><span class="glyph-en">A</span><span class="glyph-ar" lang="ar">ع</span></span>
                 <input id="slider-study-size" class="range-slider" type="range" min="14" max="24" step="1" value="16" dir="ltr" />
-                <span class="slider-glyph slider-glyph-lg" aria-hidden="true"><span class="glyph-en">A</span><span class="glyph-ar" lang="ar">نص</span></span>
+                <span class="slider-glyph slider-glyph-lg" aria-hidden="true"><span class="glyph-en">A</span><span class="glyph-ar" lang="ar">ع</span></span>
               </div>
               <div class="type-preview-study" id="preview-study" data-i18n="previewStudySample">In the name of Allah, the Entirely Merciful, the Especially Merciful.</div>
             </div>
@@ -888,7 +899,7 @@
           </section>
 
           <div class="about-footer">
-            <span class="about-app-name">Pure Quran</span>
+            <span id="about-app-name" class="about-app-name">Pure Quran</span>
             <span class="about-app-meta" data-i18n="aboutVersionNote">Read &amp; Understand</span>
           </div>
         </div>

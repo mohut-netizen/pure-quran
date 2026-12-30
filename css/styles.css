@@ -771,6 +771,14 @@ html[dir="rtl"] .layout-menu {
   cursor: pointer;
 }
 
+/* Only the font is under More then, so it shows directly */
+body:not(.mode-translation) #btn-menu-more {
+  display: none;
+}
+body:not(.mode-translation) #menu-more-items.hidden {
+  display: block !important;
+}
+
 .menu-more-row > span:first-child {
   flex-shrink: 0;
 }
@@ -1052,6 +1060,16 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
   html [data-ob-mode="page"][data-ob-mode],
   .not-desktop.not-desktop {
     display: none;
+  }
+
+  /* In Arabic, Mushaf View is the only layout offered here unless Translation Mode is in use */
+  html[lang="ar"] body:not(.mode-translation) .layout-choice,
+  html[lang="ar"] body:not(.mode-translation) .layout-menu .layout-menu-item {
+    display: none;
+  }
+  html[lang="ar"] body:not(.mode-translation) .menu-text-sizes {
+    margin-top: 0;
+    border-top: 0;
   }
 
   /* The bottom bar and the Tajweed color key are as wide as the top bar */
@@ -2281,6 +2299,79 @@ html[lang="ar"] .hint-bubble {
   height: 16px;
   flex-shrink: 0;
   color: var(--text-secondary);
+}
+
+.sheet-text-size {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline-start: 11px;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sheet-text-size-icon {
+  width: 16px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sheet-text-size-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sheet-text-size-icon .glyph-ar {
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
+  font-size: 13.5px;
+}
+
+.sheet-text-size-icon .glyph-ar span:last-child {
+  font-size: 9px;
+}
+
+html:not([lang="ar"]) .sheet-text-size-icon .glyph-ar,
+html[lang="ar"] .sheet-text-size-icon .glyph-en {
+  display: none;
+}
+
+.sheet-text-size-btns {
+  display: flex;
+  margin-inline-start: auto;
+}
+
+.sheet-text-size-btns button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.sheet-text-size-btns button:active {
+  background: var(--bg-subtle);
+}
+
+.sheet-text-size-btns button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.sheet-text-size-btns svg {
+  width: 18px;
+  height: 18px;
 }
 
 .sheet-more-sep {
@@ -4485,6 +4576,13 @@ body.chrome-hidden .audio-mini-bar {
   font-weight: 400;
 }
 
+/* The letter's tail hangs low, so it is raised to sit level with the slider */
+.slider-glyph-ar,
+.slider-glyph .glyph-ar {
+  position: relative;
+  top: -0.16em;
+}
+
 html[lang="ar"] .slider-glyph .glyph-en {
   display: none;
 }
@@ -4734,27 +4832,92 @@ html[lang="ar"] {
     --font-ui: 'Arabic Interface Desktop', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
   }
 
-  html[lang="ar"] .nav-pill-surah.is-calligraphy {
-    font-size: 32px;
-    position: relative;
-    top: 2px; /* The tallest names would touch the screen's edge */
+  /* A surah name in calligraphy: large, with the juz above the page beside it */
+  .nav-pill.has-calligraphy {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    height: 54px;
+    padding-block: 0;
+  }
+  .nav-pill.has-calligraphy .nav-pill-title {
+    display: contents;
+  }
+  .nav-pill.has-calligraphy .nav-pill-surah {
+    max-width: none;
+    font-size: 46px;
+    line-height: 54px;
+  }
+  .nav-pill.has-calligraphy .nav-pill-meta {
+    order: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 0;
+    line-height: 19px;
+  }
+  html[lang="ar"] .nav-pill.has-calligraphy .nav-pill-meta {
+    font-size: 13px;
+  }
+  .nav-pill.has-calligraphy .nav-pill-dot {
+    display: none;
+  }
+  .nav-pill.has-calligraphy .nav-pill-chevron {
+    order: 2;
   }
 
-  /* The color key: larger letters in a bar of the same height */
+  /* The color key: larger letters, with a little more space above them */
+  html[lang="ar"] .chrome-bottom .tajweed-mini-legend {
+    padding-top: 9px;
+  }
   html[lang="ar"] .chrome-bottom .tj-mini-label {
-    font-size: 13px;
+    font-size: 15px;
     line-height: 14px;
     overflow: visible;
+  }
+
+  /* The bottom bar, level with its English text */
+  html[lang="ar"] .chrome-bottom .bottom-page-label {
+    font-size: 14px;
+    line-height: 17px;
+  }
+  html[lang="ar"] .chrome-bottom [data-bar-item="listen"] {
+    font-size: 14.5px;
   }
 
   html[lang="ar"] .tajweed-legend-desc {
     line-height: 1.75;
   }
 
+  /* Settings: the small text under and around its labels */
+  html[lang="ar"] #settings-modal :is(.settings-hint, .settings-heading, .ref-cat-sub, .reorder-sub, .schedule-summary, .solar-status, .lang-group-label, .about-app-meta, .coord-field, .time-field) {
+    font-size: 13.5px;
+  }
+  html[lang="ar"] #settings-modal :is(.ref-cat-title, .reorder-title) {
+    font-size: 15px;
+  }
+  html[lang="ar"] #settings-modal .reorder-sub {
+    white-space: normal;
+  }
+  html[lang="ar"] #settings-modal :is(.settings-hint, .ref-cat-sub, .reorder-sub, .schedule-summary) {
+    line-height: 1.7;
+  }
+  html[lang="ar"] #settings-modal :is(.seg-btn, .theme-chip, .link-btn, .secondary-btn) {
+    font-size: 13.5px;
+  }
+  html[lang="ar"] #settings-modal .lang-badge {
+    font-size: 12px;
+  }
+
   /* Large enough already, or in a square with no room to grow */
   html[lang="ar"] .surah-num-badge:not(.surah-num-badge-verse),
   html[lang="ar"] .ob-nav-badge,
-  html[lang="ar"] [data-bar-item="listen"] {
+  html[lang="ar"] .sheet-text-size-icon,
+  html[lang="ar"] [data-bar-item="listen"],
+  /* English with numbers in it, such as CC BY 4.0 and 1.25x, keeps one size */
+  html[lang="ar"] .credits-list :is(a, bdi),
+  html[lang="ar"] .audio-speed-btn,
+  html[lang="ar"] [data-audio-speed] {
     font-family: 'Arabic Interface', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
   }
 }
@@ -6439,7 +6602,52 @@ html[dir="rtl"] .subview-back-btn svg {
   font-size: 12px;
 }
 
+/* Debugging mode's shortcuts and messages (js/debug.js) */
+.debug-panel {
+  position: fixed;
+  z-index: 99998;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #222;
+  color: #fff;
+  font: 12px/1.9 system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.debug-panel:active {
+  cursor: grabbing;
+}
+
+.debug-panel kbd {
+  display: inline-block;
+  width: 18px;
+  font: inherit;
+  font-weight: 700;
+}
+
+.debug-note {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99999;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #222;
+  color: #fff;
+  font: 14px/1.7 system-ui, sans-serif;
+  text-align: left;
+  white-space: pre;
+  pointer-events: none;
+}
+
 .about-app-name {
+  user-select: none;
+  -webkit-user-select: none;
   font-weight: 700;
   color: var(--text-secondary);
 }

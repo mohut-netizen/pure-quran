@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'noor-quran-shell-v152';
+const SHELL_CACHE = 'noor-quran-shell-v153';
 const DATA_CACHE = 'noor-quran-data-v2';
 
 const SHELL_ASSETS = [
@@ -34,6 +34,7 @@ const SHELL_ASSETS = [
   './js/feedback.js',
   './js/onboarding.js',
   './js/whatsnew.js',
+  './js/debug.js',
   './js/app.js',
   './icons/reciters/abdulbasit.jpg',
   './icons/reciters/alafasy.jpg',

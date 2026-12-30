@@ -53,6 +53,7 @@ import {
   formatTab,
   formatThemeName,
   isRtl,
+  setTopBarPlace,
   setTopBarSurah,
   t,
 } from './i18n.js';
@@ -488,7 +489,7 @@ export class ModalsController {
     const top = document.querySelector('.chrome-top-inner').cloneNode(true);
     const [surah, juz] = BAR_PREVIEW_META;
     setTopBarSurah(top.querySelector('.nav-pill-surah'), getSurahMeta(surah));
-    top.querySelector('.nav-pill-meta').textContent = t('hudMeta', { juz, page: BAR_PREVIEW_PAGE });
+    setTopBarPlace(top.querySelector('.nav-pill-meta'), { juz, page: BAR_PREVIEW_PAGE });
     const preview = document.getElementById('bar-preview');
     preview.replaceChildren(top, copy);
     preview.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
@@ -1200,18 +1201,35 @@ export class ModalsController {
     const inSettings = document.getElementById(`slider-${name}-size`);
     const inMenu = document.getElementById(`menu-slider-${name}-size`);
     let keepPlace = null;
+    const setSize = (val) => {
+      setTypography({ [setting]: val });
+      document.documentElement.style.setProperty(`--${name}-font-size`, `${val}px`);
+      document.getElementById(`val-${name}-size`).textContent = t('sizePx', { size: val });
+      for (const slider of [inSettings, inMenu]) slider.value = String(val);
+    };
     for (const slider of [inSettings, inMenu]) {
       slider.addEventListener('input', () => {
-        const val = Number(slider.value);
         if (slider === inMenu) keepPlace ??= this.onHoldPlace();
-        setTypography({ [setting]: val });
-        document.documentElement.style.setProperty(`--${name}-font-size`, `${val}px`);
-        document.getElementById(`val-${name}-size`).textContent = t('sizePx', { size: val });
-        (slider === inMenu ? inSettings : inMenu).value = String(val);
+        setSize(Number(slider.value));
         keepPlace?.();
       });
       slider.addEventListener('change', () => { keepPlace = null; });
     }
+    // Study Mode's menu has − and + for the study text
+    const steps = document.querySelectorAll(`[data-${name}-size-step]`);
+    const syncSteps = () => {
+      const size = getState()[setting];
+      steps.forEach((btn) => {
+        btn.disabled = size === Number(Number(btn.getAttribute(`data-${name}-size-step`)) < 0 ? inMenu.min : inMenu.max);
+      });
+    };
+    steps.forEach((btn) => btn.addEventListener('click', () => {
+      const keep = this.onHoldPlace();
+      setSize(getState()[setting] + Number(btn.getAttribute(`data-${name}-size-step`)));
+      keep();
+      syncSteps();
+    }));
+    if (steps.length) document.getElementById('btn-sheet-more').addEventListener('click', syncSteps);
   }
 
   syncSettingsUI() {
@@ -1252,6 +1270,7 @@ export class ModalsController {
     document.getElementById('menu-slider-study-size').value = String(state.studyFontSize);
     const isArabicShown = !isTranslation || state.translationView.arabic;
     document.getElementById('menu-more-arabic').classList.toggle('hidden', !isArabicShown);
+    document.getElementById('menu-tajweed').classList.toggle('hidden', !isArabicShown);
     document.getElementById('btn-reader-translation').classList.toggle('hidden', !isTranslation);
     document.getElementById('val-reader-translation').textContent = getReaderTranslation().name;
     document.getElementById('menu-quran-size').classList.toggle('hidden', !isArabicShown);

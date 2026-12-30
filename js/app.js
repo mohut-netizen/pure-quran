@@ -2,7 +2,7 @@ import { getSurahMeta, hizbQuarterOnPage, TOTAL_PAGES } from './meta.js';
 import { desktopQuery, getReadingMode, getState, setWhatsNewSeen, showsTajweed } from './store.js';
 import { initTheme, toggleLightDarkOverride } from './theme.js';
 import { refreshPrintColors } from './print-font.js';
-import { applyLanguageToDocument, formatHizbStart, formatSurahName, isRtl, setTopBarSurah, t } from './i18n.js';
+import { applyLanguageToDocument, formatHizbStart, formatSurahName, isRtl, setTopBarPlace, setTopBarSurah, t } from './i18n.js';
 import { QuranReader } from './reader.js';
 import { VerseSheet } from './sheet.js';
 import { ModalsController } from './modals.js';
@@ -11,6 +11,7 @@ import { AudioPlayer } from './audio.js';
 import { takeLinkedVerse } from './share.js';
 import { LATEST_RELEASE } from './whatsnew.js';
 import { initScrollLock } from './scroll-lock.js';
+import { initDebugMode } from './debug.js';
 
 // Same choices as Playback Speed in Playback Settings
 const AUDIO_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
@@ -65,7 +66,7 @@ function applyBottomBar() {
 function updateHud({ surah, page, juz }) {
   const meta = getSurahMeta(surah);
   setTopBarSurah(document.getElementById('hud-surah'), meta);
-  document.getElementById('hud-meta').textContent = t('hudMeta', { juz, page });
+  setTopBarPlace(document.getElementById('hud-meta'), { juz, page });
 
   document.getElementById('bottom-page-label').textContent = t('pageOfTotal', { page, total: TOTAL_PAGES });
 
@@ -513,6 +514,7 @@ async function boot() {
   setWhatsNewSeen(LATEST_RELEASE);
 
   initScrollLock();
+  initDebugMode({ onToast: showToast, syncSettings: () => modals.syncSettingsUI() });
   desktopQuery.addEventListener('change', () => modals.syncSettingsUI());
 
   // Prevent accidental pinch-zoom (including iOS Safari gesture events)

@@ -90,6 +90,7 @@ const DEFAULT_STATE = {
   wordHintSeen: false,
   onboardingCompleted: false,
   showWhatsNew: true, // after an update
+  debugMode: false, // see debug.js
   shareLink: false, // shared and copied text ends with a link to the verse
   whatsNewSeen: 0, // the latest release whose highlights were shown
   audio: {
@@ -214,6 +215,7 @@ function mergeState(saved) {
     wordArabicMeaning: typeof saved.wordArabicMeaning === 'boolean' ? saved.wordArabicMeaning : null,
     onboardingCompleted: Boolean(saved.onboardingCompleted),
     showWhatsNew: saved.showWhatsNew !== false,
+    debugMode: saved.debugMode === true,
     shareLink: saved.shareLink === true,
     whatsNewSeen: clampInt(saved.whatsNewSeen, 0, 1e6, 0),
     audio: {
@@ -581,6 +583,11 @@ export function setShareLink(include) {
 
 export function setShowWhatsNew(show) {
   state.showWhatsNew = Boolean(show);
+  persist();
+}
+
+export function setDebugMode(on) {
+  state.debugMode = Boolean(on);
   persist();
 }
 

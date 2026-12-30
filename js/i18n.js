@@ -44,6 +44,8 @@ export const STRINGS = {
     themeAuto: 'Auto Time',
     themeAutoSuffix: 'Auto',
     toastLightMode: 'Light mode',
+    toastDebugOn: 'Debugging mode is on. Press H to hide or show the list.',
+    toastDebugOff: 'Debugging mode is off.',
     toastSepiaMode: 'Sepia mode',
     toastDarkMode: 'Dark mode',
     toastThemeOverride: '{label} (override until next switch)',
@@ -254,6 +256,9 @@ export const STRINGS = {
     arabicQuranText: 'Arabic Quran Text',
     arabicTextSize: 'Arabic text size',
     translationTextSize: 'Translation text size',
+    studyTextSize: 'Text size',
+    ariaStudyTextSmaller: 'Smaller study text',
+    ariaStudyTextLarger: 'Larger study text',
     translationText: 'Translation Text',
     translationTafsirText: 'Translation & Study Text',
     sizePx: '{size} px',
@@ -615,6 +620,8 @@ export const STRINGS = {
     themeAuto: 'تلقائي',
     themeAutoSuffix: 'تلقائي',
     toastLightMode: 'الوضع الفاتح',
+    toastDebugOn: 'وضع التصحيح مفعّل. اضغط H لإخفاء القائمة أو إظهارها.',
+    toastDebugOff: 'وضع التصحيح متوقف.',
     toastSepiaMode: 'الوضع الورقي',
     toastDarkMode: 'الوضع الداكن',
     toastThemeOverride: '{label} (تجاوز مؤقت حتى الموعد التالي)',
@@ -825,6 +832,9 @@ export const STRINGS = {
     arabicQuranText: 'نص القرآن العربي',
     arabicTextSize: 'حجم النص العربي',
     translationTextSize: 'حجم نص الترجمة',
+    studyTextSize: 'حجم النص',
+    ariaStudyTextSmaller: 'تصغير نص الدراسة',
+    ariaStudyTextLarger: 'تكبير نص الدراسة',
     translationText: 'نص الترجمة',
     translationTafsirText: 'نص الدراسة',
     sizePx: '{size} بكسل',
@@ -1188,6 +1198,20 @@ export function setTopBarSurah(el, meta) {
   // The surah headers' font draws each name from its three-digit number
   el.textContent = arabic ? String(meta.n).padStart(3, '0') : formatSurahName(meta);
   el.classList.toggle('is-calligraphy', arabic);
+  // On desktop the name is then larger, with the juz and page beside it
+  el.closest('.nav-pill').classList.toggle('has-calligraphy', arabic);
+}
+
+/** The juz and page in the top bar: on one line, or one above the other beside a calligraphy name. */
+export function setTopBarPlace(el, { juz, page }) {
+  const [first, second] = t('hudMeta', { juz, page }).split(' · ');
+  const parts = [first, ' · ', second].map((text) => {
+    const part = document.createElement('span');
+    part.textContent = text;
+    return part;
+  });
+  parts[1].className = 'nav-pill-dot';
+  el.replaceChildren(...parts);
 }
 
 export function formatRevelationType(type) {

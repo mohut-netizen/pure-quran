@@ -4,6 +4,14 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 29, 2026
 
+### v153
+- Change the study text size from Study Mode's More menu
+- Arabic surah names are much larger on desktop, with the juz and page beside them
+- Larger Arabic text on desktop in Settings, the bottom bar and the Tajweed color key
+- Tajweed Colors is always visible in the layout menu, and More appears only when it holds several items
+- On desktop in Arabic, the layout choice is hidden when Mushaf View is the only one
+- A hidden debugging mode with keyboard shortcuts, for testing on computers
+
 ### v152
 - Larger Arabic interface text on desktop, including numbers, the surah name and the Tajweed color key
 

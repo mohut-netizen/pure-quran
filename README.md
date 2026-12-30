@@ -1,16 +1,17 @@
 # Pure Quran — Read & Understand
 
-A distraction-free Progressive Web App designed for reading and understanding the Quran hassle-free on iOS and desktops.
+A distraction-free Progressive Web App designed for reading and understanding the Quran hassle-free on iOS and desktop.
 
 ## Core Features
-- **Three reading modes**: Continuous Scroll reading with resizable text, Classic Page View with authentic **15-line Madani Mushaf (1441H print)**, and Translation mode
-- A quickly accessible **tap-and-hold study mode** with multi-language Tafsir, translations, bilingual word-by-word view with native pronunciation, Arabic dictionary for special words, and *Asbab al-Nuzul* (circumstances of revelation).
-- **Tajweed mode** (color coded)
-- **Audio playback** with famous reciters, adjustable playback speeds, and options to loop verses
-- Reading bookmark for **one-tap navigation** to last bookmarked verse
-- **Verse saving** with optional notes
-- **Advanced sharing options** for verse, verse range, or full page, and audio
-- **Customizable home UI** for advanced users
+- **Three reading modes**: Continuous Scroll reading with resizable text, Classic Mushaf View, and Translation mode.
+- A quickly accessible **tap-and-hold study mode** with multi-language Tafsir, translations, bilingual word-by-word view with native pronunciation, Arabic dictionary, and more.
+- **Tajweed mode** (color coded).
+- **Audio playback** with famous reciters, adjustable playback speeds, and options to loop verses.
+- **Verse saving** with optional notes.
+- **Search** for text or to quickly navigate anywhere in the Quran.
+- **Click word to play native pronunciation** and display meanings (on desktop only).
+- **Advanced sharing options** for verse, verse range, or full page, and audio.
+- **Customizable home UI** for advanced users.
 - **Bilingual support** for English and Arabic
 - **Built for Charity**: open source with zero ads or in-app purchases
 

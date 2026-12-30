@@ -4674,18 +4674,32 @@ html[lang="ar"] .slider-glyph-lg .glyph-ar {
 }
 
 .auto-dark-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-primary);
 }
 
-.auto-dark-label svg {
+.auto-dark-row .seg-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px 4px;
+}
+
+.auto-dark-row .seg-btn svg {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 14px;
+  height: 14px;
+}
+
+/* Narrow phones: the longest name gets the most room */
+@media (max-width: 379px) {
+  .auto-dark-row .seg-btn {
+    flex: 1 1 auto;
+    gap: 5px;
+  }
 }
 
 .override-banner {
@@ -4942,14 +4956,21 @@ html[lang="ar"] #settings-modal :is(.settings-hint, .ref-cat-sub, .reorder-sub, 
 
 /* Large enough already, or in a square with no room to grow */
 html[lang="ar"] .surah-num-badge:not(.surah-num-badge-verse),
+html[lang="ar"] .modal-header h2,
 html[lang="ar"] .ob-nav-badge,
 html[lang="ar"] .sheet-text-size-icon,
 html[lang="ar"] [data-bar-item="listen"],
 /* English with numbers in it, such as CC BY 4.0 and 1.25x, keeps one size */
-html[lang="ar"] .credits-list :is(a, bdi),
+html[lang="ar"] .credits-list,
 html[lang="ar"] .audio-speed-btn,
 html[lang="ar"] [data-audio-speed] {
   font-family: 'Arabic Interface', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
+}
+
+/* Reference text that few people read */
+html[lang="ar"] .credits-list {
+  font-size: 12px;
+  line-height: 1.55;
 }
 
 /* The narrowest phones have no room for larger bars */

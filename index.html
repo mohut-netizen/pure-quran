@@ -579,17 +579,23 @@
             </div>
 
             <div class="auto-dark-row">
-              <div class="auto-dark-label">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.8"/>
-                  <path d="M12 2.75a9.25 9.25 0 0 1 0 18.5V2.75Z" fill="currentColor"/>
-                </svg>
-                <span id="auto-dark-label" data-i18n="autoDarkLabel">Automatic dark mode</span>
-              </div>
+              <span class="auto-dark-label" id="auto-dark-label" data-i18n="autoDarkLabel">Automatic dark mode</span>
               <div class="segmented segmented-compact" role="group" aria-labelledby="auto-dark-label">
                 <button type="button" class="seg-btn" data-auto-dark="off" data-i18n="autoDarkOff">Off</button>
-                <button type="button" class="seg-btn" data-auto-dark="system" data-i18n="themeSystem">System</button>
-                <button type="button" class="seg-btn" data-auto-dark="auto" data-i18n="autoDarkTime">Auto Time</button>
+                <button type="button" class="seg-btn" data-auto-dark="system">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.8"/>
+                    <path d="M12 2.75a9.25 9.25 0 0 1 0 18.5V2.75Z" fill="currentColor"/>
+                  </svg>
+                  <span data-i18n="themeSystem">System</span>
+                </button>
+                <button type="button" class="seg-btn" data-auto-dark="auto">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9.25"/>
+                    <polyline points="12 7 12 12 15.5 14"/>
+                  </svg>
+                  <span data-i18n="autoDarkTime">Auto Time</span>
+                </button>
               </div>
               <p id="auto-dark-hint" class="settings-hint hidden"></p>
             </div>

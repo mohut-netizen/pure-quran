@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 30, 2026
 
+### v157
+- Icons for System and Auto Time under Automatic dark mode
+- Smaller Arabic text in window titles and in Sources & Credits
+
 ### v156
 - Settings shows the themes in one row (Light, Sepia, Dark) and Automatic dark mode in another (Off, System, Auto Time); Light or Sepia also sets the daytime look
 - Smaller Arabic text in the bottom bar and Settings on phones, and a larger العربية button while the app is in English

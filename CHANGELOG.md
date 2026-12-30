@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 29, 2026
 
+### v151
+- On older iPads and iPhones, words with Tajweed colors stay joined, and buttons show their icons at full size
+
 ### v150
 - Send Feedback is now a button like See What's New, each with its own icon
 - Clearer Arabic Font row and arrows in Settings and the layout menu

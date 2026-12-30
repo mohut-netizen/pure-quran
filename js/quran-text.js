@@ -3,6 +3,7 @@
 import { escapeHtml } from './api.js';
 import { renderAyahOrb } from './meta.js';
 import { getState } from './store.js';
+import { canColorLetters, checkJoining, lettersHtml } from './letter-colors.js';
 
 const FAMILIES = {
   madinah: ['DigitalKhatt New Madina', 'Quran Colored Signs', 'Quran Plain Signs'],
@@ -29,6 +30,7 @@ async function load(font) {
     ...FAMILIES[font].map((family) => document.fonts.load(`20px "${family}"`, 'ب')),
   ]);
   if (faces.some((face) => !face.length)) throw new Error(`Font ${font} is missing`);
+  checkJoining(`quran-font-${font}`);
   texts[font] = text;
   ready.add(font);
 }
@@ -123,7 +125,7 @@ function coloredWordHtml(word, colors) {
     // Colored vowels would be painted over too
     if (color && plain.length && plain.every((s) => !s.color)) hasPlainSign = true;
   }
-  const html = letters.map(({ color, text }) => (color ? `<span class="${color}">${text}</span>` : text)).join('');
+  const html = lettersHtml(letters);
   const layers =
     (hasOwnColor ? signLayers(word, signs, 'is-colored') : '') +
     (hasPlainSign ? signLayers(word, [{ color: '', start: 0 }], 'is-plain') : '');
@@ -132,7 +134,7 @@ function coloredWordHtml(word, colors) {
 
 function madinahVerseHtml(font, surah, ayah, isColored) {
   const [text, code] = texts[font][surah - 1][ayah - 1].split('|');
-  const colors = isColored && readColors(code, text.length);
+  const colors = isColored && canColorLetters() && readColors(code, text.length);
   let at = 0;
   const words = text.split(' ').map((word) => {
     const start = at;
@@ -156,7 +158,7 @@ function madinahWordHtml(font, surah, ayah, position, part, isColored) {
     shown = pair[part];
   }
   shown = shown.replace('_', ' ');
-  const colors = isColored && readColors(code, text.length).slice(start, start + shown.length);
+  const colors = isColored && canColorLetters() && readColors(code, text.length).slice(start, start + shown.length);
   return inFont(font, colors ? coloredWordHtml(shown, colors) : shown);
 }
 

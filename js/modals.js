@@ -1,5 +1,6 @@
 import { JUZ_LIST, RECITERS, REVELATION_ORDER, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta, hizbQuarterOnPage, pageOfVerse } from './meta.js';
 import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchSurahInfo, fetchVerse, formatVersesForCopy, stripLeadingBismillah } from './api.js';
+import { coloredLettersHtml } from './letter-colors.js';
 import { isQuranTextReady, loadQuranFont, loadQuranText, quranVerseHtml } from './quran-text.js';
 import { buildAudioFile, buildVerseLink, canShareAudioFiles, canShareText, downloadFile, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
@@ -2642,7 +2643,7 @@ export class ModalsController {
           </div>
           <p class="tajweed-legend-desc">${escapeHtml(t(r.descKey))}</p>
         </div>
-        <span class="tajweed-example-ar" dir="rtl" lang="ar">${r.exampleHtml}</span>
+        <span class="tajweed-example-ar" dir="rtl" lang="ar">${coloredLettersHtml(r.exampleHtml)}</span>
       </div>`
       )
       .join('');

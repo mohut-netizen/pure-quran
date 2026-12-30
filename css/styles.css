@@ -303,6 +303,11 @@ button, input {
   color: inherit;
 }
 
+/* Older iPads and iPhones pad buttons far more, which squeezes the icons in small ones */
+button {
+  padding: 1px 6px;
+}
+
 .hidden {
   display: none !important;
 }
@@ -2483,6 +2488,20 @@ html[lang="ar"] .hint-bubble {
 .tj-madd-normal { color: var(--tj-madd-normal); }
 .tj-madd-obligatory { color: var(--tj-madd-obligatory); }
 .tj-madd-necessary { color: var(--tj-madd-necessary); }
+
+/* The same colors in older Safari (js/letter-colors.js). It paints them only on text that can be
+   selected; the script stops the selecting. */
+[data-letter-colors] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+::highlight(tj-silent) { color: var(--tj-silent); }
+::highlight(tj-ghunnah) { color: var(--tj-ghunnah); }
+::highlight(tj-qalqalah) { color: var(--tj-qalqalah); }
+::highlight(tj-madd-normal) { color: var(--tj-madd-normal); }
+::highlight(tj-madd-obligatory) { color: var(--tj-madd-obligatory); }
+::highlight(tj-madd-necessary) { color: var(--tj-madd-necessary); }
 
 .tajweed-mini-dots {
   display: inline-flex;

@@ -563,7 +563,7 @@
 
           <section class="settings-section">
             <h3 class="settings-heading" data-i18n="settingsTheme">Theme</h3>
-            <div class="theme-grid" role="radiogroup" aria-label="Theme mode" data-i18n-aria-label="ariaThemeMode">
+            <div class="theme-grid" role="group" aria-label="Theme mode" data-i18n-aria-label="ariaThemeMode">
               <button type="button" class="theme-chip" data-theme-choice="light">
                 <span class="theme-swatch swatch-light"></span>
                 <span data-i18n="themeLight">Light</span>
@@ -576,32 +576,22 @@
                 <span class="theme-swatch swatch-dark"></span>
                 <span data-i18n="themeDark">Dark</span>
               </button>
-              <button type="button" class="theme-chip" data-theme-choice="system">
-                <span class="theme-swatch theme-swatch-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.8"/>
-                    <path d="M12 2.75a9.25 9.25 0 0 1 0 18.5V2.75Z" fill="currentColor"/>
-                  </svg>
-                </span>
-                <span data-i18n="themeSystem">System</span>
-              </button>
-              <button type="button" class="theme-chip" data-theme-choice="auto">
-                <span class="theme-swatch theme-swatch-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="9.25"/>
-                    <polyline points="12 7 12 12 15.5 14"/>
-                  </svg>
-                </span>
-                <span data-i18n="themeAuto">Auto Time</span>
-              </button>
             </div>
 
-            <div id="daytime-theme-panel" class="daytime-theme-panel hidden">
-              <span class="daytime-theme-label" data-i18n="daytimeThemeLabel">Daytime theme</span>
-              <div class="segmented segmented-compact daytime-segmented" role="group" aria-label="Daytime theme" data-i18n-aria-label="daytimeThemeLabel">
-                <button type="button" class="seg-btn" data-daytime-choice="light" data-i18n="themeLight">Light</button>
-                <button type="button" class="seg-btn" data-daytime-choice="sepia" data-i18n="themeSepia">Sepia</button>
+            <div class="auto-dark-row">
+              <div class="auto-dark-label">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.8"/>
+                  <path d="M12 2.75a9.25 9.25 0 0 1 0 18.5V2.75Z" fill="currentColor"/>
+                </svg>
+                <span id="auto-dark-label" data-i18n="autoDarkLabel">Automatic dark mode</span>
               </div>
+              <div class="segmented segmented-compact" role="group" aria-labelledby="auto-dark-label">
+                <button type="button" class="seg-btn" data-auto-dark="off" data-i18n="autoDarkOff">Off</button>
+                <button type="button" class="seg-btn" data-auto-dark="system" data-i18n="themeSystem">System</button>
+                <button type="button" class="seg-btn" data-auto-dark="auto" data-i18n="autoDarkTime">Auto Time</button>
+              </div>
+              <p id="auto-dark-hint" class="settings-hint hidden"></p>
             </div>
 
             <div id="theme-override-banner" class="override-banner hidden">

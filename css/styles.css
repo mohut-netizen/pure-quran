@@ -4630,7 +4630,7 @@ html[lang="ar"] .slider-glyph-lg .glyph-ar {
 /* Theme Picker Grid */
 .theme-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
 }
 
@@ -4666,46 +4666,26 @@ html[lang="ar"] .slider-glyph-lg .glyph-ar {
 .swatch-sepia { background: #E9D8B8; }
 .swatch-dark { background: #27292C; }
 
-.theme-swatch-icon {
-  display: inline-flex;
+.auto-dark-row {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 6px;
+}
+
+.auto-dark-label {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  background: var(--bg-subtle);
-  border-color: var(--border-strong);
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text-primary);
 }
 
-.theme-chip.active .theme-swatch-icon {
-  background: var(--bg-surface);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.theme-swatch-icon svg {
-  width: 15px;
-  height: 15px;
-  display: block;
-}
-
-.daytime-theme-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 12px;
-  border-radius: 12px;
-  background: var(--bg-page);
-  border: 1px solid var(--border);
-}
-
-.daytime-theme-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-
-.daytime-segmented {
-  min-width: 146px;
+.auto-dark-label svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 
 .override-banner {
@@ -4887,47 +4867,77 @@ html[lang="ar"] {
   }
 }
 
-/* The color key: larger letters, with a little more space above them */
-html[lang="ar"] .chrome-bottom .tajweed-mini-legend {
-  padding-top: 9px;
-}
+/* The bars and small buttons. Phones keep their English sizes, as the font's larger letters are enough there */
 html[lang="ar"] .chrome-bottom .tj-mini-label {
-  font-size: 15px;
   line-height: 14px;
   overflow: visible;
 }
-
-/* The bottom bar, level with its English text */
 html[lang="ar"] .chrome-bottom .bottom-page-label {
-  font-size: 14px;
-  line-height: 17px;
+  line-height: 16px;
 }
-html[lang="ar"] .chrome-bottom [data-bar-item="listen"] {
-  font-size: 14.5px;
+@media (min-width: 860px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
+  /* The color key: larger letters, with a little more space above them */
+  html[lang="ar"] .chrome-bottom .tajweed-mini-legend {
+    padding-top: 9px;
+  }
+  html[lang="ar"] .chrome-bottom .tj-mini-label {
+    font-size: 15px;
+    line-height: 14px;
+    overflow: visible;
+  }
+
+  /* The bottom bar, level with its English text */
+  html[lang="ar"] .chrome-bottom .bottom-page-label {
+    font-size: 14px;
+    line-height: 17px;
+  }
+  html[lang="ar"] .chrome-bottom [data-bar-item="listen"] {
+    font-size: 14.5px;
+  }
+
+  html[lang="ar"] #settings-modal :is(.seg-btn, .theme-chip, .link-btn, .secondary-btn) {
+    font-size: 13.5px;
+  }
+}
+
+/* Each language's name looks the same whichever one the app is in */
+.seg-btn[data-lang-choice="en"] {
+  font-family: 'Inter', -apple-system, 'SF Pro Text', sans-serif;
+}
+.seg-btn[data-lang-choice="ar"] {
+  font-family: 'Arabic Interface Large', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', sans-serif;
+  font-size: 13.5px;
 }
 
 html[lang="ar"] .tajweed-legend-desc {
   line-height: 1.75;
 }
 
-/* Settings: the small text under and around its labels */
-html[lang="ar"] #settings-modal :is(.settings-hint, .settings-heading, .ref-cat-sub, .reorder-sub, .schedule-summary, .solar-status, .lang-group-label, .about-app-meta, .coord-field, .time-field) {
-  font-size: 13.5px;
-}
+/* Settings on phones: titles a little smaller than in English, as the font's letters are larger */
 html[lang="ar"] #settings-modal :is(.ref-cat-title, .reorder-title) {
-  font-size: 15px;
-}
-html[lang="ar"] #settings-modal .reorder-sub {
-  white-space: normal;
+  font-size: 13px;
 }
 html[lang="ar"] #settings-modal :is(.settings-hint, .ref-cat-sub, .reorder-sub, .schedule-summary) {
-  line-height: 1.7;
+  line-height: 1.6;
 }
-html[lang="ar"] #settings-modal :is(.seg-btn, .theme-chip, .link-btn, .secondary-btn) {
-  font-size: 13.5px;
-}
-html[lang="ar"] #settings-modal .lang-badge {
-  font-size: 12px;
+
+/* Settings on a computer: the small text under and around its labels */
+@media (min-width: 860px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
+  html[lang="ar"] #settings-modal :is(.settings-hint, .settings-heading, .ref-cat-sub, .reorder-sub, .schedule-summary, .solar-status, .lang-group-label, .about-app-meta, .coord-field, .time-field) {
+    font-size: 13.5px;
+  }
+  html[lang="ar"] #settings-modal :is(.ref-cat-title, .reorder-title) {
+    font-size: 15px;
+  }
+  html[lang="ar"] #settings-modal .reorder-sub {
+    white-space: normal;
+  }
+  html[lang="ar"] #settings-modal :is(.settings-hint, .ref-cat-sub, .reorder-sub, .schedule-summary) {
+    line-height: 1.7;
+  }
+  html[lang="ar"] #settings-modal .lang-badge {
+    font-size: 12px;
+  }
 }
 
 /* Large enough already, or in a square with no room to grow */
@@ -4944,14 +4954,8 @@ html[lang="ar"] [data-audio-speed] {
 
 /* The narrowest phones have no room for larger bars */
 @media (max-width: 359px) {
-  html[lang="ar"] :is(.nav-pill-meta, .chrome-bottom .bottom-page-label, .chrome-bottom [data-bar-item="listen"]) {
+  html[lang="ar"] :is(.nav-pill-meta, .chrome-bottom .bottom-page-label) {
     font-family: 'Arabic Interface', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
-  }
-  html[lang="ar"] .chrome-bottom .bottom-page-label {
-    font-size: 12px;
-  }
-  html[lang="ar"] .chrome-bottom [data-bar-item="listen"] {
-    font-size: 13px;
   }
 }
 

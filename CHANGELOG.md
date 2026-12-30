@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 30, 2026
 
+### v156
+- Settings shows the themes in one row (Light, Sepia, Dark) and Automatic dark mode in another (Off, System, Auto Time); Light or Sepia also sets the daytime look
+- Smaller Arabic text in the bottom bar and Settings on phones, and a larger العربية button while the app is in English
+
 ### v155
 - The hidden debugging mode works on phones and tablets too, with a floating button that switches the language
 

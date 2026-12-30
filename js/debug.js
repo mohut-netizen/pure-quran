@@ -29,8 +29,10 @@ const SHORTCUTS = {
   KeyL: ['L', 'Language', () => pressNext('Language', all('#settings-modal [data-lang-choice]'))],
   KeyM: ['M', 'Layout', () => pressNext('Layout', all('.mode-segmented [data-setting-mode]')
     .filter((b) => isShown(b) && isShown(b.closest('.layout-choice'))))],
-  KeyT: ['T', 'Theme', () => pressNext('Theme', ['light', 'sepia', 'dark']
-    .map((theme) => document.querySelector(`[data-theme-choice="${theme}"]`)))],
+  KeyT: ['T', 'Theme', () => {
+    document.querySelector('[data-auto-dark="off"]').click(); // so that each theme shows at once
+    return pressNext('Theme', all('[data-theme-choice]'));
+  }],
   KeyF: ['F', 'Arabic font', () => pressNext('Font', all('[data-arabic-font]'))],
   KeyC: ['C', 'Tajweed colors', () => {
     const toggle = document.querySelector('[data-tajweed-toggle]');

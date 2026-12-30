@@ -39,7 +39,14 @@ import {
   updateSavedVerse,
   updateThemePrefs,
 } from './store.js';
-import { applyTheme, clearThemeOverride, getScheduleSummary } from './theme.js';
+import {
+  applyTheme,
+  clearThemeOverride,
+  getPreferredLightTheme,
+  getScheduleSummary,
+  isAutoDark,
+  resolveTheme,
+} from './theme.js';
 import { attachSheetDrag, attachVerticalDragReorder } from './drag.js';
 import { matchSurahs, matchVerses, normalizeArabic, searchVerses } from './search.js';
 import { buildWhatsNewHtml } from './whatsnew.js';
@@ -1080,25 +1087,25 @@ export class ModalsController {
     this.bindTextSize('quran', 'quranFontSize');
     this.bindTextSize('study', 'studyFontSize');
 
-    // Theme mode selector
+    // Theme. While dark mode is automatic, Light and Sepia choose the daytime look; Dark turns automatic off
+    const chooseTheme = (prefs) => {
+      updateThemePrefs({ ...prefs, overrideTheme: null, overrideUntil: null });
+      applyTheme();
+      this.syncSettingsUI();
+    };
     document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        updateThemePrefs({ mode: btn.dataset.themeChoice, overrideTheme: null, overrideUntil: null });
-        applyTheme();
-        this.syncSettingsUI();
+        const choice = btn.dataset.themeChoice;
+        const isDaytime = isAutoDark() && choice !== 'dark';
+        chooseTheme(isDaytime ? { preferredLightTheme: choice } : { mode: choice });
       });
     });
-
-    // Preferred daytime theme selector (shown for System & Auto Time)
-    document.querySelectorAll('[data-daytime-choice]').forEach((btn) => {
+    document.querySelectorAll('[data-auto-dark]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        updateThemePrefs({
-          preferredLightTheme: btn.dataset.daytimeChoice,
-          overrideTheme: null,
-          overrideUntil: null,
-        });
-        applyTheme();
-        this.syncSettingsUI();
+        const choice = btn.dataset.autoDark;
+        // Turned off, it keeps the look on screen
+        if (choice !== 'off') chooseTheme({ mode: choice });
+        else if (isAutoDark()) chooseTheme({ mode: resolveTheme() });
       });
     });
 
@@ -1300,15 +1307,25 @@ export class ModalsController {
     this.renderTajweedLegend();
 
     // Theme controls
+    const isAuto = isAutoDark();
+    const { mode } = state.theme;
     document.querySelectorAll('[data-theme-choice]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.themeChoice === state.theme.mode);
+      const isActive = b.dataset.themeChoice === (isAuto ? getPreferredLightTheme() : mode);
+      b.classList.toggle('active', isActive);
+      b.setAttribute('aria-pressed', String(isActive));
     });
-    const dayPanel = document.getElementById('daytime-theme-panel');
-    const showDayPanel = state.theme.mode === 'system' || state.theme.mode === 'auto';
-    dayPanel?.classList.toggle('hidden', !showDayPanel);
-    document.querySelectorAll('[data-daytime-choice]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.daytimeChoice === (state.theme.preferredLightTheme || 'light'));
+    document.querySelectorAll('[data-auto-dark]').forEach((b) => {
+      const isActive = b.dataset.autoDark === (isAuto ? mode : 'off');
+      b.classList.toggle('active', isActive);
+      b.setAttribute('aria-pressed', String(isActive));
     });
+    // With custom times, the summary under them says the same
+    const showsHint = isAuto && !(mode === 'auto' && state.theme.autoMethod === 'custom');
+    const autoHint = document.getElementById('auto-dark-hint');
+    autoHint.classList.toggle('hidden', !showsHint);
+    autoHint.textContent = showsHint
+      ? t(mode === 'system' ? 'autoDarkSystemHint' : 'autoDarkTimeHint', { theme: formatThemeName(getPreferredLightTheme()) })
+      : '';
     const ovBanner = document.getElementById('theme-override-banner');
     ovBanner.classList.toggle('hidden', !state.theme.overrideTheme);
     if (state.theme.overrideTheme) {

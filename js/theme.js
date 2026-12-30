@@ -130,6 +130,11 @@ export function getPreferredLightTheme() {
   return getState().theme.preferredLightTheme === 'sepia' ? 'sepia' : 'light';
 }
 
+/** Whether dark mode comes and goes by itself, with the device or the time. */
+export function isAutoDark() {
+  return ['system', 'auto'].includes(getState().theme.mode);
+}
+
 export function resolveTheme(now = new Date()) {
   const prefs = getState().theme;
   const dayTheme = prefs.preferredLightTheme === 'sepia' ? 'sepia' : 'light';

@@ -128,9 +128,9 @@
   unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
 }
 
-/* The same, larger for desktop screens, with numbers that keep up with the letters */
+/* The same, larger, with numbers that keep up with the letters: most of the Arabic interface */
 @font-face {
-  font-family: 'Arabic Interface Desktop';
+  font-family: 'Arabic Interface Large';
   src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3CZRtWPQCuHme67tEYUIx3Kh0PHR9N6Ys43PW5fslBEg0.woff2) format('woff2');
   font-weight: 400;
   font-style: normal;
@@ -140,7 +140,7 @@
 }
 
 @font-face {
-  font-family: 'Arabic Interface Desktop';
+  font-family: 'Arabic Interface Large';
   src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3CZRtWPQCuHme67tEYUIx3Kh0PHR9N6Ys93PW5fslB.woff2) format('woff2');
   font-weight: 400;
   font-style: normal;
@@ -150,7 +150,7 @@
 }
 
 @font-face {
-  font-family: 'Arabic Interface Desktop';
+  font-family: 'Arabic Interface Large';
   src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPO_-CRXMRrKATtYV0.woff2) format('woff2');
   font-weight: 500;
   font-style: normal;
@@ -160,7 +160,7 @@
 }
 
 @font-face {
-  font-family: 'Arabic Interface Desktop';
+  font-family: 'Arabic Interface Large';
   src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPO_-CUXMRrKATt.woff2) format('woff2');
   font-weight: 500;
   font-style: normal;
@@ -170,7 +170,7 @@
 }
 
 @font-face {
-  font-family: 'Arabic Interface Desktop';
+  font-family: 'Arabic Interface Large';
   src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPi-OCRXMRrKATtYV0.woff2) format('woff2');
   font-weight: 600;
   font-style: normal;
@@ -180,7 +180,7 @@
 }
 
 @font-face {
-  font-family: 'Arabic Interface Desktop';
+  font-family: 'Arabic Interface Large';
   src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPi-OCUXMRrKATt.woff2) format('woff2');
   font-weight: 600;
   font-style: normal;
@@ -190,7 +190,7 @@
 }
 
 @font-face {
-  font-family: 'Arabic Interface Desktop';
+  font-family: 'Arabic Interface Large';
   src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YOG-eCRXMRrKATtYV0.woff2) format('woff2');
   font-weight: 700;
   font-style: normal;
@@ -200,7 +200,7 @@
 }
 
 @font-face {
-  font-family: 'Arabic Interface Desktop';
+  font-family: 'Arabic Interface Large';
   src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YOG-eCUXMRrKATt.woff2) format('woff2');
   font-weight: 700;
   font-style: normal;
@@ -1840,7 +1840,7 @@ html[lang="ar"] .hint-bubble {
   white-space: nowrap;
 }
 
-/* Reading with a mouse: click a word to hear it and see its meaning (js/word-peek.js) */
+/* Click a word in the reader, or click or tap one in Study Mode, to hear it and see its meaning (js/word-peek.js) */
 .word-peek {
   position: fixed;
   z-index: 50;
@@ -1911,6 +1911,13 @@ html[lang="ar"] .hint-bubble {
 .word-peek-more svg {
   width: 18px;
   height: 18px;
+}
+
+@media (hover: none) {
+  .word-peek-more {
+    width: 44px;
+    min-height: 44px;
+  }
 }
 
 /* The clicked word */
@@ -4824,15 +4831,11 @@ html[lang="ar"] .slider-glyph-lg .glyph-ar {
    Arabic (RTL) Interface Language Support
    ============================================================ */
 html[lang="ar"] {
-  --font-ui: 'Arabic Interface', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
+  --font-ui: 'Arabic Interface Large', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
 }
 
-@media (min-width: 860px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
-  html[lang="ar"] {
-    --font-ui: 'Arabic Interface Desktop', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
-  }
-
-  /* A surah name in calligraphy: large, with the juz above the page beside it */
+/* A surah name in calligraphy: large, with the juz above the page beside it */
+@media (min-width: 360px) {
   .nav-pill.has-calligraphy {
     flex-direction: row;
     align-items: center;
@@ -4845,7 +4848,8 @@ html[lang="ar"] {
   }
   .nav-pill.has-calligraphy .nav-pill-surah {
     max-width: none;
-    font-size: 46px;
+    font-size: var(--surah-name-size, 46px); /* fitTopBarSurah makes a long name smaller */
+    flex-shrink: 0;
     line-height: 54px;
   }
   .nav-pill.has-calligraphy .nav-pill-meta {
@@ -4865,60 +4869,89 @@ html[lang="ar"] {
   .nav-pill.has-calligraphy .nav-pill-chevron {
     order: 2;
   }
+}
 
-  /* The color key: larger letters, with a little more space above them */
-  html[lang="ar"] .chrome-bottom .tajweed-mini-legend {
-    padding-top: 9px;
+/* Phones: tighter, so that the name can be as large as possible */
+@media (min-width: 360px) and (max-width: 639px) {
+  .nav-pill.has-calligraphy {
+    gap: 8px;
+    padding-inline: 4px;
   }
-  html[lang="ar"] .chrome-bottom .tj-mini-label {
-    font-size: 15px;
-    line-height: 14px;
-    overflow: visible;
-  }
-
-  /* The bottom bar, level with its English text */
-  html[lang="ar"] .chrome-bottom .bottom-page-label {
-    font-size: 14px;
-    line-height: 17px;
-  }
-  html[lang="ar"] .chrome-bottom [data-bar-item="listen"] {
-    font-size: 14.5px;
-  }
-
-  html[lang="ar"] .tajweed-legend-desc {
-    line-height: 1.75;
-  }
-
-  /* Settings: the small text under and around its labels */
-  html[lang="ar"] #settings-modal :is(.settings-hint, .settings-heading, .ref-cat-sub, .reorder-sub, .schedule-summary, .solar-status, .lang-group-label, .about-app-meta, .coord-field, .time-field) {
-    font-size: 13.5px;
-  }
-  html[lang="ar"] #settings-modal :is(.ref-cat-title, .reorder-title) {
-    font-size: 15px;
-  }
-  html[lang="ar"] #settings-modal .reorder-sub {
-    white-space: normal;
-  }
-  html[lang="ar"] #settings-modal :is(.settings-hint, .ref-cat-sub, .reorder-sub, .schedule-summary) {
-    line-height: 1.7;
-  }
-  html[lang="ar"] #settings-modal :is(.seg-btn, .theme-chip, .link-btn, .secondary-btn) {
-    font-size: 13.5px;
-  }
-  html[lang="ar"] #settings-modal .lang-badge {
+  html[lang="ar"] .nav-pill.has-calligraphy .nav-pill-meta {
     font-size: 12px;
   }
+}
+@media (min-width: 360px) and (max-width: 389px) {
+  .nav-pill.has-calligraphy .nav-pill-chevron {
+    display: none;
+  }
+}
 
-  /* Large enough already, or in a square with no room to grow */
-  html[lang="ar"] .surah-num-badge:not(.surah-num-badge-verse),
-  html[lang="ar"] .ob-nav-badge,
-  html[lang="ar"] .sheet-text-size-icon,
-  html[lang="ar"] [data-bar-item="listen"],
-  /* English with numbers in it, such as CC BY 4.0 and 1.25x, keeps one size */
-  html[lang="ar"] .credits-list :is(a, bdi),
-  html[lang="ar"] .audio-speed-btn,
-  html[lang="ar"] [data-audio-speed] {
+/* The color key: larger letters, with a little more space above them */
+html[lang="ar"] .chrome-bottom .tajweed-mini-legend {
+  padding-top: 9px;
+}
+html[lang="ar"] .chrome-bottom .tj-mini-label {
+  font-size: 15px;
+  line-height: 14px;
+  overflow: visible;
+}
+
+/* The bottom bar, level with its English text */
+html[lang="ar"] .chrome-bottom .bottom-page-label {
+  font-size: 14px;
+  line-height: 17px;
+}
+html[lang="ar"] .chrome-bottom [data-bar-item="listen"] {
+  font-size: 14.5px;
+}
+
+html[lang="ar"] .tajweed-legend-desc {
+  line-height: 1.75;
+}
+
+/* Settings: the small text under and around its labels */
+html[lang="ar"] #settings-modal :is(.settings-hint, .settings-heading, .ref-cat-sub, .reorder-sub, .schedule-summary, .solar-status, .lang-group-label, .about-app-meta, .coord-field, .time-field) {
+  font-size: 13.5px;
+}
+html[lang="ar"] #settings-modal :is(.ref-cat-title, .reorder-title) {
+  font-size: 15px;
+}
+html[lang="ar"] #settings-modal .reorder-sub {
+  white-space: normal;
+}
+html[lang="ar"] #settings-modal :is(.settings-hint, .ref-cat-sub, .reorder-sub, .schedule-summary) {
+  line-height: 1.7;
+}
+html[lang="ar"] #settings-modal :is(.seg-btn, .theme-chip, .link-btn, .secondary-btn) {
+  font-size: 13.5px;
+}
+html[lang="ar"] #settings-modal .lang-badge {
+  font-size: 12px;
+}
+
+/* Large enough already, or in a square with no room to grow */
+html[lang="ar"] .surah-num-badge:not(.surah-num-badge-verse),
+html[lang="ar"] .ob-nav-badge,
+html[lang="ar"] .sheet-text-size-icon,
+html[lang="ar"] [data-bar-item="listen"],
+/* English with numbers in it, such as CC BY 4.0 and 1.25x, keeps one size */
+html[lang="ar"] .credits-list :is(a, bdi),
+html[lang="ar"] .audio-speed-btn,
+html[lang="ar"] [data-audio-speed] {
+  font-family: 'Arabic Interface', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
+}
+
+/* The narrowest phones have no room for larger bars */
+@media (max-width: 359px) {
+  html[lang="ar"] :is(.nav-pill-meta, .chrome-bottom .bottom-page-label, .chrome-bottom [data-bar-item="listen"]) {
     font-family: 'Arabic Interface', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
+  }
+  html[lang="ar"] .chrome-bottom .bottom-page-label {
+    font-size: 12px;
+  }
+  html[lang="ar"] .chrome-bottom [data-bar-item="listen"] {
+    font-size: 13px;
   }
 }
 

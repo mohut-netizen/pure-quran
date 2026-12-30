@@ -32,7 +32,7 @@ export const STRINGS = {
     modeScrollShort: 'Scroll',
     modePageShort: 'Page View',
     titleThemeQuick: 'Toggle Light / Dark',
-    wordHintText: 'Tap any word to hear it',
+    wordHintText: 'Tap any word to hear it, here or in the verse above',
     ariaDismissHint: 'Dismiss hint',
     gotIt: 'Got it',
 
@@ -608,7 +608,7 @@ export const STRINGS = {
     modeScrollShort: 'تمرير',
     modePageShort: 'صفحات',
     titleThemeQuick: 'تبديل الوضع الفاتح / الداكن',
-    wordHintText: 'اضغط على أي كلمة لسماع نطقها',
+    wordHintText: 'اضغط على أي كلمة لسماع نطقها، هنا أو في الآية أعلاه',
     ariaDismissHint: 'إخفاء التلميح',
     gotIt: 'حسناً',
 
@@ -1212,6 +1212,20 @@ export function setTopBarPlace(el, { juz, page }) {
   });
   parts[1].className = 'nav-pill-dot';
   el.replaceChildren(...parts);
+  fitTopBarSurah(el.closest('.nav-pill'));
+}
+
+/** Makes a calligraphy name smaller when it would push the juz and page out of a narrow top bar. */
+export function fitTopBarSurah(pill) {
+  pill.style.removeProperty('--surah-name-size');
+  const meta = pill.querySelector('.nav-pill-meta');
+  if (!pill.classList.contains('has-calligraphy') || getComputedStyle(pill).flexDirection !== 'row') return;
+  const name = pill.querySelector('.nav-pill-surah');
+  const missing = Math.max(meta.scrollWidth - meta.clientWidth, 0) + Math.max(pill.scrollWidth - pill.clientWidth, 0);
+  if (!missing || !name.offsetWidth) return;
+  const size = parseFloat(getComputedStyle(name).fontSize);
+  const fitted = size * (1 - (missing + 1) / name.offsetWidth);
+  pill.style.setProperty('--surah-name-size', `${Math.max(20, fitted).toFixed(1)}px`);
 }
 
 export function formatRevelationType(type) {

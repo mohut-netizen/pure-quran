@@ -2,6 +2,13 @@
 
 The main updates to the app, newest first. Small fixes are left out.
 
+## December 30, 2026
+
+### v154
+- Larger Arabic interface text on phones, level with the English
+- On phones too, Arabic surah names in the top bar are larger, with the juz and page beside them
+- Tap a word of the verse in Study Mode to hear it and see its meaning
+
 ## December 29, 2026
 
 ### v153

@@ -2,7 +2,7 @@ import { getSurahMeta, hizbQuarterOnPage, TOTAL_PAGES } from './meta.js';
 import { desktopQuery, getReadingMode, getState, setWhatsNewSeen, showsTajweed } from './store.js';
 import { initTheme, toggleLightDarkOverride } from './theme.js';
 import { refreshPrintColors } from './print-font.js';
-import { applyLanguageToDocument, formatHizbStart, formatSurahName, isRtl, setTopBarPlace, setTopBarSurah, t } from './i18n.js';
+import { applyLanguageToDocument, fitTopBarSurah, formatHizbStart, formatSurahName, isRtl, setTopBarPlace, setTopBarSurah, t } from './i18n.js';
 import { QuranReader } from './reader.js';
 import { VerseSheet } from './sheet.js';
 import { ModalsController } from './modals.js';
@@ -240,6 +240,12 @@ async function boot() {
     },
     onToast: showToast,
   });
+
+  // The surah's name in the top bar follows the space it has, and its font once that has loaded
+  const fitTopBar = () => fitTopBarSurah(document.querySelector('.chrome-top .nav-pill'));
+  const topBarSize = new ResizeObserver(fitTopBar);
+  document.querySelectorAll('.chrome-top-inner, .chrome-top .chrome-actions').forEach((el) => topBarSize.observe(el));
+  document.fonts?.addEventListener('loadingdone', fitTopBar);
 
   reader = new QuranReader({
     onOpenVerse: (ref) => {

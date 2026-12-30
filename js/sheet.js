@@ -123,11 +123,9 @@ export class VerseSheet {
       this.syncVerseLength();
       if (!this.verseExpanded) this.scrollPageTo(0);
     });
-    // With a mouse, the verse's words can be heard as in the reader
-    let isMouse = false;
-    this.arabicEl.addEventListener('pointerdown', (e) => { isMouse = e.pointerType === 'mouse'; });
+    // The verse's words can be heard: by touch too, as a tap has no other use here
     this.arabicEl.addEventListener('click', (e) => {
-      if (!isMouse || !window.getSelection().isCollapsed) return;
+      if (!window.getSelection().isCollapsed) return;
       const word = findWordAt(this.arabicEl, e.clientX, e.clientY);
       if (word) this.onClickWord(word);
     });
@@ -308,6 +306,7 @@ export class VerseSheet {
         this.dragActive = false;
         this.swipeTrack.classList.remove('dragging');
         this.closeMoreMenu();
+        this.onLeaveWord();
         this.sheet.classList.add('is-pulled');
       }
       if (ev.cancelable) ev.preventDefault();

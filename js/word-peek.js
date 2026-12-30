@@ -79,7 +79,7 @@ export function findWordAt(ayahEl, x, y) {
 }
 
 /**
- * With a mouse: says a word of the reader or of Study Mode's verse aloud, marks it and shows its meaning above it,
+ * Says a word of the reader (with a mouse) or of Study Mode's verse aloud, marks it and shows its meaning above it,
  * next to a button with a menu of things to do with the verse.
  */
 export class WordPeek {

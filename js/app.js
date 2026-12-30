@@ -393,23 +393,38 @@ async function boot() {
     document.body.classList.add('chrome-hidden');
     showToast(t('toastFocusMode'));
   });
+  // Turning a phone or tablet sideways makes room for the text, as a tap would; another tap shows the bars.
+  // This event comes only from the device itself: an open keyboard also makes the page wider than tall
+  window.addEventListener('orientationchange', () => {
+    const isLandscape = screen.orientation ? screen.orientation.type.startsWith('landscape') : Math.abs(window.orientation) === 90;
+    if (isLandscape) document.body.classList.add('chrome-hidden');
+  });
   document.getElementById('btn-bookmarks').addEventListener('click', () => modals.openBookmarks());
   document.getElementById('btn-feedback-quick').addEventListener('click', () => modals.openFeedback());
 
   // Layout menu above its button in the bottom bar. Picking a layout closes it; its switches and sliders keep it open
   const btnLayout = document.getElementById('btn-layout-quick');
   const layoutMenu = document.getElementById('layout-menu');
+  const btnMenuMore = document.getElementById('btn-menu-more');
+  const toggleMenuMore = (open) => {
+    document.getElementById('menu-more-items').classList.toggle('hidden', !open);
+    btnMenuMore.setAttribute('aria-expanded', String(open));
+    if (open) layoutMenu.scrollTop = layoutMenu.scrollHeight; // where the menu is taller than the screen
+  };
+  btnMenuMore.addEventListener('click', () => toggleMenuMore(btnMenuMore.getAttribute('aria-expanded') === 'false'));
   const toggleLayoutMenu = (open) => {
     layoutMenu.classList.toggle('hidden', !open);
     document.getElementById('layout-backdrop').classList.toggle('hidden', !open);
     btnLayout.setAttribute('aria-expanded', String(open));
+    if (!open) toggleMenuMore(false);
   };
   btnLayout.addEventListener('click', () => {
     modals.syncSettingsUI();
     toggleLayoutMenu(layoutMenu.classList.contains('hidden'));
   });
   document.addEventListener('click', (e) => {
-    if (e.target.closest('#btn-layout-quick, #layout-menu .translation-options, #menu-tajweed, #layout-menu .menu-text-sizes')) return;
+    const staysOpen = '#btn-layout-quick, #layout-menu .translation-options, #menu-more, #layout-menu .menu-text-sizes';
+    if (e.target.closest(staysOpen) && !e.target.closest('[data-open-fonts], #btn-reader-translation')) return;
     toggleLayoutMenu(false);
   });
 
@@ -443,7 +458,7 @@ async function boot() {
       const audioEl = document.getElementById('audio-settings-modal');
       const tajweedEl = document.getElementById('tajweed-guide-modal');
       const resetEl = document.getElementById('reset-app-modal');
-      const topDialog = [modals.fontModal, modals.surahInfoModal, modals.whatsNewModal, modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl, modals.bookmarksModal, modals.searchModal].find((el) => !el.classList.contains('hidden'));
+      const topDialog = [modals.fontModal, modals.translationModal, modals.surahInfoModal, modals.whatsNewModal, modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl, modals.bookmarksModal, modals.searchModal].find((el) => !el.classList.contains('hidden'));
       if (topDialog) {
         modals.closeOverlay(topDialog);
       } else if (tajweedEl && !tajweedEl.classList.contains('hidden')) {

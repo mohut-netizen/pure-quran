@@ -11,6 +11,7 @@ import {
   adaptToLanguageSwitch,
   getHiddenTabs,
   getSavedVerse,
+  getReaderTranslation,
   getReadingMode,
   getState,
   getVisibleTabs,
@@ -27,6 +28,7 @@ import {
   setTafsirOrder,
   setTabVisibility,
   setTajweedEnabled,
+  setReaderTranslation,
   setTranslationOrder,
   setTypography,
   setVisibleTabOrder,
@@ -135,6 +137,8 @@ export class ModalsController {
     this.savedFilter = 'all'; // 'all' | 'questions'
     this.unsaveModal = document.getElementById('unsave-modal');
     this.fontModal = document.getElementById('font-modal');
+    this.reportedLinks = new Map(); // a verse named in the feedback message -> its link
+    this.translationModal = document.getElementById('translation-modal');
     this.deleteSavedModal = document.getElementById('delete-saved-modal');
     this.whatsNewModal = document.getElementById('whats-new-modal');
     this.surahInfoModal = document.getElementById('surah-info-modal');
@@ -178,14 +182,14 @@ export class ModalsController {
     });
 
     // Not the note: a stray tap beside it would lose what was typed
-    [this.navModal, this.bookmarksModal, this.searchModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.fontModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal, this.whatsNewModal, this.surahInfoModal].forEach((overlay) => {
+    [this.navModal, this.bookmarksModal, this.searchModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.fontModal, this.translationModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal, this.whatsNewModal, this.surahInfoModal].forEach((overlay) => {
       if (!overlay) return;
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeOverlay(overlay);
       });
     });
     // Not the note or the questions before deleting: a drag would lose or skip something
-    [this.navModal, this.bookmarksModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.fontModal, this.surahInfoModal].forEach((overlay) => {
+    [this.navModal, this.bookmarksModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.fontModal, this.translationModal, this.surahInfoModal].forEach((overlay) => {
       attachSheetDrag(overlay, () => this.closeOverlay(overlay));
     });
     attachSheetDrag(this.searchModal, () => {
@@ -421,6 +425,7 @@ export class ModalsController {
     let draft = messageEl.value.trim();
     if (this.reportedRef && draft.endsWith(this.reportedRef)) draft = draft.slice(0, -this.reportedRef.length).trim();
     this.reportedRef = verse ? `${formatSurahName(getSurahMeta(verse.surah))} ${verse.surah}:${verse.ayah}:` : '';
+    if (verse) this.reportedLinks.set(this.reportedRef, buildVerseLink(verse.surah, verse.ayah));
     const isNamed = draft.includes(this.reportedRef);
     messageEl.value = [draft, !isNamed && `${this.reportedRef} `].filter(Boolean).join('\n\n');
     document.getElementById('feedback-status').classList.add('hidden');
@@ -967,7 +972,23 @@ export class ModalsController {
     // About -> Feedback form (submits to Google Forms /formResponse)
     this.initFeedbackForm();
 
-    document.getElementById('btn-arabic-font').addEventListener('click', () => this.openOverlay(this.fontModal));
+    document.querySelectorAll('[data-open-fonts]').forEach((btn) => {
+      btn.addEventListener('click', () => this.openOverlay(this.fontModal));
+    });
+    document.getElementById('btn-reader-translation').addEventListener('click', () => {
+      this.renderReaderTranslations();
+      this.openOverlay(this.translationModal);
+      this.translationModal.querySelector('.active').scrollIntoView({ block: 'nearest' });
+    });
+    document.getElementById('reader-translation-list').addEventListener('click', (e) => {
+      const id = e.target.closest('[data-reader-translation]')?.dataset.readerTranslation;
+      if (!id) return;
+      this.closeOverlay(this.translationModal);
+      if (id === getReaderTranslation().id) return;
+      setReaderTranslation(id);
+      this.syncSettingsUI();
+      this.onSettingsChange('translationOrder');
+    });
     document.querySelectorAll('[data-arabic-font]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const font = (this.pickedFont = btn.dataset.arabicFont);
@@ -1200,7 +1221,9 @@ export class ModalsController {
     document.getElementById('menu-slider-quran-size').value = String(state.quranFontSize);
     document.getElementById('menu-slider-study-size').value = String(state.studyFontSize);
     const isArabicShown = !isTranslation || state.translationView.arabic;
-    document.getElementById('menu-tajweed').classList.toggle('hidden', !isArabicShown);
+    document.getElementById('menu-more-arabic').classList.toggle('hidden', !isArabicShown);
+    document.getElementById('btn-reader-translation').classList.toggle('hidden', !isTranslation);
+    document.getElementById('val-reader-translation').textContent = getReaderTranslation().name;
     document.getElementById('menu-quran-size').classList.toggle('hidden', !isArabicShown);
     document.getElementById('menu-study-size').classList.toggle('hidden', !isTranslation);
 
@@ -1218,7 +1241,8 @@ export class ModalsController {
       b.classList.toggle('active', isActive);
       b.setAttribute('aria-checked', String(isActive));
     });
-    document.getElementById('val-arabic-font').textContent = t({ madinah: 'fontMadinah', bold: 'fontMadinahBold', indopak: 'fontIndopak' }[state.arabicFont]);
+    const fontName = t({ madinah: 'fontMadinah', bold: 'fontMadinahBold', indopak: 'fontIndopak' }[state.arabicFont]);
+    document.querySelectorAll('[data-arabic-font-name]').forEach((el) => { el.textContent = fontName; });
     document.getElementById('preview-arabic').innerHTML = quranVerseHtml({ surah: 1, ayah: 1, text: CANONICAL_BISMILLAH });
     document.body.classList.toggle('tajweed-enabled', tjEnabled);
     document.getElementById('tajweed-mini-legend')?.classList.toggle('hidden', !tjEnabled);
@@ -1352,6 +1376,24 @@ export class ModalsController {
         });
       });
     }
+  }
+
+  /** The books Translation Mode can show, by language. */
+  renderReaderTranslations() {
+    const current = getReaderTranslation().id;
+    const isInStudy = getState().translationOrder.some((b) => b.enabled);
+    document.getElementById('translation-modal-hint').classList.toggle('hidden', !isInStudy);
+    const languages = [...new Set(TRANSLATION_CATALOG.map((b) => b.langName))];
+    document.getElementById('reader-translation-list').innerHTML = languages
+      .map((language) => {
+        const rows = TRANSLATION_CATALOG.filter((b) => b.langName === language).map((b) => `
+          <button type="button" class="audio-reciter-row font-row${b.id === current ? ' active' : ''}" role="radio" aria-checked="${b.id === current}" data-reader-translation="${b.id}">
+            <span class="font-row-name" lang="${b.lang}"><bdi>${escapeHtml(b.name)}</bdi></span>
+            <svg class="audio-reciter-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>`);
+        return `<div class="lang-group-label"><bdi>${escapeHtml(language)}</bdi></div>${rows.join('')}`;
+      })
+      .join('');
   }
 
   renderTranslationsList() {
@@ -1724,8 +1766,12 @@ export class ModalsController {
         const browser = isFromHomeScreen()
           ? 'Home Screen app'
           : (browserEl.value === 'Other' && browserOtherEl.value.trim()) || browserEl.value;
-        await submitFeedback({ category: selectedCategory, message, platform: platformEl.value, browser, email });
+        // Links to the verses still named, so that whoever reads the report can open them
+        const links = [...this.reportedLinks].filter(([ref]) => message.includes(ref)).map(([, link]) => link);
+        const report = [message, links.join('\n')].filter(Boolean).join('\n\n');
+        await submitFeedback({ category: selectedCategory, message: report, platform: platformEl.value, browser, email });
         if (messageEl) messageEl.value = '';
+        this.reportedLinks.clear();
         if (emailEl) emailEl.value = '';
         showStatus(t('feedbackSuccess'), 'is-success');
         this.onToast(t('feedbackSuccess'));

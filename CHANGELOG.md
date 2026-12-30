@@ -4,6 +4,12 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 29, 2026
 
+### v147
+- The layout menu has a More section: change the translation in Translation Mode, the Arabic font and Tajweed colors
+- Report a problem with a verse from Study Mode on phones too; the report includes a link to the verse
+- Turning a phone or tablet sideways hides the bars; tap to show them
+- Larger buttons in the bottom bar on phones
+
 ### v146
 - Choose the Arabic font in Settings: Madinah, Madinah Bold or IndoPak, which has its own spelling and stopping signs
 - Tajweed colors work with both Madinah fonts, not with IndoPak yet

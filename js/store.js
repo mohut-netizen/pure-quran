@@ -589,7 +589,23 @@ export function setWhatsNewSeen(release) {
   persist();
 }
 
+let triedTranslation = null; // turned on for Study Mode only by picking it for Translation Mode
+
+/**
+ * Makes a book the one Translation Mode shows, which is also the first in Study Mode. Trying several
+ * leaves only the last one on there. With no translation on in Study Mode, it stays that way.
+ */
+export function setReaderTranslation(id) {
+  const order = state.translationOrder;
+  const isInStudy = order.some((b) => b.enabled);
+  const isNew = isInStudy && (id === triedTranslation || !order.find((b) => b.id === id).enabled);
+  const others = order.filter((b) => b.id !== id).map((b) => (b.id === triedTranslation ? { ...b, enabled: false } : b));
+  setTranslationOrder([{ id, enabled: isInStudy }, ...others]);
+  triedTranslation = isNew ? id : null;
+}
+
 export function setTranslationOrder(order) {
+  triedTranslation = null;
   const prevEnabled = state.translationOrder.filter((b) => b.enabled).length;
   state.translationOrder = order.map((b) => ({ id: b.id, enabled: Boolean(b.enabled) }));
   const nextEnabled = state.translationOrder.filter((b) => b.enabled).length;

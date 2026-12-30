@@ -561,7 +561,7 @@ html[lang="ar"] .english-only {
 
 .bar-preview .bottom-quick-row,
 .chrome-bottom .bottom-quick-row {
-  min-height: 26px; /* same height when every button is hidden */
+  min-height: 36px; /* same height when every button is hidden */
 }
 
 .bar-item-row + .bar-item-row {
@@ -782,19 +782,19 @@ body.mode-page .menu-text-sizes {
 }
 
 .text-chip {
-  height: 30px;
-  padding: 0 12px;
+  height: 36px;
+  padding: 0 15px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--bg-surface);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
 }
 
 .theme-icon-chip {
-  width: 30px;
+  width: 36px;
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -802,8 +802,8 @@ body.mode-page .menu-text-sizes {
 }
 
 .theme-icon-chip svg {
-  width: 15px;
-  height: 15px;
+  width: 19px;
+  height: 19px;
 }
 
 .theme-icon-chip .icon-sun { display: none; }
@@ -3080,10 +3080,10 @@ body.chrome-hidden .audio-mini-bar {
   }
   .chrome-bottom-inner {
     --bar-inset: calc(12px + var(--safe-bottom) * 0.24);
-    padding: 3px max(var(--bar-inset), var(--safe-left)) 2px max(var(--bar-inset), var(--safe-right));
+    padding: 6px max(var(--bar-inset), var(--safe-left)) 4px max(var(--bar-inset), var(--safe-right));
     gap: 4px;
   }
-  /* As large as fits in the space page view keeps for the bar */
+  /* With the padding above, the bar ends just below page view's last line */
   .text-chip {
     height: 32px;
     padding: 0 13px;
@@ -3093,12 +3093,8 @@ body.chrome-hidden .audio-mini-bar {
     width: 32px;
     padding: 0;
   }
-  .chrome-bottom .bottom-quick-row {
+  .chrome-bottom .bottom-quick-row.bottom-quick-row {
     min-height: 32px;
-  }
-  .theme-icon-chip svg {
-    width: 19px;
-    height: 19px;
   }
   .page-view {
     padding-bottom: calc(44px + var(--safe-bottom) * 0.4);

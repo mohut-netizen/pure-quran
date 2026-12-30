@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 29, 2026
 
+### v148
+- Larger bottom bar buttons on desktop and tablets too, and more room around them on phones
+
 ### v147
 - The layout menu has a More section: change the translation in Translation Mode, the Arabic font and Tajweed colors
 - Report a problem with a verse from Study Mode on phones too; the report includes a link to the verse

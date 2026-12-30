@@ -41,6 +41,7 @@ export const REFERENCE_TABS = [
   }
 ];
 
+// quranComId and quranEncKey: read from there, because AlQuran Cloud's text has cut, misplaced or misspelled verses
 export const TRANSLATION_CATALOG = [
   {
     "id": "en.sahih",
@@ -88,15 +89,6 @@ export const TRANSLATION_CATALOG = [
     "defaultEnabled": false
   },
   {
-    "id": "en.maududi",
-    "name": "Abul A'la Maududi",
-    "author": "Sayyid Abul A'la Maududi",
-    "lang": "en",
-    "langName": "English",
-    "dir": "ltr",
-    "defaultEnabled": false
-  },
-  {
     "id": "fr.hamidullah",
     "name": "Muhammad Hamidullah",
     "author": "Muhammad Hamidullah",
@@ -133,22 +125,24 @@ export const TRANSLATION_CATALOG = [
     "defaultEnabled": false
   },
   {
-    "id": "tr.diyanet",
-    "name": "Diyanet İşleri",
-    "author": "Diyanet İşleri Başkanlığı",
+    "id": "tr.ozek",
+    "name": "Ali Özek ve diğerleri",
+    "author": "Ali Özek and others",
     "lang": "tr",
     "langName": "Türkçe",
     "dir": "ltr",
-    "defaultEnabled": false
+    "defaultEnabled": false,
+    "quranEncKey": "turkish_shahin"
   },
   {
     "id": "id.indonesian",
     "name": "Bahasa Indonesia",
-    "author": "Kementerian Agama RI",
+    "author": "Kementerian Agama RI · King Fahd Complex",
     "lang": "id",
     "langName": "Bahasa Indonesia",
     "dir": "ltr",
-    "defaultEnabled": false
+    "defaultEnabled": false,
+    "quranEncKey": "indonesian_complex"
   },
   {
     "id": "de.bubenheim",
@@ -157,7 +151,8 @@ export const TRANSLATION_CATALOG = [
     "lang": "de",
     "langName": "Deutsch",
     "dir": "ltr",
-    "defaultEnabled": false
+    "defaultEnabled": false,
+    "quranEncKey": "german_bubenheim"
   },
   {
     "id": "ru.kuliev",
@@ -169,15 +164,63 @@ export const TRANSLATION_CATALOG = [
     "defaultEnabled": false
   },
   {
-    "id": "bn.bengali",
-    "name": "মহিউদ্দীন খান",
-    "author": "Muhiuddin Khan",
+    "id": "bn.rwwad",
+    "name": "রুওয়াদ অনুবাদ কেন্দ্র",
+    "author": "Rowwad Translation Center",
     "lang": "bn",
     "langName": "বাংলা",
     "dir": "ltr",
+    "defaultEnabled": false,
+    "quranEncKey": "bengali_rwwad"
+  },
+  {
+    "id": "zh.suliman",
+    "name": "马坚",
+    "author": "Muhammad Makin, reviewed by Muhammad Suleiman",
+    "lang": "zh-CN",
+    "langName": "简体中文",
+    "dir": "ltr",
+    "defaultEnabled": false,
+    "quranEncKey": "chinese_suliman"
+  },
+  {
+    "id": "hi.umari",
+    "name": "अज़ीज़ुल हक़ उमरी",
+    "author": "Azizul Haque al-Umari",
+    "lang": "hi",
+    "langName": "हिन्दी",
+    "dir": "ltr",
+    "defaultEnabled": false,
+    "quranComId": 122
+  },
+  {
+    "id": "fa.fooladvand",
+    "name": "محمدمهدی فولادوند",
+    "author": "Mohammad Mahdi Fooladvand",
+    "lang": "fa",
+    "langName": "فارسی",
+    "dir": "rtl",
     "defaultEnabled": false
   }
 ];
+
+/** Translations replaced because every copy had cut verses, so readers who had one on keep one in their language. */
+export const REPLACED_TRANSLATIONS = { 'tr.diyanet': 'tr.ozek', 'bn.bengali': 'bn.rwwad' };
+
+/**
+ * Verses replaced, word for word, by Tanzil's current copy of the same translation: AlQuran Cloud serves an older one
+ * with mistakes in them. Take corrections only from a published copy, never by hand.
+ */
+export const TRANSLATION_CORRECTIONS = {
+  "fa.fooladvand": {
+    "4:124": "و کسانی که کارهای شایسته کنند -چه مرد باشند یا زن- در حالی که مؤمن باشند، آنان داخل بهشت می‌شوند، و به قدر گودی پشت هسته خرمایی مورد ستم قرار نمی‌گیرند.",
+    "5:18": "و یهودان و ترسایان گفتند: «ما پسران خدا و دوستان او هستیم.» بگو: «پس چرا شما را به [کیفر] گناهانتان عذاب می‌کند؟ [نه،] بلکه شما [هم‌] بشرید از جمله کسانی که آفریده است. هر که را بخواهد می‌آمرزد، و هر که را بخواهد عذاب می‌کند، و فرمانروایی آسمانها و زمین و آنچه میان آن دو می‌باشد از آن خداست، و بازگشت [همه‌] به سوی اوست.»",
+    "15:60": "جز زنش را که مقدر کردیم او از بازماندگان [در عذاب‌] باشد.",
+    "23:113": "می‌گویند: «یک روز یا پاره‌ای از یک روز ماندیم. از شمارگران [خود] بپرس.»",
+    "37:98": "پس خواستند به او نیرنگی زنند؛ و[لی‌] ما آنان را پست گردانیدیم.",
+    "66:10": "خدا برای کسانی که کفر ورزیده‌اند، زن نوح و زن لوط را مَثَل آورده [که‌] هر دو در نکاح دو بنده از بندگان شایسته ما بودند و به آنها خیانت کردند، و کاری از دست [شوهران‌] آنها در برابر خدا ساخته نبود، و گفته شد: «با داخل شوندگان داخل آتش شوید.»"
+  }
+};
 
 export const TAFSIR_CATALOG = [
   {

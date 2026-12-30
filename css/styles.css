@@ -86,126 +86,36 @@
   font-display: block;
 }
 
-/* Arabic letters are drawn smaller than English ones at the same size, so the interface enlarges them.
-   Only the letters: numbers and English come from the plain font. */
+/* Noto Sans Arabic. Arabic letters are drawn smaller than English ones at the same size, so the interface
+   enlarges them. Only the letters: numbers and English come from the plain font. */
 @font-face {
   font-family: 'Arabic Interface';
-  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3CZRtWPQCuHme67tEYUIx3Kh0PHR9N6Ys43PW5fslBEg0.woff2) format('woff2');
-  font-weight: 400;
+  src: url(https://fonts.gstatic.com/s/notosansarabic/v33/nwpCtLGrOAZMl5nJ_wfgRg3DrWFZWsnVBJ_sS6tlqHHFlj4wv4rqxzLIhjE.woff2) format('woff2');
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
-  size-adjust: 115%;
-  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
-}
-
-@font-face {
-  font-family: 'Arabic Interface';
-  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPO_-CRXMRrKATtYV0.woff2) format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-  size-adjust: 115%;
-  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
-}
-
-@font-face {
-  font-family: 'Arabic Interface';
-  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPi-OCRXMRrKATtYV0.woff2) format('woff2');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-  size-adjust: 115%;
-  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
-}
-
-@font-face {
-  font-family: 'Arabic Interface';
-  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YOG-eCRXMRrKATtYV0.woff2) format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-  size-adjust: 115%;
+  size-adjust: 106%;
   unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
 }
 
 /* The same, larger, with numbers that keep up with the letters: most of the Arabic interface */
 @font-face {
   font-family: 'Arabic Interface Large';
-  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3CZRtWPQCuHme67tEYUIx3Kh0PHR9N6Ys43PW5fslBEg0.woff2) format('woff2');
-  font-weight: 400;
+  src: url(https://fonts.gstatic.com/s/notosansarabic/v33/nwpCtLGrOAZMl5nJ_wfgRg3DrWFZWsnVBJ_sS6tlqHHFlj4wv4rqxzLIhjE.woff2) format('woff2');
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
-  size-adjust: 130%;
+  size-adjust: 120%;
   unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
 }
 
 @font-face {
   font-family: 'Arabic Interface Large';
-  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3CZRtWPQCuHme67tEYUIx3Kh0PHR9N6Ys93PW5fslB.woff2) format('woff2');
-  font-weight: 400;
+  src: url(https://fonts.gstatic.com/s/notosansarabic/v33/nwpCtLGrOAZMl5nJ_wfgRg3DrWFZWsnVBJ_sS6tlqHHFlj41v4rqxzLI.woff2) format('woff2');
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
-  size-adjust: 130%;
-  unicode-range: U+0030-003A;
-}
-
-@font-face {
-  font-family: 'Arabic Interface Large';
-  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPO_-CRXMRrKATtYV0.woff2) format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-  size-adjust: 130%;
-  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
-}
-
-@font-face {
-  font-family: 'Arabic Interface Large';
-  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPO_-CUXMRrKATt.woff2) format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-  size-adjust: 130%;
-  unicode-range: U+0030-003A;
-}
-
-@font-face {
-  font-family: 'Arabic Interface Large';
-  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPi-OCRXMRrKATtYV0.woff2) format('woff2');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-  size-adjust: 130%;
-  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
-}
-
-@font-face {
-  font-family: 'Arabic Interface Large';
-  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPi-OCUXMRrKATt.woff2) format('woff2');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-  size-adjust: 130%;
-  unicode-range: U+0030-003A;
-}
-
-@font-face {
-  font-family: 'Arabic Interface Large';
-  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YOG-eCRXMRrKATtYV0.woff2) format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-  size-adjust: 130%;
-  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
-}
-
-@font-face {
-  font-family: 'Arabic Interface Large';
-  src: url(https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YOG-eCUXMRrKATt.woff2) format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-  size-adjust: 130%;
+  size-adjust: 120%;
   unicode-range: U+0030-003A;
 }
 
@@ -4825,7 +4735,8 @@ html[lang="ar"] .slider-glyph-lg .glyph-ar {
    Arabic (RTL) Interface Language Support
    ============================================================ */
 html[lang="ar"] {
-  --font-ui: 'Arabic Interface Large', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
+  --font-ui: 'Arabic Interface Large', 'Noto Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
+  line-height: 1.8; /* the font itself asks for much taller lines */
 }
 
 /* A surah name in calligraphy: large, with the juz above the page beside it */
@@ -4919,7 +4830,7 @@ html[lang="ar"] .chrome-bottom .bottom-page-label {
   font-family: 'Inter', -apple-system, 'SF Pro Text', sans-serif;
 }
 .seg-btn[data-lang-choice="ar"] {
-  font-family: 'Arabic Interface Large', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', sans-serif;
+  font-family: 'Arabic Interface Large', 'Noto Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', sans-serif;
   font-size: 13.5px;
 }
 
@@ -4964,7 +4875,7 @@ html[lang="ar"] [data-bar-item="listen"],
 html[lang="ar"] .credits-list,
 html[lang="ar"] .audio-speed-btn,
 html[lang="ar"] [data-audio-speed] {
-  font-family: 'Arabic Interface', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
+  font-family: 'Arabic Interface', 'Noto Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
 }
 
 /* Reference text that few people read */
@@ -4976,7 +4887,7 @@ html[lang="ar"] .credits-list {
 /* The narrowest phones have no room for larger bars */
 @media (max-width: 359px) {
   html[lang="ar"] :is(.nav-pill-meta, .chrome-bottom .bottom-page-label) {
-    font-family: 'Arabic Interface', 'IBM Plex Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
+    font-family: 'Arabic Interface', 'Noto Sans Arabic', 'SF Pro Arabic', 'Geeza Pro', 'Inter', -apple-system, sans-serif;
   }
 }
 

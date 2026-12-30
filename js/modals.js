@@ -951,6 +951,10 @@ export class ModalsController {
         this.populateShareRangeSurahs();
         this.populateAudioRangeSurahs();
         this.renderAudioReciterList();
+        if (this.bookmarksModal.classList.contains('open')) {
+          this.renderBookmarks();
+          this.renderSavedList();
+        }
         this.pageJumpPreview.textContent = getPageSummary(Number(this.pageJumpInput.value) || 1);
         this.syncSettingsUI();
         this.onSettingsChange('language');

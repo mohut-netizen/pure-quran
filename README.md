@@ -33,8 +33,8 @@ These are also listed in the app under Settings → About → Sources & Credits.
 - **IndoPak text** (`data/indopak-text.json`): from [digitalkhatt-js](https://github.com/DigitalKhatt/digitalkhatt-js), © DigitalKhatt contributors, MIT (`data/indopak-text-LICENSE.txt`). Rearranged by surah and verse.
 - **Surah name font** (`sura_names.woff2`): [Quran Foundation](https://quran.foundation), from [quran.com-frontend-next](https://github.com/quran/quran.com-frontend-next).
 - **Bismillah font** (`bismillah.woff2`): source not yet identified. The file names no author or license.
-- **Interface fonts** (Amiri, Amiri Quran, IBM Plex Sans Arabic, Inter, Lora, Noto Naskh Arabic): [Google Fonts](https://fonts.google.com).
-- **Quran text, words and translations**: [AlQuran Cloud](https://alquran.cloud/api) and [Quran.com API v4](https://api.quran.com). Translators are named in the app.
+- **Interface fonts** (Amiri, Amiri Quran, Inter, Lora, Noto Naskh Arabic, Noto Sans Arabic): [Google Fonts](https://fonts.google.com).
+- **Quran text, words and translations**: [AlQuran Cloud](https://alquran.cloud/api) and [Quran.com API v4](https://api.quran.com), with some translations from [QuranEnc](https://quranenc.com) and a few verses from [Tanzil](https://tanzil.net). Translators are named in the app.
 - **Transliteration**: [Tanzil](https://tanzil.net), via [`fawazahmed0/quran-api`](https://github.com/fawazahmed0/quran-api) on jsDelivr. Spelling is lightly simplified.
 - **Tafsir and Asbab al-Nuzul**: [`spa5k/tafsir_api`](https://github.com/spa5k/tafsir_api) via jsDelivr. Authors are named in the app.
 - **Surah introductions**: Maududi's *Tafhim al-Qur'an* from [Quran.com API v4](https://api.quran.com) in English, and al-Qasimi's *Mahasin al-Ta'wil* from [`spa5k/tafsir_api`](https://github.com/spa5k/tafsir_api) in Arabic.

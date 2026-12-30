@@ -1,4 +1,4 @@
-import { RECITERS, REFERENCE_TABS, TAFSIR_CATALOG, TRANSLATION_CATALOG, getSurahMeta } from './meta.js';
+import { RECITERS, REFERENCE_TABS, TAFSIR_CATALOG, REPLACED_TRANSLATIONS, TRANSLATION_CATALOG, getSurahMeta } from './meta.js';
 
 const STORAGE_KEY = 'noor-quran-state-v1';
 
@@ -62,6 +62,8 @@ const DEFAULT_STATE = {
   recentSearches: [], // newest first
   tabOrder: REFERENCE_TABS.map((t) => t.id),
   hiddenTabs: [],
+  tabOrderChosen: false, // the reader moved a tab, so the order no longer follows the language
+  wbwChosen: false, // the reader turned Word-by-Word on or off
   translationOrder: TRANSLATION_CATALOG.map((b) => ({ id: b.id, enabled: b.defaultEnabled })),
   tafsirOrder: buildDefaultTafsirOrder('en'),
   selectedTranslationId: 'en.sahih',
@@ -110,6 +112,37 @@ function mergeBookmark(saved) {
   };
 }
 
+const DEFAULT_TAB_ORDERS = [
+  ['translation', 'tafsir', 'wbw', 'arabic_dict', 'asbab'],
+  ['tafsir', 'wbw', 'arabic_dict', 'asbab', 'translation'],
+].map((ids) => ids.join());
+
+const withWordTabs = (order, first, second) =>
+  order.map((id) => (id === 'wbw' || id === 'arabic_dict' ? null : id))
+    .map((id, i, ids) => id ?? (ids.indexOf(null) === i ? first : second));
+
+/** Whether an order saved before `tabOrderChosen` existed was the reader's own. */
+const isOwnTabOrder = (order) => !DEFAULT_TAB_ORDERS.includes(withWordTabs(order, 'wbw', 'arabic_dict').join());
+
+/**
+ * Until the reader changes them, the two word tabs follow the language: Arabic puts the Arabic Dictionary
+ * first and, on desktop, where clicking a word does the same, leaves out Word-by-Word with its English.
+ */
+function arrangeWordTabs(s) {
+  const isArabic = s.language === 'ar';
+  if (!s.tabOrderChosen) {
+    s.tabOrder = isArabic
+      ? withWordTabs(s.tabOrder, 'arabic_dict', 'wbw')
+      : withWordTabs(s.tabOrder, 'wbw', 'arabic_dict');
+  }
+  if (!s.wbwChosen) {
+    const others = s.hiddenTabs.filter((id) => id !== 'wbw');
+    const isLeftOut = isArabic && desktopQuery.matches && others.length < s.tabOrder.length - 1;
+    s.hiddenTabs = isLeftOut ? [...others, 'wbw'] : others;
+  }
+  return s;
+}
+
 function mergeState(saved) {
   if (!saved || typeof saved !== 'object') {
     return structuredClone(DEFAULT_STATE);
@@ -125,13 +158,19 @@ function mergeState(saved) {
 
   const validTransIds = TRANSLATION_CATALOG.map((b) => b.id);
   const savedTrans = Array.isArray(saved.translationOrder)
-    ? saved.translationOrder.filter((item) => item && validTransIds.includes(item.id))
+    ? saved.translationOrder
+      .map((item) => (item && REPLACED_TRANSLATIONS[item.id] ? { ...item, id: REPLACED_TRANSLATIONS[item.id] } : item))
+      .filter((item) => item && validTransIds.includes(item.id))
     : [];
   const seenTrans = new Set(savedTrans.map((b) => b.id));
   for (const cat of TRANSLATION_CATALOG) {
     if (!seenTrans.has(cat.id)) {
       savedTrans.push({ id: cat.id, enabled: cat.defaultEnabled });
     }
+  }
+  // A reader whose only translation has been taken out of the app gets the default one
+  if (!savedTrans.some((b) => b.enabled) && saved.translationOrder?.some?.((item) => item?.enabled)) {
+    savedTrans.find((b) => b.id === 'en.sahih').enabled = true;
   }
 
   const validBookIds = TAFSIR_CATALOG.map((b) => b.id);
@@ -162,7 +201,7 @@ function mergeState(saved) {
     savedHidden = savedHidden.filter((id) => id !== savedTabs[0]);
   }
 
-  return {
+  return arrangeWordTabs({
     language: saved.language === 'ar' ? 'ar' : 'en',
     readingMode: READING_MODES.includes(saved.readingMode) ? saved.readingMode : 'scroll',
     translationView: {
@@ -185,6 +224,8 @@ function mergeState(saved) {
       : [],
     tabOrder: savedTabs,
     hiddenTabs: savedHidden,
+    tabOrderChosen: saved.tabOrderChosen ?? isOwnTabOrder(savedTabs),
+    wbwChosen: saved.wbwChosen ?? savedHidden.includes('wbw'),
     translationOrder: savedTrans,
     tafsirOrder: savedBooks,
     selectedTranslationId: typeof saved.selectedTranslationId === 'string' ? saved.selectedTranslationId : 'en.sahih',
@@ -226,7 +267,7 @@ function mergeState(saved) {
         ? [...new Set(saved.audio.pinned)].filter((id) => RECITERS.some((r) => r.id === id))
         : [],
     },
-  };
+  });
 }
 
 function mergeSavedVerses(list) {
@@ -264,10 +305,34 @@ function clampInt(val, min, max, fallback) {
 let state = loadState();
 const listeners = new Set();
 
+/** The translation in the phone's or browser's own language; none for English and Arabic, which the app is in. */
+function getDeviceTranslationId() {
+  const languages = (navigator.languages?.length ? navigator.languages : [navigator.language || 'en']).map((tag) => {
+    const code = tag.toLowerCase().split(/[-_]/)[0];
+    if (code === 'in') return 'id'; // Indonesian's older code
+    if (code === 'zh') return 'zh-CN'; // the one Chinese translation is in simplified characters
+    return code;
+  });
+  const known = languages.find((code) => code === 'ar' || TRANSLATION_CATALOG.some((b) => b.lang === code));
+  if (!known || known === 'en' || known === 'ar') return null;
+  return TRANSLATION_CATALOG.find((b) => b.lang === known).id;
+}
+
+/** A new reader's translations: the app language's, with the device language's above them. */
+function buildFirstTranslationOrder(lang) {
+  const deviceId = getDeviceTranslationId();
+  const order = TRANSLATION_CATALOG.map((b) => ({ id: b.id, enabled: b.id === deviceId || (lang !== 'ar' && b.defaultEnabled) }));
+  return [...order.filter((b) => b.id === deviceId), ...order.filter((b) => b.id !== deviceId)];
+}
+
+function newReaderState() {
+  return { ...structuredClone(DEFAULT_STATE), translationOrder: buildFirstTranslationOrder('en') };
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return structuredClone(DEFAULT_STATE);
+    if (!raw) return newReaderState();
     return mergeState(JSON.parse(raw));
   } catch (err) {
     console.error('Failed to load saved state:', err);
@@ -505,6 +570,7 @@ export function setTabVisibility(tabId, visible) {
   }
 
   state.hiddenTabs = [...hidden];
+  if (tabId === 'wbw') state.wbwChosen = true;
   emit('tabOrder');
   return true;
 }
@@ -519,6 +585,7 @@ export function setVisibleTabOrder(visibleIds) {
   const missingVisible = state.tabOrder.filter((id) => !hiddenSet.has(id) && !cleanVisible.includes(id));
   const hiddenIds = state.tabOrder.filter((id) => hiddenSet.has(id));
   state.tabOrder = [...cleanVisible, ...missingVisible, ...hiddenIds];
+  state.tabOrderChosen = true;
   emit('tabOrder');
 }
 
@@ -528,7 +595,9 @@ export function setVisibleTabOrder(visibleIds) {
  */
 export function resetTabsToDefault() {
   const base = REFERENCE_TABS.map((t) => t.id);
-  if (state.language === 'ar') {
+  // In Arabic it starts with tafsir, unless the device's own language has a translation on
+  const leadsWithTranslation = getEnabledTranslations().some((b) => b.id === getDeviceTranslationId());
+  if (state.language === 'ar' && !leadsWithTranslation) {
     const rest = base.filter((id) => id !== 'tafsir' && id !== 'translation');
     state.tabOrder = ['tafsir', ...rest, 'translation'];
   } else {
@@ -538,13 +607,15 @@ export function resetTabsToDefault() {
   if (getEnabledTranslations().length === 0) hidden.push('translation');
   if (getEnabledTafsirBooks().length === 0) hidden.push('tafsir');
   state.hiddenTabs = hidden;
+  state.tabOrderChosen = false;
+  state.wbwChosen = false;
+  arrangeWordTabs(state);
   emit('tabOrder');
 }
 
-/** Study tab defaults for the language chosen on a first start. Arabic starts without translations. */
+/** Study tab defaults for the language chosen on a first start. Arabic starts without the English translation. */
 export function applyFirstRunDefaults(lang) {
-  const isArabic = lang === 'ar';
-  state.translationOrder = TRANSLATION_CATALOG.map((b) => ({ id: b.id, enabled: !isArabic && b.defaultEnabled }));
+  state.translationOrder = buildFirstTranslationOrder(lang);
   state.tafsirOrder = buildDefaultTafsirOrder(lang);
   emit('translationOrder');
   emit('tafsirOrder');
@@ -554,7 +625,7 @@ export function applyFirstRunDefaults(lang) {
 /**
  * Switching language later keeps the reader's own setup. Tafsir books follow the
  * language only while they are an untouched default set, and English turns on
- * its default translation when none is enabled.
+ * its default translation when none is enabled. The word tabs: see arrangeWordTabs.
  */
 export function adaptToLanguageSwitch(lang) {
   const enabledBooks = state.tafsirOrder.filter((b) => b.enabled).map((b) => b.id).join();
@@ -567,8 +638,9 @@ export function adaptToLanguageSwitch(lang) {
     state.tabOrder = ['translation', ...state.tabOrder.filter((id) => id !== 'translation')];
     state.hiddenTabs = state.hiddenTabs.filter((id) => id !== 'translation');
     emit('translationOrder');
-    emit('tabOrder');
   }
+  arrangeWordTabs(state);
+  emit('tabOrder');
 }
 
 export function setOnboardingCompleted(done = true) {

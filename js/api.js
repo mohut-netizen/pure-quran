@@ -1,4 +1,4 @@
-import { SEED_PAGES, getSurahMeta, pageGaps, pageOfVerse, toArabicIndic } from './meta.js';
+import { SEED_PAGES, TRANSLATION_CATALOG, TRANSLATION_CORRECTIONS, getSurahMeta, pageGaps, pageOfVerse, toArabicIndic } from './meta.js';
 
 const ALQURAN_BASE = 'https://api.alquran.cloud/v1';
 const QURAN_COM_BASE = 'https://api.quran.com/api/v4';
@@ -330,8 +330,16 @@ export async function fetchTranslations(surah, ayah, editionIds = ['en.sahih']) 
   const ids = (Array.isArray(editionIds) ? editionIds : [editionIds]).filter(Boolean);
   if (!ids.length) return [];
 
-  const missing = ids.filter((id) => !transEntryCache.has(`${surah}:${ayah}:${id}`));
-  if (missing.length) {
+  const uncached = ids.filter((id) => !transEntryCache.has(`${surah}:${ayah}:${id}`));
+  const missing = uncached.filter((id) => !isFromElsewhere(id));
+  const loads = uncached.filter(isFromElsewhere).map(async (id) => {
+    const { quranEncKey } = translationInfo(id);
+    const [row] = quranEncKey
+      ? await fetchQuranEncTranslation(id, `aya/${quranEncKey}/${surah}/${ayah}`)
+      : await fetchQuranComTranslation(id, `verse_key=${surah}:${ayah}`);
+    if (row) transEntryCache.set(`${surah}:${ayah}:${id}`, { id, name: '', translator: '', text: row.text });
+  });
+  if (missing.length) loads.push((async () => {
     const res = await fetch(`${ALQURAN_BASE}/ayah/${surah}:${ayah}/editions/${missing.join(',')}`);
     if (!res.ok) throw new Error(`Translations fetch failed (${res.status})`);
     const json = await res.json();
@@ -343,27 +351,61 @@ export async function fetchTranslations(surah, ayah, editionIds = ['en.sahih']) 
         id,
         name: ed.edition?.englishName || 'Translation',
         translator: ed.edition?.name || '',
-        text: ed.text || '',
+        text: translationRow(id, `${surah}:${ayah}`, ed.text || '').text,
       });
     }
-  }
+  })());
+  await Promise.all(loads);
 
   return ids.map((id) => transEntryCache.get(`${surah}:${ayah}:${id}`)).filter(Boolean);
 }
 
-const editionPageLoaders = new Map(); // editionId -> page loader
+const translationInfo = (id) => TRANSLATION_CATALOG.find((b) => b.id === id) || {};
+const isFromElsewhere = (id) => Boolean(translationInfo(id).quranComId || translationInfo(id).quranEncKey);
+
+/** One verse of a translation as shown: corrected where the source is wrong, and without footnote marks. */
+const translationRow = (editionId, verseKey, text) => ({
+  verse_key: verseKey,
+  text: TRANSLATION_CORRECTIONS[editionId]?.[verseKey]
+    ?? text.replace(/<sup.*?<\/sup>|<[^>]+>|[[{][\d০-৯]+(?: [a-z])?\]|\(snorm\)/g, '').trim(),
+});
+
+async function fetchQuranComTranslation(editionId, query) {
+  const res = await fetch(`${QURAN_COM_BASE}/quran/translations/${translationInfo(editionId).quranComId}?${query}&fields=verse_key`);
+  if (!res.ok) throw new Error(`Translation ${editionId} fetch failed (${res.status})`);
+  return ((await res.json()).translations || []).map((v) => translationRow(editionId, v.verse_key, v.text));
+}
+
+async function fetchQuranEncTranslation(editionId, path) {
+  const res = await fetch(`${QURANENC_BASE}/translation/${path}`);
+  if (!res.ok) throw new Error(`Translation ${editionId} fetch failed (${res.status})`);
+  const { result } = await res.json(); // a list for a surah, one entry for a verse
+  return [result].flat().filter(Boolean).map((v) => translationRow(editionId, `${v.sura}:${v.aya}`, v.translation));
+}
+
+const editionLoaders = new Map(); // editionId -> page loader, or surah loader for QuranEnc
 
 /** A page's verses in one translation, as Map<"s:a", text>. */
 export async function fetchPageEdition(page, editionId) {
-  if (!editionPageLoaders.has(editionId)) {
-    editionPageLoaders.set(editionId, memoPageLoader(async (p) => {
-      const res = await fetch(`${ALQURAN_BASE}/page/${p}/${editionId}`);
-      if (!res.ok) throw new Error(`Page ${p} ${editionId} fetch failed (${res.status})`);
-      return (await res.json())?.data?.ayahs || [];
+  const { quranComId, quranEncKey } = translationInfo(editionId);
+  if (!editionLoaders.has(editionId)) {
+    editionLoaders.set(editionId, memoPageLoader(async (n) => {
+      if (quranEncKey) return fetchQuranEncTranslation(editionId, `sura/${quranEncKey}/${n}`);
+      if (quranComId) return fetchQuranComTranslation(editionId, `page_number=${n}`);
+      const res = await fetch(`${ALQURAN_BASE}/page/${n}/${editionId}`);
+      if (!res.ok) throw new Error(`Page ${n} ${editionId} fetch failed (${res.status})`);
+      return ((await res.json())?.data?.ayahs || []).map((a) => translationRow(editionId, `${a.surah.number}:${a.numberInSurah}`, a.text));
     }));
   }
-  const verses = await collectPageVerses(page, editionPageLoaders.get(editionId), (a) => [a.surah.number, a.numberInSurah]);
-  return new Map(verses.map((a) => [`${a.surah.number}:${a.numberInSurah}`, a.text]));
+  const load = editionLoaders.get(editionId);
+  let verses;
+  if (quranEncKey) {
+    const surahs = [...new Set((await fetchPage(page)).map((a) => a.surah.number))];
+    verses = (await Promise.all(surahs.map(load))).flat().filter((v) => pageOfVerse(...verseKeyRef(v)) === page);
+  } else {
+    verses = await collectPageVerses(page, load, verseKeyRef);
+  }
+  return new Map(verses.map((v) => [v.verse_key, v.text]));
 }
 
 /** Written closer to how it is said: "alssamawati" becomes "assamawati", and AA becomes ʿ. */

@@ -4,6 +4,14 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 30, 2026
 
+### v158
+- New translations: Chinese, Hindi and Persian
+- More complete translations in Turkish (now Ali Özek), Bengali (now Rowwad Translation Center), Indonesian and German, where some verses were cut or misprinted
+- Maududi's English translation is removed, because some of its verses run into others
+- New readers get a translation in their phone or browser's language, when the app has one
+- A new font for the Arabic interface, Noto Sans Arabic
+- In Arabic, the Arabic Dictionary comes before Word-by-Word in Study Mode, and on desktop Word-by-Word starts off
+
 ### v157
 - Icons for System and Auto Time under Automatic dark mode
 - Smaller Arabic text in window titles and in Sources & Credits

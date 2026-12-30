@@ -20,7 +20,7 @@ A distraction-free Progressive Web App designed for reading and understanding th
 
 The app's own code is under the [MIT License](LICENSE). The fonts, texts, recitations and images listed here keep their own licenses and terms.
 
-**Use of AI**: the app is designed and directed by a person, and its code is written with the help of AI (Claude by Anthropic). The Quran text, translations and tafsir are not AI-generated; they come from the sources below.
+**Use of AI**: the app is designed and directed by a person, and its code is written with the help of AI (Google Antigravity & Claude by Anthropic). The Quran text, translations and tafsir are not AI-generated; they come from the sources below.
 
 These are also listed in the app under Settings → About → Sources & Credits.
 

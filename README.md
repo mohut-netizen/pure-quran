@@ -12,11 +12,15 @@ A distraction-free Progressive Web App designed for reading and understanding th
 - **Click word to play native pronunciation** and display meanings (on desktop only).
 - **Advanced sharing options** for verse, verse range, or full page, and audio.
 - **Customizable home UI** for advanced users.
-- **Bilingual support** for English and Arabic
-- **Built for Charity**: open source with zero ads or in-app purchases
+- **Bilingual support** for English and Arabic.
+- **Built for Charity**: open source with zero ads or in-app purchases.
 
 
 ## Attributions & Licences
+
+The app's own code is under the [MIT License](LICENSE). The fonts, texts, recitations and images listed here keep their own licenses and terms.
+
+**Use of AI**: the app is designed and directed by a person, and its code is written with the help of AI (Claude by Anthropic). The Quran text, translations and tafsir are not AI-generated; they come from the sources below.
 
 These are also listed in the app under Settings → About → Sources & Credits.
 

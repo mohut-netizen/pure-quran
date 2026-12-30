@@ -1,8 +1,9 @@
 /**
  * Debugging mode: single-key shortcuts for comparing languages, layouts and themes quickly.
- * Hidden and off for readers. On a computer, 7 clicks on the app's name in About turn it on or off.
+ * Phones and tablets, without a keyboard, get a floating button that switches the language: the rest is in the bottom bar.
+ * Hidden and off for readers. 7 clicks or taps on the app's name in About turn it on or off.
  */
-import { desktopQuery, getState, setDebugMode } from './store.js';
+import { desktopQuery, getState, mouseQuery, setDebugMode } from './store.js';
 import { t } from './i18n.js';
 
 const CLICKS = 7;
@@ -116,6 +117,74 @@ function updatePanel() {
   sessionStorage.setItem(PANEL_KEY, JSON.stringify(panelState));
 }
 
+/* ---------- Without a keyboard: a button that switches the language and can be dragged anywhere ---------- */
+
+const BUTTON_KEY = 'pure-quran-debug-button';
+const DRAG_START = 8; // px; less is a tap
+let langButton = null;
+let buttonPlace = null; // { left, top } once it was dragged
+try {
+  buttonPlace = JSON.parse(sessionStorage.getItem(BUTTON_KEY));
+} catch { /* starts in its usual place */ }
+
+function buildLangButton(onPress) {
+  langButton = document.createElement('button');
+  langButton.type = 'button';
+  langButton.className = 'debug-lang-button';
+  langButton.setAttribute('aria-label', 'Switch language');
+  // Names the language it switches to
+  langButton.innerHTML = '<span class="to-ar" lang="ar">ع</span><span class="to-en" lang="en">EN</span>';
+  document.body.append(langButton);
+
+  let grip = null;
+  let isDragged = false;
+  langButton.addEventListener('pointerdown', (e) => {
+    const { left, top } = langButton.getBoundingClientRect();
+    grip = { x: e.clientX - left, y: e.clientY - top, startX: e.clientX, startY: e.clientY };
+    isDragged = false;
+    langButton.setPointerCapture(e.pointerId);
+    e.stopPropagation(); // what is open stays open
+  });
+  langButton.addEventListener('pointermove', (e) => {
+    if (!grip) return;
+    isDragged ||= Math.hypot(e.clientX - grip.startX, e.clientY - grip.startY) > DRAG_START;
+    if (!isDragged) return;
+    buttonPlace = { left: e.clientX - grip.x, top: e.clientY - grip.y };
+    placeLangButton();
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    langButton.addEventListener(type, () => {
+      grip = null;
+      if (isDragged) sessionStorage.setItem(BUTTON_KEY, JSON.stringify(buttonPlace));
+    });
+  }
+  langButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!isDragged) onPress();
+    isDragged = false;
+  });
+}
+
+/** Where it was dragged to, kept on the screen and clear of the status bar; at first, halfway down the right edge. */
+function placeLangButton() {
+  const { offsetWidth: width, offsetHeight: height } = langButton;
+  const within = (value, min, max) => Math.max(min, Math.min(value, max));
+  const left = buttonPlace?.left ?? window.innerWidth;
+  const top = buttonPlace?.top ?? (window.innerHeight - height) / 2;
+  langButton.style.left = `${within(left, 8, window.innerWidth - width - 8)}px`;
+  langButton.style.top = `${within(top, 48, window.innerHeight - height - 24)}px`;
+}
+
+function updateLangButton(onPress) {
+  const isShownHere = getState().debugMode && !mouseQuery.matches;
+  if (!langButton) {
+    if (!isShownHere) return;
+    buildLangButton(onPress);
+  }
+  langButton.classList.toggle('hidden', !isShownHere);
+  if (isShownHere) placeLangButton();
+}
+
 /* ---------- What a shortcut did, for a moment at the top ---------- */
 
 let note = null;
@@ -137,18 +206,34 @@ function showNote(text) {
 
 /** `syncSettings` marks the current choices in Settings, which the shortcuts step on from. */
 export function initDebugMode({ onToast, syncSettings }) {
+  /** Settings goes back to its top when it is synced; comparing needs the same place. */
+  const run = ([, , action]) => {
+    const settings = document.getElementById('settings-modal-body');
+    const place = settings.scrollTop;
+    syncSettings();
+    const result = action();
+    settings.scrollTop = place;
+    return result;
+  };
+  const switchLanguage = () => run(SHORTCUTS.KeyL);
+  const update = () => {
+    updatePanel();
+    updateLangButton(switchLanguage);
+  };
+
   let clicks = 0;
   let lastClick = 0;
   document.getElementById('about-app-name').addEventListener('click', (e) => {
-    if (!desktopQuery.matches) return;
+    if (mouseQuery.matches && !desktopQuery.matches) return; // a small window, without room for the list
     clicks = e.timeStamp - lastClick > CLICK_GAP ? 1 : clicks + 1;
     lastClick = e.timeStamp;
     if (clicks < CLICKS) return;
     clicks = 0;
     setDebugMode(!getState().debugMode);
     panelState.hidden = false;
-    updatePanel();
-    onToast(t(getState().debugMode ? 'toastDebugOn' : 'toastDebugOff'));
+    update();
+    const onText = desktopQuery.matches ? 'toastDebugOn' : 'toastDebugOnTouch';
+    onToast(t(getState().debugMode ? onText : 'toastDebugOff'));
   });
 
   document.addEventListener('keydown', (e) => {
@@ -158,11 +243,14 @@ export function initDebugMode({ onToast, syncSettings }) {
     const shortcut = SHORTCUTS[e.code];
     if (!shortcut) return;
     e.preventDefault();
-    syncSettings();
-    showNote(shortcut[2]());
+    showNote(run(shortcut));
   });
 
-  updatePanel();
-  desktopQuery.addEventListener('change', updatePanel);
-  window.addEventListener('resize', () => { if (panel) placePanel(); });
+  update();
+  desktopQuery.addEventListener('change', update);
+  mouseQuery.addEventListener('change', update);
+  window.addEventListener('resize', () => {
+    if (panel) placePanel();
+    updateLangButton(switchLanguage);
+  });
 }

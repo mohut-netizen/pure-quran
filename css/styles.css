@@ -6662,6 +6662,33 @@ html[dir="rtl"] .subview-back-btn svg {
   font-weight: 700;
 }
 
+.debug-lang-button {
+  position: fixed;
+  z-index: 99998;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--text-primary);
+  color: var(--bg-page);
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  opacity: 0.85;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.debug-lang-button .to-ar {
+  font-size: 22px;
+}
+html[lang="ar"] .debug-lang-button .to-ar,
+html:not([lang="ar"]) .debug-lang-button .to-en {
+  display: none;
+}
+
 .debug-note {
   position: fixed;
   top: 12px;

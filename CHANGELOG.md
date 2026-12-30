@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 30, 2026
 
+### v155
+- The hidden debugging mode works on phones and tablets too, with a floating button that switches the language
+
 ### v154
 - Larger Arabic interface text on phones, level with the English
 - On phones too, Arabic surah names in the top bar are larger, with the juz and page beside them

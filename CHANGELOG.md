@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 29, 2026
 
+### v150
+- Send Feedback is now a button like See What's New, each with its own icon
+- Clearer Arabic Font row and arrows in Settings and the layout menu
+
 ### v149
 - New Madinah font in Scroll View, Translation Mode and Study Mode; Mushaf View keeps the King Fahd print
 - Madinah and Madinah Bold now show their makers' own text and Tajweed colors, unchanged

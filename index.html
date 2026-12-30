@@ -855,13 +855,16 @@
           <section class="settings-section">
             <h3 class="settings-heading" data-i18n="whatsNewTitle">What's New</h3>
             <label class="toggle-row"><span data-i18n="whatsNewToggle">Show after updates</span><input id="toggle-whats-new" type="checkbox" class="ios-switch" /></label>
-            <button type="button" id="btn-whats-new" class="secondary-btn settings-tour-btn" data-i18n="whatsNewOpen">See What's New</button>
+            <button type="button" id="btn-whats-new" class="secondary-btn settings-tour-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>
+              <span data-i18n="whatsNewOpen">See What's New</span>
+            </button>
           </section>
 
           <section class="settings-section">
-            <button id="btn-open-feedback" type="button" class="settings-choice-row" aria-haspopup="dialog">
-              <span class="settings-item-title" data-i18n="feedbackHeading">Send Feedback</span>
-              <svg class="ref-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            <button id="btn-open-feedback" type="button" class="secondary-btn settings-tour-btn" aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M12 14h.01"/></svg>
+              <span data-i18n="feedbackHeading">Send Feedback</span>
             </button>
           </section>
 

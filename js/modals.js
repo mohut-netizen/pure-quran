@@ -1,6 +1,6 @@
 import { JUZ_LIST, RECITERS, REVELATION_ORDER, SURAHS, TAFSIR_CATALOG, TRANSLATION_CATALOG, TOTAL_PAGES, getSurahMeta, hizbQuarterOnPage, pageOfVerse } from './meta.js';
-import { CANONICAL_BISMILLAH, copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchSurahInfo, fetchVerse, formatVersesForCopy, stripLeadingBismillah } from './api.js';
-import { loadQuranFont, quranVerseHtml } from './quran-text.js';
+import { copyTextToClipboard, escapeHtml, fetchPage, fetchSurah, fetchSurahInfo, fetchVerse, formatVersesForCopy, stripLeadingBismillah } from './api.js';
+import { isQuranTextReady, loadQuranFont, loadQuranText, quranVerseHtml } from './quran-text.js';
 import { buildAudioFile, buildVerseLink, canShareAudioFiles, canShareText, downloadFile, isIosDevice, shareAudioFileOrDownload, shareTextOrCopy } from './share.js';
 import {
   addRecentSearch,
@@ -108,6 +108,11 @@ function getPageSummary(pageNum) {
 const questionLabel = () =>
   `<span class="question-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4"/><path d="M12 17.3h.01"/></svg>${escapeHtml(t('question'))}</span>`;
 
+/** A verse as feedback names it, such as Al-Baqara 2:125 */
+function formatReportedVerse({ surah, ayah }) {
+  return `${formatSurahName(getSurahMeta(surah))} ${surah}:${ayah}`;
+}
+
 export class ModalsController {
   constructor({ onNavigate, onModeChange, onSettingsChange, onHoldPlace, onAudioMode, onAudioReciter, onAudioSpeed, onAudioRepeat, onAudioPlayRange, onSavedChange, onMoveBookmark, onUnsaveConfirmed, onToast }) {
     this.onNavigate = onNavigate;
@@ -137,7 +142,8 @@ export class ModalsController {
     this.savedFilter = 'all'; // 'all' | 'questions'
     this.unsaveModal = document.getElementById('unsave-modal');
     this.fontModal = document.getElementById('font-modal');
-    this.reportedLinks = new Map(); // a verse named in the feedback message -> its link
+    this.feedbackModal = document.getElementById('feedback-modal');
+    this.reportedVerses = []; // { surah, ayah } named in the feedback form
     this.translationModal = document.getElementById('translation-modal');
     this.deleteSavedModal = document.getElementById('delete-saved-modal');
     this.whatsNewModal = document.getElementById('whats-new-modal');
@@ -182,14 +188,14 @@ export class ModalsController {
     });
 
     // Not the note: a stray tap beside it would lose what was typed
-    [this.navModal, this.bookmarksModal, this.searchModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.fontModal, this.translationModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal, this.whatsNewModal, this.surahInfoModal].forEach((overlay) => {
+    [this.navModal, this.bookmarksModal, this.searchModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.fontModal, this.translationModal, this.feedbackModal, this.resetAppModal, this.unsaveModal, this.deleteSavedModal, this.whatsNewModal, this.surahInfoModal].forEach((overlay) => {
       if (!overlay) return;
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeOverlay(overlay);
       });
     });
     // Not the note or the questions before deleting: a drag would lose or skip something
-    [this.navModal, this.bookmarksModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.fontModal, this.translationModal, this.surahInfoModal].forEach((overlay) => {
+    [this.navModal, this.bookmarksModal, this.settingsModal, this.shareModal, this.audioSettingsModal, this.tajweedGuideModal, this.fontModal, this.translationModal, this.feedbackModal, this.surahInfoModal].forEach((overlay) => {
       attachSheetDrag(overlay, () => this.closeOverlay(overlay));
     });
     attachSheetDrag(this.searchModal, () => {
@@ -417,21 +423,37 @@ export class ModalsController {
     this.openOverlay(this.settingsModal);
   }
 
-  /** The feedback form in Settings. A `verse` being reported is named at the start of the message. */
+  /** The feedback form. A `verse` being reported gets a tag above the message. */
   openFeedback(verse) {
-    this.openSettings('about');
     const messageEl = document.getElementById('feedback-message');
-    // A verse named earlier with nothing written about it gives way; a draft stays
-    let draft = messageEl.value.trim();
-    if (this.reportedRef && draft.endsWith(this.reportedRef)) draft = draft.slice(0, -this.reportedRef.length).trim();
-    this.reportedRef = verse ? `${formatSurahName(getSurahMeta(verse.surah))} ${verse.surah}:${verse.ayah}:` : '';
-    if (verse) this.reportedLinks.set(this.reportedRef, buildVerseLink(verse.surah, verse.ayah));
-    const isNamed = draft.includes(this.reportedRef);
-    messageEl.value = [draft, !isNamed && `${this.reportedRef} `].filter(Boolean).join('\n\n');
+    // Verses reported earlier with nothing written about them give way; a draft keeps its verses
+    if (!messageEl.value.trim()) this.reportedVerses = [];
+    if (verse && !this.reportedVerses.some((v) => v.surah === verse.surah && v.ayah === verse.ayah)) {
+      this.reportedVerses.push(verse);
+    }
+    this.renderReportedVerses();
+    this.openOverlay(this.feedbackModal);
     document.getElementById('feedback-status').classList.add('hidden');
-    document.getElementById('feedback-section').scrollIntoView({ block: 'start' });
+    this.feedbackModal.querySelector('.modal-body').scrollTop = 0;
     messageEl.focus({ preventScroll: true });
     messageEl.setSelectionRange(messageEl.value.length, messageEl.value.length);
+  }
+
+  /** The tags of the verses being reported, each with a button to remove it. */
+  renderReportedVerses() {
+    const el = document.getElementById('feedback-verses');
+    el.classList.toggle('hidden', this.reportedVerses.length === 0);
+    el.innerHTML = this.reportedVerses
+      .map((verse, i) => {
+        const name = escapeHtml(formatReportedVerse(verse));
+        return `
+        <span class="feedback-verse"><bdi>${name}</bdi>
+          <button type="button" data-remove-verse="${i}" aria-label="${t('feedbackRemoveVerse')} ${name}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </span>`;
+      })
+      .join('');
   }
 
   showSettingsPage(pageId = 'general') {
@@ -674,16 +696,24 @@ export class ModalsController {
       btn.classList.toggle('active', isActive);
       btn.setAttribute('aria-pressed', String(isActive));
     });
+    if (!isQuranTextReady()) {
+      this.savedList.innerHTML = '';
+      loadQuranText().then((isReady) => {
+        if (isReady) this.renderSavedList();
+        else this.savedList.innerHTML = `<div class="empty-state">${escapeHtml(t('toastFontError'))}</div>`;
+      });
+      return;
+    }
     this.savedList.innerHTML = savedVerses.length
       ? savedVerses
           .map(
-            ({ surah, ayah, text, note, question }) => `
+            ({ surah, ayah, note, question }) => `
           <div class="saved-item">
           <button type="button" class="surah-row saved-row" data-saved="${surah}:${ayah}">
             <span class="surah-num-badge surah-num-badge-verse">${surah}:${ayah}</span>
             <span class="surah-row-info">
               <div class="surah-row-name"><span>${escapeHtml(formatSurahName(getSurahMeta(surah)))}</span>${question ? questionLabel() : ''}</div>
-              <div class="saved-row-text" dir="rtl" lang="ar">${text ? quranVerseHtml({ surah, ayah, text }) : ''}</div>
+              <div class="saved-row-text" dir="rtl" lang="ar">${quranVerseHtml({ surah, ayah })}</div>
               ${note ? `<div class="saved-row-note" dir="auto">${escapeHtml(note)}</div>` : ''}
             </span>
           </button>
@@ -719,7 +749,6 @@ export class ModalsController {
         .then((verse) => {
           const loaded = stripLeadingBismillah(verse.text, surah, ayah);
           updateSavedVerse(surah, ayah, { text: loaded });
-          row.querySelector('.saved-row-text').innerHTML = quranVerseHtml({ surah, ayah, text: loaded });
         })
         .catch(() => {});
     });
@@ -1243,7 +1272,9 @@ export class ModalsController {
     });
     const fontName = t({ madinah: 'fontMadinah', bold: 'fontMadinahBold', indopak: 'fontIndopak' }[state.arabicFont]);
     document.querySelectorAll('[data-arabic-font-name]').forEach((el) => { el.textContent = fontName; });
-    document.getElementById('preview-arabic').innerHTML = quranVerseHtml({ surah: 1, ayah: 1, text: CANONICAL_BISMILLAH });
+    loadQuranText().then((isReady) => {
+      if (isReady) document.getElementById('preview-arabic').innerHTML = quranVerseHtml({ surah: 1, ayah: 1 });
+    });
     document.body.classList.toggle('tajweed-enabled', tjEnabled);
     document.getElementById('tajweed-mini-legend')?.classList.toggle('hidden', !tjEnabled);
     this.renderTajweedLegend();
@@ -1735,6 +1766,15 @@ export class ModalsController {
     messageEl?.addEventListener('input', hideStatus);
     emailEl?.addEventListener('input', hideStatus);
 
+    document.getElementById('btn-open-feedback').addEventListener('click', () => this.openFeedback());
+    document.getElementById('feedback-verses').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-remove-verse]');
+      if (!btn) return;
+      this.reportedVerses.splice(Number(btn.dataset.removeVerse), 1);
+      this.renderReportedVerses();
+      messageEl.focus({ preventScroll: true });
+    });
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       hideStatus();
@@ -1742,7 +1782,7 @@ export class ModalsController {
       const message = (messageEl?.value || '').trim();
       const email = (emailEl?.value || '').trim();
 
-      if (!message || message === this.reportedRef) {
+      if (!message) {
         showStatus(t('feedbackErrorMessage'), 'is-error');
         messageEl?.focus();
         return;
@@ -1766,12 +1806,14 @@ export class ModalsController {
         const browser = isFromHomeScreen()
           ? 'Home Screen app'
           : (browserEl.value === 'Other' && browserOtherEl.value.trim()) || browserEl.value;
-        // Links to the verses still named, so that whoever reads the report can open them
-        const links = [...this.reportedLinks].filter(([ref]) => message.includes(ref)).map(([, link]) => link);
-        const report = [message, links.join('\n')].filter(Boolean).join('\n\n');
+        // With links to the verses, so that whoever reads the report can open them
+        const verses = this.reportedVerses;
+        const links = verses.map((v) => buildVerseLink(v.surah, v.ayah)).join('\n');
+        const report = verses.length ? `${verses.map(formatReportedVerse).join(', ')}: ${message}\n\n${links}` : message;
         await submitFeedback({ category: selectedCategory, message: report, platform: platformEl.value, browser, email });
         if (messageEl) messageEl.value = '';
-        this.reportedLinks.clear();
+        this.reportedVerses = [];
+        this.renderReportedVerses();
         if (emailEl) emailEl.value = '';
         showStatus(t('feedbackSuccess'), 'is-success');
         this.onToast(t('feedbackSuccess'));

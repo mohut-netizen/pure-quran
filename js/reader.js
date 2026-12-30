@@ -1,9 +1,9 @@
 import { WordPeek, findWordAt } from './word-peek.js';
 import { TOTAL_PAGES, getSurahMeta, pageOfVerse } from './meta.js';
-import { fetchPage, fetchPageEdition, fetchPageTajweed, fetchPageTransliteration, fetchV4Layout, fetchPageWords, fetchVerse, stripLeadingBismillah, escapeHtml } from './api.js';
+import { fetchPage, fetchPageEdition, fetchPageTransliteration, fetchV4Layout, fetchPageWords, fetchVerse, escapeHtml } from './api.js';
 import { desktopQuery, getReaderTranslation, getReadingMode, getState, setLastPosition, setReadingMode, showsTajweed } from './store.js';
 import { formatSurahName, t } from './i18n.js';
-import { loadQuranFont, quranVerseHtml, quranWordHtml, shownQuranFont, verseNumberHtml } from './quran-text.js';
+import { loadQuranText, quranVerseHtml, quranWordHtml, shownQuranFont, verseNumberHtml } from './quran-text.js';
 import { hasPrintFont, loadPrintFont, printGlyphsHtml } from './print-font.js';
 
 // One-screen Mushaf View grid, in letter heights (em)
@@ -25,9 +25,14 @@ const PRINT_GRID = {
   minWordGap: 0,
   centeredWordGap: 0,
 };
-const BOLD_GRID = { ...SIMPLE_GRID, column: 16.4, maxColumn: 17 };
+const NARROW_GRID = { ...SIMPLE_GRID, column: 16.4, maxColumn: 17 };
+
+async function requireQuranText() {
+  if (!(await loadQuranText())) throw new Error('No Quran text to show');
+}
+
 const gridOf = (lines) =>
-  lines?.classList.contains('is-print') ? PRINT_GRID : lines?.classList.contains('is-bold') ? BOLD_GRID : SIMPLE_GRID;
+  lines?.classList.contains('is-print') ? PRINT_GRID : lines?.classList.contains('is-narrow') ? NARROW_GRID : SIMPLE_GRID;
 
 // Single-piece continuous Golden Quran-style Surah header SVG (zero splits, zero subpixel seams!)
 const SURAH_HEADER_END_ORNAMENT = `
@@ -571,13 +576,11 @@ export class QuranReader {
           if (this.playingVerseKey === `${w.surah}:${w.ayah}`) cls.push('is-playing');
           if (idx > 0 && lineWords[idx - 1].isEnd) cls.push('is-verse-start');
           if (w.isEnd) cls.push('is-verse-end');
-          const nextWord = words[cursor - value + idx + 1];
-          const nextWordStartsWithBa = nextWord && !nextWord.isEnd ? nextWord.text.trimStart().startsWith('\u0628') : false;
           const content = w.isEnd
             ? verseNumberHtml(w.surah, w.ayah) // the print's own ornament has much smaller numbers
             : printFamily
             ? printGlyphsHtml(pageNum, w.glyphs)
-            : quranWordHtml({ ...w, nextWordStartsWithBa, tajweed: showsTajweed() ? w.tajweedHtml : null });
+            : quranWordHtml({ ...w, isColored: showsTajweed() });
           return `<span class="${cls.join(' ')}" tabindex="${w.isEnd ? '0' : '-1'}" role="button" aria-label="${escapeHtml(t('ariaAyahLabel', { surah: w.surah, ayah: w.ayah }))}" data-surah="${w.surah}" data-ayah="${w.ayah}" data-page="${pageNum}" data-juz="${w.juz}"${w.isEnd ? '' : ` data-word="${w.position}"`}>${content}</span>`;
         }).join('');
         rowsHtml.push(`<div class="mushaf-line mushaf-line-ayah${isCentered || isRoundPage ? ' is-centered' : ' is-justified'}" dir="rtl" lang="ar">${inner}</div>`);
@@ -586,7 +589,7 @@ export class QuranReader {
 
     return printFamily
       ? `<div class="mushaf-lines is-print" style="--print-font: ${printFamily}">${rowsHtml.join('')}</div>`
-      : `<div class="mushaf-lines${shownQuranFont() === 'bold' ? ' is-bold' : ''}">${rowsHtml.join('')}</div>`;
+      : `<div class="mushaf-lines${shownQuranFont() === 'indopak' ? '' : ' is-narrow'}">${rowsHtml.join('')}</div>`;
   }
 
   /** What the scrolling pages show: changes with the layout, the font, the translation and its options. */
@@ -597,7 +600,7 @@ export class QuranReader {
   }
 
   /** With `translation` ({ book, texts, transliteration, bismillah }), each verse gets its own block for Translation Mode. */
-  buildPageInnerHtml(ayahs, pageNum, { isPageMode = false, tajweedMap = null, translation = null } = {}) {
+  buildPageInnerHtml(ayahs, pageNum, { isPageMode = false, translation = null } = {}) {
     const bm = getState().bookmark;
     const saved = savedVerseClasses();
     const useTajweed = showsTajweed();
@@ -633,10 +636,8 @@ export class QuranReader {
         openFlow = true;
       }
 
-      const rawTajweed = useTajweed ? tajweedMap?.get(`${s.number}:${a.numberInSurah}`) : null;
-      const text = stripLeadingBismillah(a.text, s.number, a.numberInSurah);
       const ayahHtml =
-        quranVerseHtml({ surah: s.number, ayah: a.numberInSurah, text, tajweed: rawTajweed }) +
+        quranVerseHtml({ surah: s.number, ayah: a.numberInSurah, isColored: useTajweed }) +
         verseNumberHtml(s.number, a.numberInSurah);
       const isBm = bm.surah === s.number && bm.ayah === a.numberInSurah;
       const isSel = this.selectedVerseKey === `${s.number}:${a.numberInSurah}`;
@@ -871,7 +872,7 @@ export class QuranReader {
         fetchV4Layout(),
         fetchPageWords(page),
         usesPrintFont ? loadPrintFont(page).catch(() => null) : null,
-        loadQuranFont(),
+        loadQuranText(),
       ]);
       const pageLines = layout?.[String(page)];
       const words = wordData?.words;
@@ -925,18 +926,17 @@ export class QuranReader {
       }
     }
     const book = getReadingMode() === 'translation' ? getReaderTranslation() : null;
-    const [ayahs, tajweedMap, texts, transliteration] = await Promise.all([
+    const [ayahs, texts, transliteration] = await Promise.all([
       fetchPage(page),
-      showsTajweed() ? fetchPageTajweed(page).catch(() => null) : null,
       book && fetchPageEdition(page, book.id),
       book && getState().translationView.transliteration ? fetchPageTransliteration(page) : null,
-      loadQuranFont(),
+      requireQuranText(),
     ]);
     // The bismillah above a surah is worded like the book's own translation of 1:1
     const opensWithBismillah = ayahs.some((a) => a.numberInSurah === 1 && a.surah.number !== 1 && a.surah.number !== 9);
     const bismillah =
       book && opensWithBismillah ? (await fetchPageEdition(1, book.id).catch(() => null))?.get('1:1') : null;
-    return this.createScrollBlock(page, ayahs, { tajweedMap, translation: book && { book, texts, transliteration, bismillah } });
+    return this.createScrollBlock(page, ayahs, { translation: book && { book, texts, transliteration, bismillah } });
   }
 
   reportLoadFailure(page) {
@@ -1008,12 +1008,12 @@ export class QuranReader {
       let headerMeta = mushaf?.first;
 
       if (!renderedHtml || !headerMeta) {
-        const [ayahs, tajweedMap] = await Promise.all([
+        const [ayahs] = await Promise.all([
           fetchPage(p),
-          showsTajweed() ? fetchPageTajweed(p).catch(() => null) : Promise.resolve(null),
+          requireQuranText(),
         ]);
         const first = ayahs[0];
-        renderedHtml = this.buildPageInnerHtml(ayahs, p, { isPageMode: true, tajweedMap });
+        renderedHtml = this.buildPageInnerHtml(ayahs, p, { isPageMode: true });
         headerMeta = {
           surah: first.surah.number,
           ayah: first.numberInSurah,

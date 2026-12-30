@@ -458,7 +458,7 @@ async function boot() {
       const audioEl = document.getElementById('audio-settings-modal');
       const tajweedEl = document.getElementById('tajweed-guide-modal');
       const resetEl = document.getElementById('reset-app-modal');
-      const topDialog = [modals.fontModal, modals.translationModal, modals.surahInfoModal, modals.whatsNewModal, modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl, modals.bookmarksModal, modals.searchModal].find((el) => !el.classList.contains('hidden'));
+      const topDialog = [modals.fontModal, modals.translationModal, modals.feedbackModal, modals.surahInfoModal, modals.whatsNewModal, modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl, modals.bookmarksModal, modals.searchModal].find((el) => !el.classList.contains('hidden'));
       if (topDialog) {
         modals.closeOverlay(topDialog);
       } else if (tajweedEl && !tajweedEl.classList.contains('hidden')) {

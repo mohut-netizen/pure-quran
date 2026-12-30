@@ -1,7 +1,12 @@
 DigitalKhattIndoPak.woff2: Copyright (c) 2024 Amine Anane, Copyright (c) 2024 Tarteel Inc., Copyright (c) 2024-present DigitalKhatt contributors
 DigitalKhattOldMadina.woff2: Copyright (c) 2023-present DigitalKhatt contributors
+DigitalKhattNewMadina.woff2: Copyright (c) 2020-2024 Amine Anane, Copyright (c) 2024 Tarteel Inc.
 
 Unmodified files of the release fonts-v0.1.0, https://github.com/DigitalKhatt/typesetting
+
+QuranColoredSigns.woff2 and QuranPlainSigns.woff2 are modified versions of DigitalKhattNewMadina, and QuranBoldColoredSigns.woff2
+and QuranBoldPlainSigns.woff2 of DigitalKhattOldMadina, under the same license:
+they hold only some of its signs, unchanged, and every other glyph is empty.
 
 Copyright © 2024-present DigitalKhatt contributors
 

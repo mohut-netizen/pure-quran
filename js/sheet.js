@@ -1,5 +1,5 @@
 import { getSurahMeta, pageOfVerse } from './meta.js';
-import { quranVerseHtml, quranWordHtml, verseNumberHtml } from './quran-text.js';
+import { isQuranTextReady, loadQuranText, quranVerseHtml, quranWordHtml, verseNumberHtml } from './quran-text.js';
 import {
   copyTextToClipboard,
   escapeHtml,
@@ -8,12 +8,10 @@ import {
   fetchTafsirVerse,
   fetchTranslations,
   fetchVerse,
-  fetchVerseTajweed,
   fetchWordByWord,
   formatCopyArabicVerse,
   formatStudyTextToHtml,
   getCachedVerse,
-  getCachedVerseTajweed,
   normalizeForKfgqpc,
   stripLeadingBismillah,
 } from './api.js';
@@ -828,36 +826,23 @@ export class VerseSheet {
     const useTajweed = showsTajweed();
     this.onLeaveWord();
     Object.assign(this.arabicEl.dataset, { surah: s, ayah: a });
-    const showVerse = (plainText, rawTajweed) => {
+    const showVerse = () => {
       this.onLeaveWord(); // its place in the text is lost
-      const text = stripLeadingBismillah(plainText, s, a);
-      const verse = quranVerseHtml({ surah: s, ayah: a, text, tajweed: useTajweed ? rawTajweed : null });
+      const verse = quranVerseHtml({ surah: s, ayah: a, isColored: useTajweed });
       this.arabicEl.innerHTML = `${verse} ${verseNumberHtml(s, a)}`;
     };
 
     const cached = getCachedVerse(s, a);
-    const cachedTj = useTajweed ? getCachedVerseTajweed(s, a) : null;
-    if (cached) {
+    if (cached && isQuranTextReady()) {
       this.page = cached.page;
-      showVerse(cached.text, cachedTj);
-      if (useTajweed && !cachedTj) {
-        fetchVerseTajweed(s, a)
-          .then((raw) => {
-            if (token !== this.renderToken || !raw) return;
-            showVerse(cached.text, raw);
-          })
-          .catch(() => {});
-      }
+      showVerse();
     } else {
       this.arabicEl.textContent = '…';
-      Promise.all([
-        fetchVerse(s, a),
-        useTajweed ? fetchVerseTajweed(s, a).catch(() => null) : Promise.resolve(null),
-      ])
-        .then(([v, rawTj]) => {
-          if (token !== this.renderToken) return;
+      Promise.all([fetchVerse(s, a), loadQuranText()])
+        .then(([v, isReady]) => {
+          if (token !== this.renderToken || !isReady) return;
           this.page = v.page;
-          showVerse(v.text, rawTj);
+          showVerse();
           this.syncBookmarkButton();
         })
         .catch(() => {});
@@ -956,8 +941,9 @@ export class VerseSheet {
     if (!inner) return;
     inner.innerHTML = this.loadingMarkup(t('loadingWbw'));
     try {
-      const words = await fetchWordByWord(s, a);
+      const [words, isReady] = await Promise.all([fetchWordByWord(s, a), loadQuranText()]);
       if (token !== this.renderToken) return;
+      if (!isReady) throw new Error('No Quran text to show');
       if (!words.length) {
         inner.innerHTML = `<div class="empty-state">${escapeHtml(t('noWbw', { ref: `${s}:${a}` }))}</div>`;
         return;
@@ -968,7 +954,7 @@ export class VerseSheet {
             .map(
               (w) => `
               <button type="button" class="wbw-chip" data-word-audio="${escapeHtml(w.audioUrl)}">
-                <span class="wbw-ar" lang="ar">${quranWordHtml({ surah: s, ayah: a, position: w.position, text: w.arabic })}</span>
+                <span class="wbw-ar" lang="ar">${quranWordHtml({ surah: s, ayah: a, position: w.position })}</span>
                 <span class="wbw-en">${escapeHtml(w.translation || '—')}</span>
               </button>
             `

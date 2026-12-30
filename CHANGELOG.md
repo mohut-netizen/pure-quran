@@ -4,6 +4,11 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 29, 2026
 
+### v149
+- New Madinah font in Scroll View, Translation Mode and Study Mode; Mushaf View keeps the King Fahd print
+- Madinah and Madinah Bold now show their makers' own text and Tajweed colors, unchanged
+- Feedback has its own sheet; when reporting a verse, its tag can be removed
+
 ### v148
 - Larger bottom bar buttons on desktop and tablets too, and more room around them on phones
 

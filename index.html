@@ -858,49 +858,11 @@
             <button type="button" id="btn-whats-new" class="secondary-btn settings-tour-btn" data-i18n="whatsNewOpen">See What's New</button>
           </section>
 
-          <section id="feedback-section" class="settings-section">
-            <h3 class="settings-heading" data-i18n="feedbackHeading">Send Feedback</h3>
-            <p class="settings-hint" data-i18n="feedbackHint">Report a bug, suggest a feature, or flag a translation issue.</p>
-
-            <form id="feedback-form" class="feedback-form" novalidate>
-              <div class="feedback-cats" role="radiogroup" aria-label="Feedback category" data-i18n-aria-label="feedbackCategoryAria">
-                <button type="button" class="feedback-cat-pill active" data-feedback-cat="Bug" aria-checked="true" role="radio" data-i18n="feedbackCatBug">Bug</button>
-                <button type="button" class="feedback-cat-pill" data-feedback-cat="Suggestion" aria-checked="false" role="radio" data-i18n="feedbackCatSuggestion">Suggestion</button>
-                <button type="button" class="feedback-cat-pill" data-feedback-cat="Translation" aria-checked="false" role="radio" data-i18n="feedbackCatTranslation">Translation</button>
-                <button type="button" class="feedback-cat-pill" data-feedback-cat="Other" aria-checked="false" role="radio" data-i18n="feedbackCatOther">Other</button>
-              </div>
-
-              <div class="feedback-field">
-                <label for="feedback-message" data-i18n="feedbackMessageLabel">Message</label>
-                <textarea id="feedback-message" class="feedback-textarea" rows="4" maxlength="2000" placeholder="Tell us what happened or what you'd like to see…" data-i18n-placeholder="feedbackMessagePlaceholder" required></textarea>
-              </div>
-
-              <div class="feedback-device">
-                <div class="feedback-field">
-                  <label for="feedback-platform" data-i18n="feedbackPlatformLabel">Platform</label>
-                  <select id="feedback-platform" class="feedback-input">
-                    <option value="iPhone or iPad" data-i18n="feedbackPlatformIos">iPhone or iPad</option><option value="Android">Android</option><option value="Mac">Mac</option><option value="Windows">Windows</option><option value="Other" data-i18n="feedbackCatOther">Other</option>
-                  </select>
-                </div>
-                <div id="feedback-browser-field" class="feedback-field">
-                  <label for="feedback-browser" data-i18n="feedbackBrowserLabel">Browser (optional)</label>
-                  <select id="feedback-browser" class="feedback-input">
-                    <option value="" data-i18n="feedbackBrowserChoose">Choose…</option><option value="Safari">Safari</option><option value="Chrome">Chrome</option><option value="Edge">Edge</option><option value="Firefox">Firefox</option><option value="Other" data-i18n="feedbackCatOther">Other</option>
-                  </select>
-                </div>
-              </div>
-              <input id="feedback-browser-other" class="feedback-input hidden" type="text" maxlength="60" autocomplete="off" placeholder="Browser name, such as Zen" aria-label="Browser name" data-i18n-placeholder="feedbackBrowserOther" data-i18n-aria-label="feedbackBrowserOther" />
-
-              <div class="feedback-field">
-                <label for="feedback-email" data-i18n="feedbackEmailLabel">Email (optional)</label>
-                <input id="feedback-email" class="feedback-input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" data-i18n-placeholder="feedbackEmailPlaceholder" />
-              </div>
-
-              <div id="feedback-status" class="feedback-status hidden" role="status" aria-live="polite"></div>
-
-              <button type="submit" id="btn-submit-feedback" class="primary-btn feedback-submit-btn" data-i18n="feedbackSubmit">Send Feedback</button>
-              <a id="feedback-fallback-link" class="link-btn feedback-fallback-link hidden" target="_blank" rel="noopener noreferrer" data-i18n="feedbackOpenBrowser">Open form in browser</a>
-            </form>
+          <section class="settings-section">
+            <button id="btn-open-feedback" type="button" class="settings-choice-row" aria-haspopup="dialog">
+              <span class="settings-item-title" data-i18n="feedbackHeading">Send Feedback</span>
+              <svg class="ref-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
           </section>
 
           <section class="settings-section">
@@ -910,7 +872,7 @@
               <div><dt data-i18n="creditsTransliteration">Transliteration</dt><dd><a href="https://tanzil.net" target="_blank" rel="noopener noreferrer" dir="ltr">Tanzil</a> · <a href="https://github.com/fawazahmed0/quran-api" target="_blank" rel="noopener noreferrer" dir="ltr">quran-api (fawazahmed0)</a></dd></div>
               <div><dt data-i18n="creditsLayout">Page layout</dt><dd><a href="https://qul.tarteel.ai/resources/mushaf-layout/kfgqpc-v4-layout-1441h-print" target="_blank" rel="noopener noreferrer" dir="ltr">Quranic Universal Library (Tarteel)</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" dir="ltr">CC BY 4.0</a> · <span data-i18n="creditsLayoutChange">converted to JSON</span></dd></div>
               <div><dt data-i18n="creditsFonts">Quran fonts</dt><dd><span data-i18n="creditsKingFahd">King Fahd Glorious Quran Printing Complex</span> · <a href="https://github.com/DigitalKhatt" target="_blank" rel="noopener noreferrer" dir="ltr">DigitalKhatt</a></dd></div>
-              <div><dt data-i18n="creditsIndopak">IndoPak text</dt><dd><a href="https://github.com/DigitalKhatt/digitalkhatt-js" target="_blank" rel="noopener noreferrer" dir="ltr">DigitalKhatt</a></dd></div>
+              <div><dt data-i18n="creditsFontTexts">Madinah and IndoPak text</dt><dd><a href="https://github.com/DigitalKhatt/digitalkhatt-js" target="_blank" rel="noopener noreferrer" dir="ltr">DigitalKhatt</a></dd></div>
               <div><dt data-i18n="creditsTajweed">Mushaf View Tajweed colors</dt><dd><span dir="ltr">Ayman, Rania, Syeds, Naveed, Zahid, Tooba, Anza</span> · <span data-i18n="creditsHostedBy">font hosted by</span> <a href="https://quran.com" target="_blank" rel="noopener noreferrer" dir="ltr">Quran.com</a></dd></div>
               <div><dt data-i18n="creditsSurahNames">Surah name font</dt><dd><a href="https://quran.foundation" target="_blank" rel="noopener noreferrer" dir="ltr">Quran Foundation</a></dd></div>
               <div><dt data-i18n="creditsTafsir">Tafsir and Asbab al-Nuzul</dt><dd><a href="https://github.com/spa5k/tafsir_api" target="_blank" rel="noopener noreferrer" dir="ltr">tafsir_api (spa5k)</a></dd></div>
@@ -1116,12 +1078,12 @@
         <div class="font-list" role="radiogroup" aria-labelledby="font-modal-title">
           <button type="button" class="audio-reciter-row font-row" role="radio" data-arabic-font="madinah">
             <span class="font-row-name" data-i18n="fontMadinah">Madinah</span>
-            <span class="font-sample quran-font-madinah" lang="ar" dir="rtl" aria-hidden="true">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</span>
+            <span class="font-sample quran-font-madinah" lang="ar" dir="rtl" aria-hidden="true">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>
             <svg class="audio-reciter-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
           </button>
           <button type="button" class="audio-reciter-row font-row" role="radio" data-arabic-font="bold">
             <span class="font-row-name" data-i18n="fontMadinahBold">Madinah Bold</span>
-            <span class="font-sample quran-font-bold" lang="ar" dir="rtl" aria-hidden="true">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</span>
+            <span class="font-sample quran-font-bold" lang="ar" dir="rtl" aria-hidden="true">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>
             <svg class="audio-reciter-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
           </button>
           <button type="button" class="audio-reciter-row font-row" role="radio" data-arabic-font="indopak">
@@ -1130,6 +1092,64 @@
             <svg class="audio-reciter-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback, or a verse reported from Study Mode -->
+  <div id="feedback-modal" class="modal-overlay bottom-sheet page-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="feedback-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="feedback-modal-title" data-i18n="feedbackHeading">Send Feedback</h2>
+          <p class="tajweed-guide-subtitle" data-i18n="feedbackHint">Report a bug, suggest a feature, or flag a translation issue.</p>
+        </div>
+        <button class="icon-btn icon-btn-subtle" type="button" data-close-modal="feedback-modal" aria-label="Close" data-i18n-aria-label="sheetClose">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="feedback-form" class="feedback-form" novalidate>
+          <div class="feedback-cats" role="radiogroup" aria-label="Feedback category" data-i18n-aria-label="feedbackCategoryAria">
+            <button type="button" class="feedback-cat-pill active" data-feedback-cat="Bug" aria-checked="true" role="radio" data-i18n="feedbackCatBug">Bug</button>
+            <button type="button" class="feedback-cat-pill" data-feedback-cat="Suggestion" aria-checked="false" role="radio" data-i18n="feedbackCatSuggestion">Suggestion</button>
+            <button type="button" class="feedback-cat-pill" data-feedback-cat="Translation" aria-checked="false" role="radio" data-i18n="feedbackCatTranslation">Translation</button>
+            <button type="button" class="feedback-cat-pill" data-feedback-cat="Other" aria-checked="false" role="radio" data-i18n="feedbackCatOther">Other</button>
+          </div>
+
+          <div id="feedback-verses" class="feedback-verses hidden"></div>
+
+          <div class="feedback-field">
+            <label for="feedback-message" data-i18n="feedbackMessageLabel">Message</label>
+            <textarea id="feedback-message" class="feedback-textarea" rows="4" maxlength="2000" placeholder="Tell us what happened or what you'd like to see…" data-i18n-placeholder="feedbackMessagePlaceholder" required></textarea>
+          </div>
+
+          <div class="feedback-device">
+            <div class="feedback-field">
+              <label for="feedback-platform" data-i18n="feedbackPlatformLabel">Platform</label>
+              <select id="feedback-platform" class="feedback-input">
+                <option value="iPhone or iPad" data-i18n="feedbackPlatformIos">iPhone or iPad</option><option value="Android">Android</option><option value="Mac">Mac</option><option value="Windows">Windows</option><option value="Other" data-i18n="feedbackCatOther">Other</option>
+              </select>
+            </div>
+            <div id="feedback-browser-field" class="feedback-field">
+              <label for="feedback-browser" data-i18n="feedbackBrowserLabel">Browser (optional)</label>
+              <select id="feedback-browser" class="feedback-input">
+                <option value="" data-i18n="feedbackBrowserChoose">Choose…</option><option value="Safari">Safari</option><option value="Chrome">Chrome</option><option value="Edge">Edge</option><option value="Firefox">Firefox</option><option value="Other" data-i18n="feedbackCatOther">Other</option>
+              </select>
+            </div>
+          </div>
+          <input id="feedback-browser-other" class="feedback-input hidden" type="text" maxlength="60" autocomplete="off" placeholder="Browser name, such as Zen" aria-label="Browser name" data-i18n-placeholder="feedbackBrowserOther" data-i18n-aria-label="feedbackBrowserOther" />
+
+          <div class="feedback-field">
+            <label for="feedback-email" data-i18n="feedbackEmailLabel">Email (optional)</label>
+            <input id="feedback-email" class="feedback-input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" data-i18n-placeholder="feedbackEmailPlaceholder" />
+          </div>
+
+          <div id="feedback-status" class="feedback-status hidden" role="status" aria-live="polite"></div>
+
+          <button type="submit" id="btn-submit-feedback" class="primary-btn feedback-submit-btn" data-i18n="feedbackSubmit">Send Feedback</button>
+          <a id="feedback-fallback-link" class="link-btn feedback-fallback-link hidden" target="_blank" rel="noopener noreferrer" data-i18n="feedbackOpenBrowser">Open form in browser</a>
+        </form>
       </div>
     </div>
   </div>

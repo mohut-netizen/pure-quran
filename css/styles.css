@@ -11,9 +11,42 @@
 }
 
 @font-face {
+  font-family: 'DigitalKhatt New Madina';
+  src: url('../fonts/DigitalKhattNewMadina.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: block;
+}
+
+/* Only some of New Madina's signs, to color them apart from their letters */
+@font-face {
+  font-family: 'Quran Colored Signs';
+  src: url('../fonts/QuranColoredSigns.woff2') format('woff2');
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Quran Plain Signs';
+  src: url('../fonts/QuranPlainSigns.woff2') format('woff2');
+  font-display: block;
+}
+
+@font-face {
   font-family: 'DigitalKhatt Old Madina';
   src: url('../fonts/DigitalKhattOldMadina.woff2') format('woff2');
   font-weight: 400 700;
+  font-display: block;
+}
+
+/* The same for Old Madina's */
+@font-face {
+  font-family: 'Quran Bold Colored Signs';
+  src: url('../fonts/QuranBoldColoredSigns.woff2') format('woff2');
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Quran Bold Plain Signs';
+  src: url('../fonts/QuranBoldPlainSigns.woff2') format('woff2');
   font-display: block;
 }
 
@@ -26,7 +59,7 @@
 
 /* Quran text carries the class of the font it is written for (js/quran-text.js) */
 .quran-font-madinah {
-  font-family: var(--font-arabic);
+  font-family: 'DigitalKhatt New Madina', var(--font-arabic);
 }
 
 .quran-font-bold {
@@ -725,6 +758,11 @@ body.mode-page .menu-text-sizes {
   cursor: pointer;
 }
 
+.settings-choice-row > .settings-item-title:has(+ svg) {
+  flex: 1;
+  text-align: start;
+}
+
 .settings-choice-value {
   margin-inline-start: auto;
   font-size: 13.5px;
@@ -911,7 +949,7 @@ html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
 }
 
 /* The simple lettering is wider */
-.is-mushaf .mushaf-lines:not(.is-print, .is-bold) {
+.is-mushaf .mushaf-lines:not(.is-print, .is-narrow) {
   font-size: calc(var(--flow-size) * 0.9);
 }
 
@@ -2391,6 +2429,55 @@ html[lang="ar"] .hint-bubble {
   border: 0;
 }
 
+/* Colored signs, painted over the same word (coloredWordHtml in js/quran-text.js) */
+.tj-word {
+  white-space: nowrap;
+}
+
+.tj-layers {
+  font-weight: 400;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Takes no room, on the word's own baseline */
+.tj-signs {
+  display: inline-block;
+  width: 0;
+  line-height: 0;
+}
+
+.tj-signs.is-colored {
+  font-family: 'Quran Colored Signs';
+}
+
+.tj-signs.is-plain {
+  font-family: 'Quran Plain Signs';
+}
+
+.quran-font-bold .tj-signs.is-colored {
+  font-family: 'Quran Bold Colored Signs';
+}
+
+.quran-font-bold .tj-signs.is-plain {
+  font-family: 'Quran Bold Plain Signs';
+}
+
+.tj-signs-part {
+  display: inline-block;
+  clip-path: inset(-2em 0);
+}
+
+.tj-signs-part.has-room {
+  clip-path: inset(-2em 0 -2em 0.2em);
+}
+
+.tj-signs-part > span:last-child {
+  visibility: hidden;
+}
+
+.tj-plain { color: var(--text-arabic); }
 .tj-silent { color: var(--tj-silent); }
 .tj-ghunnah { color: var(--tj-ghunnah); }
 .tj-qalqalah { color: var(--tj-qalqalah); }
@@ -4769,6 +4856,7 @@ html[lang="ar"] .study-prose[lang="en"] {
 /* Above Settings, which stays open behind it */
 #font-modal,
 #translation-modal,
+#feedback-modal,
 #reset-app-modal,
 #delete-saved-modal {
   z-index: 95;
@@ -6063,6 +6151,42 @@ html[dir="rtl"] .subview-back-btn svg {
   color: var(--accent);
 }
 
+/* The verses being reported, each removable */
+.feedback-verses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feedback-verse {
+  display: inline-flex;
+  align-items: center;
+  padding-inline-start: 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.feedback-verse button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.feedback-verse svg {
+  width: 15px;
+  height: 15px;
+}
+
 .feedback-field {
   display: flex;
   flex-direction: column;
@@ -6089,10 +6213,6 @@ html[dir="rtl"] .subview-back-btn svg {
   user-select: text;
   -webkit-user-select: text;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-#feedback-section {
-  scroll-margin-top: 14px;
 }
 
 /* Platform and Browser side by side */

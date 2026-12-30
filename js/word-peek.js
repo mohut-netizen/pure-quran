@@ -20,7 +20,7 @@ const ARABIC_LETTER = /[\u0621-\u063a\u0641-\u064a\u0671]/;
 function wordRanges(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (node) =>
-      node.parentElement.closest('.ayah-orb') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+      node.parentElement.closest('.ayah-orb, .tj-layers') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
   });
   const ranges = [];
   let range = null;

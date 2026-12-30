@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'noor-quran-shell-v148';
+const SHELL_CACHE = 'noor-quran-shell-v149';
 const DATA_CACHE = 'noor-quran-data-v2';
 
 const SHELL_ASSETS = [
@@ -7,6 +7,10 @@ const SHELL_ASSETS = [
   './manifest.webmanifest',
   './css/styles.css',
   './data/qpc-v4-layout.json',
+  './data/madinah-text.json',
+  './fonts/DigitalKhattNewMadina.woff2',
+  './fonts/QuranColoredSigns.woff2',
+  './fonts/QuranPlainSigns.woff2',
   './fonts/UthmanicHafs1Ver18.woff2',
   './fonts/sura_names.woff2',
   './fonts/bismillah.woff2',
@@ -51,6 +55,9 @@ const SHELL_ASSETS = [
 // Files of the other Quran fonts: kept offline once a reader has picked one
 const FONT_ASSETS = [
   './fonts/DigitalKhattOldMadina.woff2',
+  './fonts/QuranBoldColoredSigns.woff2',
+  './fonts/QuranBoldPlainSigns.woff2',
+  './data/madinah-bold-text.json',
   './fonts/DigitalKhattIndoPak.woff2',
   './data/indopak-text.json'
 ];

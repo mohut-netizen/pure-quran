@@ -1672,21 +1672,51 @@ body.chrome-hidden .page-info {
   top: calc(100% - var(--mushaf-inset, 0px));
 }
 
+/* On phones held sideways the page scrolls over the whole screen, and its details scroll with it: the surah and
+   juz before the first line, the page and hizb after the last. While the bars are shown, the details keep the
+   bars' space instead, so that both lines can be scrolled clear of them (see keepSidewaysPlace in reader.js). */
 @media (orientation: landscape) and (max-height: 499px) {
-  .page-info.page-info-bottom.page-info-bottom {
-    top: auto;
-    bottom: 100%;
+  body .page-view.page-view {
+    padding-block: 0;
   }
-}
-
-/* Short landscape screens scroll, so hiding the bars can show more lines without moving the text,
-   and the color key keeps its space so the last line can be scrolled clear of it */
-@media (orientation: landscape) and (max-height: 499px) {
-  body.tajweed-enabled .page-view.page-view {
-    padding-bottom: calc(80px + var(--safe-bottom) * 0.4);
+  .page-stage {
+    flex-direction: column;
+    justify-content: flex-start;
+    overflow-y: auto;
+    overflow-anchor: none;
+    touch-action: pan-y;
   }
-  body.chrome-hidden .page-view.page-view {
-    padding-bottom: max(10px, var(--safe-bottom));
+  .mushaf-card {
+    flex: none;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    touch-action: pan-y;
+  }
+  .mushaf-page-body {
+    flex: none;
+    overflow: visible;
+  }
+  .page-info {
+    position: static;
+    flex: none;
+    box-sizing: border-box;
+    align-items: flex-start;
+    padding-top: 8px;
+  }
+  .page-info-top {
+    order: -1;
+    height: calc(var(--chrome-h) + var(--safe-top) + 8px);
+  }
+  .page-info-bottom {
+    height: calc(80px + var(--safe-bottom));
+  }
+  body.chrome-hidden .page-info-top {
+    height: calc(34px + var(--safe-top));
+    padding-top: calc(8px + var(--safe-top));
+  }
+  body.chrome-hidden .page-info-bottom {
+    height: calc(34px + var(--safe-bottom));
   }
 }
 
@@ -6593,7 +6623,9 @@ html[dir="rtl"] .subview-back-btn svg {
 
 .debug-panel kbd {
   display: inline-block;
-  width: 18px;
+  min-width: 18px;
+  padding-right: 6px;
+  box-sizing: border-box;
   font: inherit;
   font-weight: 700;
 }
@@ -6623,6 +6655,39 @@ html[dir="rtl"] .subview-back-btn svg {
 html[lang="ar"] .debug-lang-button .to-ar,
 html:not([lang="ar"]) .debug-lang-button .to-en {
   display: none;
+}
+
+/* Over the X, letting go turns the mode off */
+.debug-lang-button.is-leaving {
+  opacity: 0.4;
+}
+
+.debug-exit-target {
+  position: fixed;
+  z-index: 99997;
+  left: calc(50% - 32px);
+  bottom: calc(24px + var(--safe-bottom));
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  background: #222;
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.18s, transform 0.18s, background-color 0.18s;
+  pointer-events: none;
+}
+.debug-exit-target.is-shown {
+  opacity: 1;
+  transform: none;
+}
+.debug-exit-target.is-shown.is-near {
+  background: #c62828;
+  transform: scale(1.2);
 }
 
 .debug-note {

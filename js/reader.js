@@ -293,6 +293,7 @@ export class QuranReader {
       clearTimeout(this.fitTimer);
       this.fitTimer = setTimeout(() => this.fitMushafPage(), 60);
     }).observe(this.pageBody);
+    this.keepSidewaysPlace();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         if (getReadingMode() === 'page') this.fitMushafPage();
@@ -977,6 +978,21 @@ export class QuranReader {
     this.fitLines(body, grid, size, column);
   }
 
+  /**
+   * On phones held sideways the bars need more space above the first line than the page details do.
+   * Showing or hiding them mid-page scrolls by the difference, so the text stays still.
+   */
+  keepSidewaysPlace() {
+    const top = this.pageStage.querySelector('.page-info-top');
+    let height = top.offsetHeight;
+    new ResizeObserver(() => { height = top.offsetHeight; }).observe(top);
+    new MutationObserver(() => {
+      const change = top.offsetHeight - height;
+      height = top.offsetHeight;
+      if (change && this.pageStage.scrollTop > 0) this.pageStage.scrollTop += change;
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+
   /** The few lines longer than the column are narrowed slightly instead of shrinking the page. */
   fitLines(container, grid, size, column) {
     const lines = [...container.querySelectorAll('.mushaf-line-ayah')];
@@ -1026,6 +1042,7 @@ export class QuranReader {
 
       this.pageBody.innerHTML = renderedHtml;
       this.pageBody.scrollTop = 0;
+      this.pageStage.scrollTop = 0; // what scrolls on phones held sideways
 
       this.fitMushafPage();
 

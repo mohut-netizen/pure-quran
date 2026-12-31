@@ -15,6 +15,8 @@ Keyboard shortcuts for quickly comparing languages, layouts and themes. It is hi
 
 A message confirms the change, and a list of the shortcuts appears on the left (on phones, the button appears on the right). The mode stays on in that browser until you turn it off the same way.
 
+There are quicker ways to turn it off: press **Shift + H** on a computer, or on phones and tablets, drag the button to the bottom of the screen and let go over the **X**.
+
 ### Shortcuts
 
 | Key | What it does |
@@ -26,6 +28,7 @@ A message confirms the change, and a list of the shortcuts appears on the left (
 | **C** | Tajweed colors on or off |
 | **S** | Open or close Settings |
 | **H** | Hide or show the list of shortcuts |
+| **Shift + H** | Exit debugging mode |
 
 - The shortcuts change your real settings, and the changes stay after you turn the mode off.
 - The keys go by their place on an English (QWERTY) keyboard, so they also work with an Arabic one.

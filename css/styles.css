@@ -161,6 +161,7 @@
   --question-soft: rgba(37, 96, 168, 0.12);
   --gold-soft: rgba(179, 138, 62, 0.14);
   --gold-border: rgba(179, 138, 62, 0.40);
+  --danger-text: #B44034;
   --border: #E5DDCC;
   --border-strong: #D3C8B2;
   --shadow-sheet: 0 -10px 36px rgba(27, 32, 30, 0.14);
@@ -189,6 +190,7 @@
   --question-soft: rgba(42, 90, 140, 0.13);
   --gold-soft: rgba(158, 116, 43, 0.18);
   --gold-border: rgba(158, 116, 43, 0.42);
+  --danger-text: #B44034;
   --border: #D9C9A9;
   --border-strong: #C5B28D;
   --shadow-sheet: 0 -10px 36px rgba(43, 33, 23, 0.18);
@@ -217,6 +219,7 @@
   --question-soft: rgba(134, 184, 242, 0.18);
   --gold-soft: rgba(210, 175, 100, 0.15);
   --gold-border: rgba(210, 175, 100, 0.36);
+  --danger-text: #F29489;
   --border: #36393E;
   --border-strong: #464A50;
   --shadow-sheet: 0 -10px 40px rgba(0, 0, 0, 0.40);
@@ -730,14 +733,6 @@ body.mode-page .menu-text-sizes {
 .menu-text-sizes .range-slider {
   height: 36px;
   background: linear-gradient(var(--border-strong), var(--border-strong)) center / 100% 4px no-repeat;
-}
-
-.settings-section .translation-options {
-  margin-top: 12px;
-}
-
-.settings-section .toggle-row {
-  min-height: 40px;
 }
 
 .mode-segmented .seg-btn {
@@ -2622,13 +2617,6 @@ html[lang="ar"] .sheet-text-size-icon .glyph-en {
 ::highlight(tj-madd-obligatory) { color: var(--tj-madd-obligatory); }
 ::highlight(tj-madd-necessary) { color: var(--tj-madd-necessary); }
 
-.tajweed-mini-dots {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  flex-shrink: 0;
-}
-
 .tj-dot {
   width: 9px;
   height: 9px;
@@ -2716,23 +2704,6 @@ html[lang="ar"] .sheet-text-size-icon .glyph-en {
 .settings-item-title {
   font-size: 13.5px;
   font-weight: 500;
-}
-
-.settings-section .settings-item-title,
-.settings-choice-row .settings-choice-value {
-  font-size: 15px;
-}
-
-.tajweed-row {
-  margin-top: 12px;
-}
-
-.tajweed-guide-settings-btn {
-  width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
 }
 
 .tajweed-guide-subtitle {
@@ -4610,13 +4581,6 @@ html[lang="ar"] .slider-glyph-lg .glyph-ar {
   display: flex;
   flex-direction: column;
   gap: 9px;
-  margin-top: 6px;
-}
-
-.auto-dark-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-primary);
 }
 
 .auto-dark-row .seg-btn {
@@ -4647,19 +4611,12 @@ html[lang="ar"] .slider-glyph-lg .glyph-ar {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: 11px;
   background: var(--gold-soft);
-  border: 1px solid var(--gold-border);
   font-size: 12px;
   color: var(--text-primary);
 }
 
 .auto-schedule-panel {
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--bg-page);
-  border: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -5027,38 +4984,12 @@ html[lang="ar"] .study-prose[lang="en"] {
   cursor: default;
 }
 
-.advanced-item {
-  padding: 18px 13px;
-}
-
-.advanced-item + .advanced-item {
-  border-top: 1px solid var(--border);
-}
-
-.advanced-item .settings-hint {
-  margin: 3px 0 10px;
-}
-
-#btn-delete-saved {
-  margin-top: 10px;
-}
-
-.saved-transfer-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
 .reset-app-export {
   margin-bottom: 10px;
 }
 
 .danger-text {
-  color: #B44034;
-}
-
-[data-theme="dark"] .danger-text {
-  color: #F29489;
+  color: var(--danger-text);
 }
 
 .danger-btn {
@@ -6230,6 +6161,144 @@ html[lang="ar"] .ob-gesture-desc {
   border: 1px solid var(--border);
   background: var(--bg-page);
   overflow: hidden;
+}
+
+/* General and About: the same cards as Study Tabs, holding rows (icon, name, then a
+   switch, value or arrow), blocks with a control of their own, and pickers */
+.option-page {
+  gap: 24px;
+}
+
+.option-page .settings-section {
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.option-card {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+  overflow: hidden;
+}
+
+.option-row,
+.option-block {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 13px;
+}
+
+/* The line above a row starts where the names do */
+.option-row::before,
+.option-block::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 56px 0;
+  height: 1px;
+  background: var(--border);
+}
+
+.option-card > :first-child::before {
+  display: none;
+}
+
+.override-banner::before,
+.auto-schedule-panel::before {
+  inset-inline-start: 0;
+}
+
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 53px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+
+:is(button, label).option-row {
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+@media (hover: hover) {
+  :is(button, label).option-row:hover {
+    background: var(--bg-subtle);
+  }
+}
+
+.option-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.option-row:disabled {
+  opacity: 0.45;
+  background: transparent;
+  cursor: default;
+}
+
+.option-row .ios-switch {
+  flex-shrink: 0;
+}
+
+.option-row.is-danger .ref-cat-title {
+  color: var(--danger-text);
+}
+
+.option-row.is-danger .ref-cat-icon {
+  color: var(--danger-text);
+  background: color-mix(in srgb, var(--danger-text) 13%, transparent);
+}
+
+.option-block {
+  padding-block: 11px 13px;
+}
+
+.option-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.option-head + .segmented {
+  margin-top: 10px;
+}
+
+.auto-dark-row > .segmented {
+  margin-top: 0;
+}
+
+.option-head .slider-val {
+  font-size: 13.5px;
+}
+
+.option-picker {
+  padding: 7px;
+}
+
+.option-picker .segmented {
+  border-color: transparent;
+  border-radius: 9px;
+}
+
+.option-picker .seg-btn {
+  padding-inline: 2px;
+}
+
+/* Boxes inside a card take the window's color, to stand out from it */
+.option-card :is(.type-preview-arabic, .type-preview-study, .theme-chip:not(.active)) {
+  background: var(--bg-surface);
+}
+
+.option-note {
+  padding-inline: 13px;
+  color: var(--text-muted);
 }
 
 .ref-cat-row {

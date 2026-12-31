@@ -2,6 +2,11 @@
 
 The main updates to the app, newest first. Small fixes are left out.
 
+## December 31, 2026
+
+### v163
+- New look for Settings: General and About now use the same cards and icons as Study Tabs
+
 ## December 30, 2026
 
 ### v162

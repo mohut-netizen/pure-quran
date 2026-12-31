@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 30, 2026
 
+### v160
+- In Focus Mode, Mushaf View's lines spread into the space the top bar leaves
+
 ### v159
 - Mushaf View on a phone held sideways uses the full height of the screen, with the surah, juz and page number only at the page's top and end
 - Easier ways to leave the hidden debugging mode: drag its button onto the X on phones, or press Shift + H on computers

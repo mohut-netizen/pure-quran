@@ -79,7 +79,8 @@ const DEFAULT_STATE = {
   wordArabicMeaning: null,
   doubleTap: 'bookmark', // what double-tapping a verse does: 'bookmark' | 'save'
   theme: {
-    mode: 'light', // 'light' | 'sepia' | 'dark' | 'system' | 'auto'
+    // 'light' | 'sepia' | 'dark' | 'system' | 'auto'. On Android it follows the device until the reader chooses
+    mode: /Android/.test(navigator.userAgent) ? 'system' : 'light',
     preferredLightTheme: 'light', // 'light' | 'sepia'
     autoMethod: 'custom', // 'custom' | 'solar'
     darkStart: '19:00',

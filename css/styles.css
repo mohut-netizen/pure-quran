@@ -197,6 +197,11 @@
   --backdrop: rgba(32, 23, 15, 0.42);
 }
 
+/* Android: keeps the browser from darkening the light themes */
+html.is-android:not([data-theme="dark"]) {
+  color-scheme: only light;
+}
+
 /* Dark Theme — Soft Tarteel-Style Charcoal Gray */
 [data-theme="dark"] {
   color-scheme: dark;

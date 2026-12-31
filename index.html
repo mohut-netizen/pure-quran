@@ -14,7 +14,8 @@
       try {
         var colors = { light: '#FBF8F1', sepia: '#F2E7D0', dark: '#1E2022' };
         var raw = localStorage.getItem('noor-quran-state-v1');
-        var t = 'light';
+        var followsDevice = /Android/.test(navigator.userAgent) && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var t = followsDevice ? 'dark' : 'light'; // the first time it opens
         var lang = 'en';
         if (raw) {
           var parsed = JSON.parse(raw);
@@ -37,6 +38,14 @@
         var m = document.getElementById('meta-theme-color');
         if (m) m.setAttribute('content', colors[t] || '#FBF8F1');
       } catch (e) {}
+      // Android browsers may darken a page by themselves; this says the app has its own light and dark themes
+      if (/Android/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('is-android');
+        var scheme = document.createElement('meta');
+        scheme.name = 'color-scheme';
+        scheme.content = 'light dark';
+        document.head.appendChild(scheme);
+      }
     })();
   </script>
   <meta name="description" content="Pure Quran — Read &amp; Understand. A personal, distraction-free Quran reader and study PWA." />

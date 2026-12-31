@@ -123,6 +123,9 @@ function formatReportedVerse({ surah, ayah }) {
   return `${formatSurahName(getSurahMeta(surah))} ${surah}:${ayah}`;
 }
 
+/** A keyboard on the screen pushes a window up as it opens, so there it waits until a field is tapped. */
+const hasTouchKeyboard = () => window.matchMedia('(pointer: coarse)').matches;
+
 export class ModalsController {
   constructor({ onNavigate, onModeChange, onSettingsChange, onHoldPlace, onAudioMode, onAudioReciter, onAudioSpeed, onAudioRepeat, onAudioPlayRange, onSavedChange, onMoveBookmark, onUnsaveConfirmed, onToast }) {
     this.onNavigate = onNavigate;
@@ -448,6 +451,7 @@ export class ModalsController {
     this.openOverlay(this.feedbackModal);
     document.getElementById('feedback-status').classList.add('hidden');
     this.feedbackModal.querySelector('.modal-body').scrollTop = 0;
+    if (hasTouchKeyboard()) return;
     messageEl.focus({ preventScroll: true });
     messageEl.setSelectionRange(messageEl.value.length, messageEl.value.length);
   }
@@ -1818,6 +1822,19 @@ export class ModalsController {
       if (!btn) return;
       this.reportedVerses.splice(Number(btn.dataset.removeVerse), 1);
       this.renderReportedVerses();
+      if (!hasTouchKeyboard()) messageEl.focus({ preventScroll: true });
+    });
+
+    // The box is already clear of the keyboard, but a phone would still move the whole window to center it
+    let tapStart = null;
+    messageEl.addEventListener('touchstart', (e) => {
+      tapStart = e.touches.length === 1 ? e.touches[0] : null;
+    }, { passive: true });
+    messageEl.addEventListener('touchend', (e) => {
+      const end = e.changedTouches[0];
+      const isTap = tapStart && Math.hypot(end.clientX - tapStart.clientX, end.clientY - tapStart.clientY) < 10;
+      if (!isTap || !hasTouchKeyboard() || !e.cancelable || document.activeElement === messageEl) return;
+      e.preventDefault();
       messageEl.focus({ preventScroll: true });
     });
 

@@ -5553,6 +5553,13 @@ html[lang="ar"] .ob-gesture-desc {
   max-height: 90dvh;
 }
 
+/* As tall as Settings, so that its message box is already clear of the keyboard and nothing moves when it opens */
+@media (pointer: coarse) {
+  #feedback-modal .modal-card {
+    height: 86dvh;
+  }
+}
+
 /* With a mouse there is nothing to drag: they stay windows in the middle */
 @media (min-width: 640px) and (hover: hover) and (pointer: fine) {
   .modal-overlay.bottom-sheet.page-sheet {

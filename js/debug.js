@@ -237,14 +237,9 @@ function showNote(text) {
 
 /** `syncSettings` marks the current choices in Settings, which the shortcuts step on from. */
 export function initDebugMode({ onToast, syncSettings }) {
-  /** Settings goes back to its top when it is synced; comparing needs the same place. */
   const run = ([, , action]) => {
-    const settings = document.getElementById('settings-modal-body');
-    const place = settings.scrollTop;
     syncSettings();
-    const result = action();
-    settings.scrollTop = place;
-    return result;
+    return action();
   };
   const switchLanguage = () => run(SHORTCUTS.KeyL);
   const update = () => {

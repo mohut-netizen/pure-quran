@@ -427,9 +427,12 @@ export class ModalsController {
   }
 
   openSettings(page = 'general') {
+    const isOtherPage = page !== this.currentSettingsPage;
     this.syncSettingsUI();
     this.showSettingsPage(page);
     this.openOverlay(this.settingsModal);
+    // It cannot be scrolled before it is on screen
+    if (isOtherPage) document.getElementById('settings-modal-body').scrollTop = 0;
   }
 
   /** The feedback form. A `verse` being reported gets a tag above the message. */
@@ -1353,7 +1356,7 @@ export class ModalsController {
     document.getElementById('input-lng').value = state.theme.lng ?? '';
     document.getElementById('solar-status').textContent = t(this.solarStatusKey || 'solarLocal');
     document.getElementById('schedule-summary').textContent = getScheduleSummary();
-    this.showSettingsPage(this.currentSettingsPage);
+    if (this.currentSettingsPage === 'customize') this.syncCustomizePage();
     this.updateSettingsMenuSummaries();
 
     this.renderTabOrderList();

@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 30, 2026
 
+### v162
+- Settings stays where you are when you change something, instead of going back to the top
+
 ### v161
 - Mushaf View stays still again when the bars come and go; the spreading lines of v160 are removed
 

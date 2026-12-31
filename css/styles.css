@@ -596,10 +596,6 @@ html[lang="ar"] .english-only {
   min-height: 36px; /* same height when every button is hidden */
 }
 
-.bar-item-row + .bar-item-row {
-  margin-top: 16px;
-}
-
 .mode-icon {
   width: 19px;
   height: 19px;
@@ -842,9 +838,10 @@ body.mode-page .menu-text-sizes {
   height: 19px;
 }
 
-.theme-icon-chip .icon-sun { display: none; }
-html[data-theme="dark"] .theme-icon-chip .icon-moon { display: none; }
-html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
+html:not([data-theme="dark"]) .icon-sun,
+html[data-theme="dark"] .icon-moon {
+  display: none;
+}
 
 /* Segmented Controls */
 .segmented {
@@ -4281,11 +4278,6 @@ body.chrome-hidden .audio-mini-bar {
 }
 
 .quick-pages-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   margin-top: 6px;
 }
 
@@ -4359,11 +4351,15 @@ body.chrome-hidden .audio-mini-bar {
 
 .settings-heading {
   margin: 0;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+html[lang="ar"] .settings-heading {
+  font-size: 15px; /* the font's letters are larger */
+  line-height: 1.6;
 }
 
 .settings-hint {
@@ -4576,6 +4572,11 @@ html[lang="ar"] .slider-glyph-lg .glyph-ar {
 .swatch-light { background: #FBF8F1; }
 .swatch-sepia { background: #E9D8B8; }
 .swatch-dark { background: #27292C; }
+
+/* Its own color is nearly the window's there, so the outline shows the circle */
+[data-theme="dark"] .swatch-dark {
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+}
 
 .auto-dark-row {
   display: flex;
@@ -4813,6 +4814,9 @@ html[lang="ar"] .chrome-bottom .bottom-page-label {
 }
 
 /* Each language's name looks the same whichever one the app is in */
+.seg-btn[data-lang-choice] {
+  line-height: 18px; /* the Arabic font asks for much taller lines */
+}
 .seg-btn[data-lang-choice="en"] {
   font-family: 'Inter', -apple-system, 'SF Pro Text', sans-serif;
 }
@@ -4835,7 +4839,7 @@ html[lang="ar"] #settings-modal :is(.settings-hint, .ref-cat-sub, .reorder-sub, 
 
 /* Settings on a computer: the small text under and around its labels */
 @media (min-width: 860px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
-  html[lang="ar"] #settings-modal :is(.settings-hint, .settings-heading, .ref-cat-sub, .reorder-sub, .schedule-summary, .solar-status, .lang-group-label, .about-app-meta, .coord-field, .time-field) {
+  html[lang="ar"] #settings-modal :is(.settings-hint, .ref-cat-sub, .reorder-sub, .schedule-summary, .solar-status, .lang-group-label, .about-app-meta, .coord-field, .time-field) {
     font-size: 13.5px;
   }
   html[lang="ar"] #settings-modal :is(.ref-cat-title, .reorder-title) {
@@ -4878,8 +4882,6 @@ html[lang="ar"] .credits-list {
   }
 }
 
-html[lang="ar"] .settings-heading,
-html[lang="ar"] .quick-pages-label,
 html[lang="ar"] .lang-badge {
   letter-spacing: 0;
   text-transform: none;

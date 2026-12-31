@@ -54,6 +54,7 @@ import { FEEDBACK_FORM, detectPlatform, isFeedbackConfigured, isHomeScreenApp, s
 import {
   formatDay,
   applyLanguageToDocument,
+  fitTopBarSurah,
   formatHizbStart,
   formatRevelationType,
   formatSurahName,
@@ -502,6 +503,7 @@ export class ModalsController {
     setTopBarPlace(top.querySelector('.nav-pill-meta'), { juz, page: BAR_PREVIEW_PAGE });
     const preview = document.getElementById('bar-preview');
     preview.replaceChildren(top, copy);
+    fitTopBarSurah(top.querySelector('.nav-pill')); // again, as its width is known only once it is on the page
     preview.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
   }
 

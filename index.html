@@ -418,7 +418,7 @@
               <button id="btn-page-jump-go" class="primary-btn" type="button" data-i18n="goToPage">Go to Page</button>
             </div>
             <div id="page-jump-preview" class="page-jump-preview">Page 1 · Al-Fatihah · Juz 1</div>
-            <div class="quick-pages-label" data-i18n="quickLandmarks">Quick Landmarks</div>
+            <div class="settings-heading quick-pages-label" data-i18n="quickLandmarks">Quick Landmarks</div>
             <div class="quick-pages-grid">
               <button type="button" class="quick-page-chip" data-jump-page="1" data-i18n="landmarkFatihah">Al-Fatihah (1)</button>
               <button type="button" class="quick-page-chip" data-jump-page="2" data-i18n="landmarkBaqarah">Al-Baqarah (2)</button>
@@ -762,7 +762,7 @@
         </div>
 
         <!-- Sub-View: Customize UI -->
-        <div class="settings-page hidden" data-settings-page="customize">
+        <div class="settings-page option-page hidden" data-settings-page="customize">
           <div class="subview-header">
             <button type="button" class="subview-back-btn" data-settings-back="general">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
@@ -778,63 +778,34 @@
 
           <section class="settings-section english-only">
             <h3 class="settings-heading" data-i18n="barSurahNames">Surah Names</h3>
-            <div class="settings-toggle-row bar-item-row">
-              <div class="settings-toggle-text">
-                <span class="ref-cat-title" data-i18n="barItemArabicSurah">Show Surah Names in Arabic</span>
-                <p class="settings-hint settings-hint-inline" data-i18n="barItemArabicSurahHint">In the top bar and in Study Mode.</p>
-              </div>
-              <input type="checkbox" class="ios-switch" data-bar-toggle="arabicSurah" aria-label="Show Surah Names in Arabic" data-i18n-aria-label="barItemArabicSurah" />
+            <div class="option-card">
+              <label class="option-row"><span class="ref-cat-icon option-letters" aria-hidden="true" lang="ar">أب</span><span class="ref-cat-text"><span class="ref-cat-title" data-i18n="barItemArabicSurah">Show Surah Names in Arabic</span><span class="ref-cat-sub" data-i18n="barItemArabicSurahHint">In the top bar and in Study Mode.</span></span><input type="checkbox" class="ios-switch" data-bar-toggle="arabicSurah" aria-label="Show Surah Names in Arabic" data-i18n-aria-label="barItemArabicSurah" /></label>
             </div>
           </section>
 
           <section class="settings-section">
             <h3 class="settings-heading" data-i18n="barTop">Top Bar</h3>
-            <div class="settings-toggle-row bar-item-row">
-              <div class="settings-toggle-text">
-                <span class="ref-cat-title" data-i18n="barItemSearch">Search Button</span>
-              </div>
-              <input type="checkbox" class="ios-switch" data-bar-toggle="search" aria-label="Search Button" data-i18n-aria-label="barItemSearch" />
+            <div class="option-card">
+              <label class="option-row"><span class="ref-cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><path d="M20.5 20.5l-4.2-4.2"/></svg></span><span class="ref-cat-text"><span class="ref-cat-title" data-i18n="barItemSearch">Search Button</span></span><input type="checkbox" class="ios-switch" data-bar-toggle="search" aria-label="Search Button" data-i18n-aria-label="barItemSearch" /></label>
             </div>
           </section>
 
           <section class="settings-section">
             <h3 class="settings-heading" data-i18n="barBottom">Bottom Bar</h3>
-            <div class="settings-toggle-row bar-item-row">
-              <div class="settings-toggle-text">
-                <span class="ref-cat-title" data-i18n="barItemTheme">Theme Button</span>
-              </div>
-              <input type="checkbox" class="ios-switch" data-bar-toggle="theme" aria-label="Theme Button" data-i18n-aria-label="barItemTheme" />
-            </div>
-            <div class="settings-toggle-row bar-item-row">
-              <div class="settings-toggle-text">
-                <span class="ref-cat-title" data-i18n="barItemLayout">Layout Button</span>
-              </div>
-              <input type="checkbox" class="ios-switch" data-bar-toggle="layout" aria-label="Layout Button" data-i18n-aria-label="barItemLayout" />
-            </div>
-            <div class="settings-toggle-row bar-item-row">
-              <div class="settings-toggle-text">
-                <span class="ref-cat-title" data-i18n="barItemListen">Listen Button</span>
-              </div>
-              <input type="checkbox" class="ios-switch" data-bar-toggle="listen" aria-label="Listen Button" data-i18n-aria-label="barItemListen" />
-            </div>
-            <div class="settings-toggle-row bar-item-row desktop-only">
-              <div class="settings-toggle-text">
-                <span class="ref-cat-title" data-i18n="barItemFeedback">Feedback Button</span>
-              </div>
-              <input type="checkbox" class="ios-switch" data-bar-toggle="feedback" aria-label="Feedback Button" data-i18n-aria-label="barItemFeedback" />
-            </div>
-            <div class="settings-toggle-row bar-item-row">
-              <div class="settings-toggle-text">
-                <span class="ref-cat-title" data-i18n="barItemHizb">Hizb</span>
-                <p class="settings-hint settings-hint-inline" data-i18n="barItemHizbHint">Shown only on pages where a new hizb or quarter begins.</p>
-              </div>
-              <input type="checkbox" class="ios-switch" data-bar-toggle="hizb" aria-label="Hizb" data-i18n-aria-label="barItemHizb" />
+            <div class="option-card">
+              <label class="option-row"><span class="ref-cat-icon" aria-hidden="true"><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span class="ref-cat-text"><span class="ref-cat-title" data-i18n="barItemTheme">Theme Button</span></span><input type="checkbox" class="ios-switch" data-bar-toggle="theme" aria-label="Theme Button" data-i18n-aria-label="barItemTheme" /></label>
+              <label class="option-row"><span class="ref-cat-icon" aria-hidden="true"><svg class="mode-icon icon-current-scroll not-desktop"><use href="#icon-mode-scroll"/></svg><svg class="mode-icon icon-current-scroll desktop-only"><use href="#icon-mode-page"/></svg><svg class="mode-icon icon-current-page"><use href="#icon-mode-page"/></svg><svg class="mode-icon icon-current-translation"><use href="#icon-mode-translation"/></svg></span><span class="ref-cat-text"><span class="ref-cat-title" data-i18n="barItemLayout">Layout Button</span></span><input type="checkbox" class="ios-switch" data-bar-toggle="layout" aria-label="Layout Button" data-i18n-aria-label="barItemLayout" /></label>
+              <label class="option-row"><span class="ref-cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></span><span class="ref-cat-text"><span class="ref-cat-title" data-i18n="barItemListen">Listen Button</span></span><input type="checkbox" class="ios-switch" data-bar-toggle="listen" aria-label="Listen Button" data-i18n-aria-label="barItemListen" /></label>
+              <label class="option-row desktop-only"><span class="ref-cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M12 14h.01"/></svg></span><span class="ref-cat-text"><span class="ref-cat-title" data-i18n="barItemFeedback">Feedback Button</span></span><input type="checkbox" class="ios-switch" data-bar-toggle="feedback" aria-label="Feedback Button" data-i18n-aria-label="barItemFeedback" /></label>
+              <label class="option-row"><span class="ref-cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="13" height="13"/><rect x="5.5" y="5.5" width="13" height="13" transform="rotate(45 12 12)"/></svg></span><span class="ref-cat-text"><span class="ref-cat-title" data-i18n="barItemHizb">Hizb</span><span class="ref-cat-sub" data-i18n="barItemHizbHint">Shown only on pages where a new hizb or quarter begins.</span></span><input type="checkbox" class="ios-switch" data-bar-toggle="hizb" aria-label="Hizb" data-i18n-aria-label="barItemHizb" /></label>
             </div>
           </section>
 
-          <div class="settings-reset-row">
-            <button type="button" id="btn-reset-bar" class="secondary-btn settings-tour-btn" data-i18n="btnResetBar">Reset to Default</button>
-          </div>
+          <section class="settings-section">
+            <div class="option-card">
+              <button type="button" id="btn-reset-bar" class="option-row"><span class="ref-cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 3.5v5h5"/></svg></span><span class="ref-cat-text"><span class="ref-cat-title" data-i18n="btnResetBar">Reset to Default</span></span></button>
+            </div>
+          </section>
         </div>
 
         <!-- Sub-View: Translations Manager -->

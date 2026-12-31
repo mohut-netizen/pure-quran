@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 31, 2026
 
+### v165
+- Section headers are larger and easier to read throughout the app, especially in Arabic
+- Customize UI uses the same cards and icons as the rest of Settings
+
 ### v164
 - Arabic Font in Settings has Arabic letters as its icon
 

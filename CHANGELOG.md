@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 31, 2026
 
+### v164
+- Arabic Font in Settings has Arabic letters as its icon
+
 ### v163
 - New look for Settings: General and About now use the same cards and icons as Study Tabs
 

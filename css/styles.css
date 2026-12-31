@@ -6278,6 +6278,12 @@ html[lang="ar"] .ob-gesture-desc {
   font-size: 13.5px;
 }
 
+.option-letters {
+  font-family: var(--font-arabic);
+  font-size: 18px;
+  line-height: 1;
+}
+
 .option-picker {
   padding: 7px;
 }

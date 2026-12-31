@@ -4,7 +4,7 @@ export const STRINGS = {
   en: {
     appTitle: 'Safa Quran — Read & Understand',
     appName: 'Safa Quran',
-    appShortName: 'Safa', // under the icon
+    appShortName: 'Safa Quran', // under the icon
     // Chrome & HUD
     ariaReaderControls: 'Reader controls',
     ariaNavJump: 'Open Surah, Verse, Juz, or Page navigation',
@@ -587,7 +587,7 @@ export const STRINGS = {
   ar: {
     appTitle: 'صفا: القرآن الكريم',
     appName: 'صفا: القرآن الكريم',
-    appShortName: 'صفا',
+    appShortName: 'صفا: القرآن الكريم',
     // Chrome & HUD
     ariaReaderControls: 'عناصر تحكم القارئ',
     ariaNavJump: 'فتح الانتقال إلى سورة أو آية أو جزء أو صفحة',

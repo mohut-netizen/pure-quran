@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 31, 2026
 
+### v169
+- The app has a new address: safa-quran.pages.dev
+- The home screen shows the full name: Safa Quran, or صفا: القرآن الكريم in Arabic
+
 ### v168
 - The app asks Chrome not to offer to translate the page, so the Quran text is not replaced by a machine translation
 

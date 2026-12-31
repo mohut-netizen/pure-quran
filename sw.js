@@ -1,10 +1,9 @@
-const SHELL_CACHE = 'safa-quran-shell-v168';
+const SHELL_CACHE = 'safa-quran-shell-v169';
 const DATA_CACHE = 'safa-quran-data-v2';
 const OLD_DATA_CACHE = 'noor-quran-data-v2'; // from before the app was renamed; still read, so nothing downloads again
 
 const SHELL_ASSETS = [
   './',
-  './index.html',
   './manifest.webmanifest',
   './manifest.ar.webmanifest',
   './css/styles.css',
@@ -156,6 +155,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+      .catch(() => caches.match(req).then((cached) => cached || caches.match('./')))
   );
 });

@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 31, 2026
 
+### v168
+- The app asks Chrome not to offer to translate the page, so the Quran text is not replaced by a machine translation
+
 ### v167
 - Android: Back closes menus and windows one at a time before leaving the app
 - Android: the installed app fills the whole screen in Focus Mode, and the phone's navigation bar matches the light theme

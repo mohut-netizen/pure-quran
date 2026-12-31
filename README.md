@@ -1,4 +1,4 @@
-# Pure Quran — Read & Understand
+# Safa Quran — Read & Understand
 
 A distraction-free Progressive Web App designed for reading and understanding the Quran hassle-free on iOS and desktop.
 

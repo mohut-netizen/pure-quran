@@ -1,8 +1,11 @@
-# Pure Quran — Changelog
+# Safa Quran — Changelog
 
 The main updates to the app, newest first. Small fixes are left out.
 
 ## December 31, 2026
+
+### v166
+- The app has a new name: Safa Quran, or صفا: القرآن الكريم in Arabic. Your place, settings and saved verses stay as they were
 
 ### v165
 - Section headers are larger and easier to read throughout the app, especially in Arabic

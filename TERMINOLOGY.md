@@ -1,4 +1,4 @@
-# Pure Quran — UI Terminology
+# Safa Quran — UI Terminology
 
 Shared terms for referring to the app's screens, bars, and controls.
 

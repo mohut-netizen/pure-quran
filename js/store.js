@@ -1,6 +1,8 @@
 import { RECITERS, REFERENCE_TABS, TAFSIR_CATALOG, REPLACED_TRANSLATIONS, TRANSLATION_CATALOG, getSurahMeta } from './meta.js';
 
-const STORAGE_KEY = 'noor-quran-state-v1';
+const STORAGE_KEY = 'safa-quran-state-v1';
+const OLD_STORAGE_KEY = 'noor-quran-state-v1'; // the app's earlier name; index.html reads both too
+let storageKey = STORAGE_KEY;
 
 const DEFAULT_TAFSIR_BY_LANG = {
   en: ['en-tafsir-al-mukhtasar', 'en-tafsir-maarif-ul-quran'],
@@ -329,9 +331,22 @@ function newReaderState() {
   return { ...structuredClone(DEFAULT_STATE), translationOrder: buildFirstTranslationOrder('en') };
 }
 
+/** Moves what was saved under the app's earlier name. If the device has no room to, the old name stays in use. */
+function moveOldState() {
+  const old = localStorage.getItem(OLD_STORAGE_KEY);
+  if (old === null || localStorage.getItem(STORAGE_KEY) !== null) return;
+  try {
+    localStorage.setItem(STORAGE_KEY, old);
+    localStorage.removeItem(OLD_STORAGE_KEY);
+  } catch {
+    storageKey = OLD_STORAGE_KEY;
+  }
+}
+
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    moveOldState();
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return newReaderState();
     return mergeState(JSON.parse(raw));
   } catch (err) {
@@ -352,7 +367,7 @@ let isErased = false; // stops the closing page from saving its state again afte
 function persist() {
   if (isErased) return false;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(storageKey, JSON.stringify(state));
     return true;
   } catch {
     return false;
@@ -507,7 +522,8 @@ export function updateSavedVerse(surah, ayah, changes) {
   );
 }
 
-const SAVED_FILE_KIND = 'pure-quran-saved-verses';
+const SAVED_FILE_KIND = 'safa-quran-saved-verses';
+const OLD_SAVED_FILE_KIND = 'pure-quran-saved-verses'; // files exported before the app was renamed
 
 export function exportSavedVerses() {
   return JSON.stringify({ kind: SAVED_FILE_KIND, savedVerses: state.savedVerses }, null, 2);
@@ -528,7 +544,7 @@ export function importSavedVerses(fileText) {
   let imported;
   try {
     const data = JSON.parse(fileText);
-    if (data?.kind !== SAVED_FILE_KIND || !Array.isArray(data.savedVerses)) return { error: 'invalid' };
+    if (![SAVED_FILE_KIND, OLD_SAVED_FILE_KIND].includes(data?.kind) || !Array.isArray(data.savedVerses)) return { error: 'invalid' };
     imported = mergeSavedVerses(data.savedVerses);
   } catch {
     return { error: 'invalid' };
@@ -771,11 +787,12 @@ export function updateThemePrefs(partial) {
 export async function eraseSavedData() {
   isErased = true;
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(OLD_STORAGE_KEY);
   try {
     const registration = await navigator.serviceWorker?.getRegistration();
     await registration?.unregister();
     const names = (await window.caches?.keys()) || [];
-    await Promise.all(names.filter((name) => name.startsWith('noor-quran-')).map((name) => caches.delete(name)));
+    await Promise.all(names.filter((name) => /^(safa|noor)-quran-/.test(name)).map((name) => caches.delete(name)));
   } catch {
     // The saved settings are already gone; offline copies refresh by themselves
   }
@@ -845,3 +862,17 @@ export function getHiddenTabs() {
   const hidden = new Set(state.hiddenTabs || []);
   return getOrderedTabs().filter((t) => hidden.has(t.id));
 }
+
+/** A page left open since before the rename still saves under the old name: its saved verses are added to these. */
+function addVersesFromOldPage() {
+  if (storageKey === OLD_STORAGE_KEY) return;
+  try {
+    const old = JSON.parse(localStorage.getItem(OLD_STORAGE_KEY));
+    if (!old) return;
+    const result = importSavedVerses(JSON.stringify({ kind: SAVED_FILE_KIND, savedVerses: old.savedVerses || [] }));
+    if (!result.error) localStorage.removeItem(OLD_STORAGE_KEY);
+  } catch {
+    // Left in place, for the next start
+  }
+}
+addVersesFromOldPage();

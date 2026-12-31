@@ -56,7 +56,7 @@ const SHORTCUTS = {
 /* ---------- The cheat sheet: a panel in the side margin that can be dragged anywhere ---------- */
 
 // Kept for this browser tab, so a refresh does not move it or bring it back
-const PANEL_KEY = 'pure-quran-debug-panel';
+const PANEL_KEY = 'safa-quran-debug-panel';
 let panelState = { hidden: false, left: null, top: null };
 try {
   panelState = { ...panelState, ...JSON.parse(sessionStorage.getItem(PANEL_KEY)) };
@@ -122,7 +122,7 @@ function updatePanel() {
 
 /* ---------- Without a keyboard: a button that switches the language and can be dragged anywhere ---------- */
 
-const BUTTON_KEY = 'pure-quran-debug-button';
+const BUTTON_KEY = 'safa-quran-debug-button';
 const DRAG_START = 8; // px; less is a tap
 const EXIT_REACH = 64; // px between the finger and the middle of the X
 let langButton = null;

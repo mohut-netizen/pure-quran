@@ -1,4 +1,4 @@
-# Pure Quran — Testing
+# Safa Quran — Testing
 
 ## Debugging Mode
 
@@ -11,7 +11,7 @@ Keyboard shortcuts for quickly comparing languages, layouts and themes. It is hi
 ### Turn it on or off
 
 1. Open **Settings → About** and scroll to the bottom.
-2. Click or tap the app's name, **Pure Quran**, 7 times, with no more than a second between clicks.
+2. Click or tap the app's name, **Safa Quran**, 7 times, with no more than a second between clicks.
 
 A message confirms the change, and a list of the shortcuts appears on the left (on phones, the button appears on the right). The mode stays on in that browser until you turn it off the same way.
 

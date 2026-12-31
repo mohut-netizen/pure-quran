@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Pure Quran" />
+  <meta name="apple-mobile-web-app-title" content="Safa" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#1E2022" id="meta-theme-color" />
   <script>
@@ -13,7 +13,7 @@
     (function () {
       try {
         var colors = { light: '#FBF8F1', sepia: '#F2E7D0', dark: '#1E2022' };
-        var raw = localStorage.getItem('noor-quran-state-v1');
+        var raw = localStorage.getItem('safa-quran-state-v1') || localStorage.getItem('noor-quran-state-v1');
         var t = 'light';
         var lang = 'en';
         if (raw) {
@@ -39,9 +39,9 @@
       } catch (e) {}
     })();
   </script>
-  <meta name="description" content="Pure Quran — Read &amp; Understand. A personal, distraction-free Quran reader and study PWA." />
+  <meta name="description" content="Safa Quran — Read &amp; Understand. A personal, distraction-free Quran reader and study PWA." />
 
-  <title>Pure Quran — Read &amp; Understand</title>
+  <title>Safa Quran — Read &amp; Understand</title>
 
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
@@ -890,7 +890,7 @@
           </section>
 
           <div class="about-footer">
-            <span id="about-app-name" class="about-app-name">Pure Quran</span>
+            <span id="about-app-name" class="about-app-name" data-i18n="appName">Safa Quran</span>
             <span class="about-app-meta" data-i18n="aboutVersionNote">Read &amp; Understand</span>
           </div>
         </div>
@@ -940,7 +940,7 @@
         <label class="settings-toggle-row share-link-row">
           <span class="settings-toggle-text">
             <span class="settings-item-title" data-i18n="shareIncludeLink">Include Link</span>
-            <span class="settings-hint settings-hint-inline" data-i18n="shareIncludeLinkHint">Adds a link that opens this place in Pure Quran.</span>
+            <span class="settings-hint settings-hint-inline" data-i18n="shareIncludeLinkHint">Adds a link that opens this place in Safa Quran.</span>
           </span>
           <input type="checkbox" class="ios-switch" id="toggle-share-link" aria-label="Include Link" data-i18n-aria-label="shareIncludeLink" />
         </label>

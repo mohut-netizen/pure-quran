@@ -1190,7 +1190,7 @@ export class ModalsController {
   async exportSaved() {
     const now = new Date();
     const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-    const file = new File([exportSavedVerses()], `pure-quran-notes-${date}.json`, { type: 'application/json' });
+    const file = new File([exportSavedVerses()], `safa-quran-notes-${date}.json`, { type: 'application/json' });
     if (!isIosDevice()) {
       downloadFile(file);
     } else {
@@ -1988,10 +1988,10 @@ export class ModalsController {
     this.shareLinkToggle.addEventListener('change', () => setShareLink(this.shareLinkToggle.checked));
 
     const buildFileName = (sel) => {
-      if (sel.scope === 'page') return `pure-quran-page-${sel.page}.mp3`;
-      if (sel.scope === 'range' && sel.a1 !== sel.a2) return `pure-quran-${sel.surah}-${sel.a1}-${sel.a2}.mp3`;
+      if (sel.scope === 'page') return `safa-quran-page-${sel.page}.mp3`;
+      if (sel.scope === 'range' && sel.a1 !== sel.a2) return `safa-quran-${sel.surah}-${sel.a1}-${sel.a2}.mp3`;
       const a = sel.scope === 'range' ? sel.a1 : sel.ayah;
-      return `pure-quran-${sel.surah}-${a}.mp3`;
+      return `safa-quran-${sel.surah}-${a}.mp3`;
     };
 
     const preloadShareText = () => {

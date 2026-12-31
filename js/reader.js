@@ -286,7 +286,7 @@ export class QuranReader {
     }, { passive: false });
 
     // Re-fit one-screen Mushaf View whenever its space changes (window resize, rotation, Tajweed
-    // legend). Hiding the bars gives the same sizes, so the letters never change.
+    // legend). Hiding the bars does not change its space, so the page stays still.
     this.fitTimer = null;
     new ResizeObserver(() => {
       if (getReadingMode() !== 'page') return;
@@ -955,10 +955,7 @@ export class QuranReader {
     if (!body) return;
 
     const style = getComputedStyle(body);
-    // Worked out for the bars being shown; hiding them adds barSpace, which only spreads the lines
-    const barSpace = parseFloat(style.getPropertyValue('--mushaf-bar-space')) || 0;
-    const focusH = body.clientHeight - 2 - parseFloat(style.paddingBottom);
-    const availH = focusH - barSpace;
+    const availH = body.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
     const availW = body.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     if (availH < 80 || availW < 100) return;
 
@@ -969,16 +966,14 @@ export class QuranReader {
       ? availW / grid.column
       : Math.min(availW / grid.column, availH / (PAGE_LINES * grid.minLine));
     const column = Math.min(availW, size * grid.maxColumn);
-    const lineHeightIn = (height) => (canScroll ? size * 1.65 : Math.min(height / PAGE_LINES, size * grid.maxLine));
-    const focusLineHeight = lineHeightIn(focusH);
+    const lineHeight = canScroll ? size * 1.65 : Math.min(availH / PAGE_LINES, size * grid.maxLine);
     body.style.setProperty('--mushaf-page-font-size', `${size.toFixed(2)}px`);
     // The page details around the text line up with its edges, so the stage shares these
     const stage = body.closest('.page-stage');
-    const inset = Math.max(0, (focusH - focusLineHeight * PAGE_LINES) / 2);
+    const inset = Math.max(0, (availH - lineHeight * PAGE_LINES) / 2);
     stage.style.setProperty('--mushaf-column', `${column.toFixed(2)}px`);
     stage.style.setProperty('--mushaf-inset', `${inset.toFixed(2)}px`);
-    body.style.setProperty('--mushaf-line-bars', `${lineHeightIn(availH).toFixed(2)}px`);
-    body.style.setProperty('--mushaf-line-focus', `${focusLineHeight.toFixed(2)}px`);
+    body.style.setProperty('--mushaf-line-height', `${lineHeight.toFixed(2)}px`);
 
     this.fitLines(body, grid, size, column);
   }

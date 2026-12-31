@@ -1340,10 +1340,8 @@ p.study-prose.bismillah-translation {
   inset: 0;
   height: 100dvh;
   width: 100%;
-  /* What the top bar needs beyond the page details: the lines spread into it while the bars are hidden */
-  --mushaf-bar-space: 36px;
-  padding-top: calc(var(--chrome-h) + var(--safe-top) + 8px - var(--mushaf-bar-space));
-  /* The bottom bar's space stays reserved while it is hidden.
+  padding-top: calc(var(--chrome-h) + var(--safe-top) + 8px);
+  /* The bottom bar's space stays reserved while it is hidden, so the page never moves.
      On phones the Tajweed color key has no space of its own: it covers the last line while shown. */
   padding-bottom: calc(56px + var(--safe-bottom));
   padding-left: max(8px, var(--safe-left));
@@ -1395,18 +1393,7 @@ p.study-prose.bismillah-translation {
   flex-direction: column;
   justify-content: center;
   overflow: hidden;
-  padding: calc(2px + var(--mushaf-bar-space)) 4px 4px;
-  --mushaf-line-height: var(--mushaf-line-bars);
-  transition: padding-top 0.28s var(--ease-out);
-}
-
-body.chrome-hidden .mushaf-page-body {
-  padding-top: 2px;
-  --mushaf-line-height: var(--mushaf-line-focus);
-}
-
-.mushaf-page-body .mushaf-line {
-  transition: height 0.28s var(--ease-out), line-height 0.28s var(--ease-out);
+  padding: 2px 4px 4px;
 }
 
 /* One column width, letter size and line height for every page (set in fitMushafPage) */
@@ -1678,7 +1665,7 @@ body.chrome-hidden .page-info {
 
 /* Just below the status bar, in the space the hidden top bar leaves */
 .page-info-top {
-  top: calc(var(--mushaf-bar-space) - var(--chrome-h) - 4px);
+  top: calc(-1 * (var(--chrome-h) + 4px));
 }
 
 .page-info-bottom {
@@ -1690,7 +1677,6 @@ body.chrome-hidden .page-info {
    bars' space instead, so that both lines can be scrolled clear of them (see keepSidewaysPlace in reader.js). */
 @media (orientation: landscape) and (max-height: 499px) {
   body .page-view.page-view {
-    --mushaf-bar-space: 0px;
     padding-block: 0;
   }
   .page-stage {

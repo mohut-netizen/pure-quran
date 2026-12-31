@@ -1,8 +1,41 @@
-# Pure Quran — Changelog
+# Safa Quran — Changelog
 
 The main updates to the app, newest first. Small fixes are left out.
 
+## December 31, 2026
+
+### v167
+- Android: Back closes menus and windows one at a time before leaving the app
+- Android: the installed app fills the whole screen in Focus Mode, and the phone's navigation bar matches the light theme
+- Android: the app asks browsers not to recolor it with their own dark mode
+
+### v166
+- The app has a new name: Safa Quran, or صفا: القرآن الكريم in Arabic. Your place, settings and saved verses stay as they were
+
+### v165
+- Section headers are larger and easier to read throughout the app, especially in Arabic
+- Customize UI uses the same cards and icons as the rest of Settings
+
+### v164
+- Arabic Font in Settings has Arabic letters as its icon
+
+### v163
+- New look for Settings: General and About now use the same cards and icons as Study Tabs
+
 ## December 30, 2026
+
+### v162
+- Settings stays where you are when you change something, instead of going back to the top
+
+### v161
+- Mushaf View stays still again when the bars come and go; the spreading lines of v160 are removed
+
+### v160
+- In Focus Mode, Mushaf View's lines spread into the space the top bar leaves
+
+### v159
+- Mushaf View on a phone held sideways uses the full height of the screen, with the surah, juz and page number only at the page's top and end
+- Easier ways to leave the hidden debugging mode: drag its button onto the X on phones, or press Shift + H on computers
 
 ### v158
 - New translations: Chinese, Hindi and Persian

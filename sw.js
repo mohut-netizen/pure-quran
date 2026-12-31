@@ -1,10 +1,12 @@
-const SHELL_CACHE = 'noor-quran-shell-v159';
-const DATA_CACHE = 'noor-quran-data-v2';
+const SHELL_CACHE = 'safa-quran-shell-v167';
+const DATA_CACHE = 'safa-quran-data-v2';
+const OLD_DATA_CACHE = 'noor-quran-data-v2'; // from before the app was renamed; still read, so nothing downloads again
 
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './manifest.ar.webmanifest',
   './css/styles.css',
   './data/qpc-v4-layout.json',
   './data/madinah-text.json',
@@ -36,6 +38,7 @@ const SHELL_ASSETS = [
   './js/whatsnew.js',
   './js/debug.js',
   './js/app.js',
+  './js/android.js',
   './icons/reciters/abdulbasit.jpg',
   './icons/reciters/alafasy.jpg',
   './icons/reciters/dosari.jpg',
@@ -82,7 +85,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((k) => k !== SHELL_CACHE && k !== DATA_CACHE)
+          .filter((k) => ![SHELL_CACHE, DATA_CACHE, OLD_DATA_CACHE].includes(k))
           .map((k) => caches.delete(k))
       )
     ).then(() => self.clients.claim())
@@ -111,7 +114,7 @@ self.addEventListener('fetch', (event) => {
   if (isExternalData(url)) {
     event.respondWith(
       caches.open(DATA_CACHE).then(async (cache) => {
-        const cached = await cache.match(req);
+        const cached = (await cache.match(req)) || (await caches.match(req, { cacheName: OLD_DATA_CACHE }));
         if (cached) {
           // Mushaf page fonts and the text for search never change
           if (url.pathname.endsWith('.woff2') || url.pathname.endsWith('/quran-simple')) return cached;

@@ -442,6 +442,33 @@ async function boot() {
     showToast(t(toastKey));
   });
 
+  /** Closes the topmost menu or window, and says whether there was one. */
+  const closeTopWindow = () => {
+    if (!audioRepeatMenu.classList.contains('hidden')) {
+      toggleRepeatMenu(false);
+      btnAudioRepeat.focus();
+      return true;
+    }
+    if (!layoutMenu.classList.contains('hidden')) {
+      toggleLayoutMenu(false);
+      btnLayout.focus();
+      return true;
+    }
+    const byId = (id) => document.getElementById(id);
+    const topDialog = [
+      modals.fontModal, modals.translationModal, modals.feedbackModal, modals.surahInfoModal, modals.whatsNewModal,
+      modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, byId('reset-app-modal'), modals.bookmarksModal,
+      modals.searchModal, byId('tajweed-guide-modal'), byId('audio-settings-modal'), byId('share-modal'),
+      byId('settings-modal'), byId('nav-modal'),
+    ].find((el) => el.classList.contains('open'));
+    if (topDialog) modals.closeOverlay(topDialog);
+    else if (reader.wordPeek.isOpen) reader.wordPeek.close();
+    else if (sheet.isOpen && sheet.moreMenu && !sheet.moreMenu.classList.contains('hidden')) sheet.closeMoreMenu();
+    else if (sheet.isOpen) sheet.close();
+    else return false;
+    return true;
+  };
+
   // Keyboard shortcuts for desktop/iPad hardware keyboards
   document.addEventListener('keydown', (e) => {
     // The feedback shortcuts start in its message, which is kept when Escape closes the window
@@ -452,43 +479,8 @@ async function boot() {
       else if (e.key === 'ArrowLeft') onboarding.goToStep(onboarding.step + (isRtl() ? 1 : -1));
       return;
     }
-    if (e.key === 'Escape' && !audioRepeatMenu.classList.contains('hidden')) {
-      toggleRepeatMenu(false);
-      btnAudioRepeat.focus();
-    } else if (e.key === 'Escape' && !layoutMenu.classList.contains('hidden')) {
-      toggleLayoutMenu(false);
-      btnLayout.focus();
-    } else if (e.key === 'Escape') {
-      const settingsEl = document.getElementById('settings-modal');
-      const navEl = document.getElementById('nav-modal');
-      const shareEl = document.getElementById('share-modal');
-      const audioEl = document.getElementById('audio-settings-modal');
-      const tajweedEl = document.getElementById('tajweed-guide-modal');
-      const resetEl = document.getElementById('reset-app-modal');
-      const topDialog = [modals.fontModal, modals.translationModal, modals.feedbackModal, modals.surahInfoModal, modals.whatsNewModal, modals.unsaveModal, modals.noteModal, modals.deleteSavedModal, resetEl, modals.bookmarksModal, modals.searchModal].find((el) => !el.classList.contains('hidden'));
-      if (topDialog) {
-        modals.closeOverlay(topDialog);
-      } else if (tajweedEl && !tajweedEl.classList.contains('hidden')) {
-        modals.closeOverlay(tajweedEl);
-      } else if (audioEl && !audioEl.classList.contains('hidden')) {
-        modals.closeOverlay(audioEl);
-      } else if (shareEl && !shareEl.classList.contains('hidden')) {
-        modals.closeOverlay(shareEl);
-      } else if (!settingsEl.classList.contains('hidden')) {
-        modals.closeOverlay(settingsEl);
-      } else if (!navEl.classList.contains('hidden')) {
-        modals.closeOverlay(navEl);
-      } else if (reader.wordPeek.isOpen) {
-        reader.wordPeek.close();
-      } else if (sheet.isOpen) {
-        if (sheet.moreMenu && !sheet.moreMenu.classList.contains('hidden')) {
-          sheet.closeMoreMenu();
-        } else {
-          sheet.close();
-        }
-      } else {
-        document.body.classList.remove('chrome-hidden');
-      }
+    if (e.key === 'Escape') {
+      if (!closeTopWindow()) document.body.classList.remove('chrome-hidden');
     } else if (document.querySelector('.modal-overlay.open')) {
       return;
     } else if (sheet.isOpen && e.key === 'ArrowRight') {
@@ -500,6 +492,28 @@ async function boot() {
       else if (e.key === 'ArrowRight') reader.turnPage(-1);
     }
   });
+
+  if (document.documentElement.classList.contains('is-android')) {
+    const isWindowOpen = () =>
+      sheet.isOpen ||
+      reader.wordPeek.isOpen ||
+      Boolean(document.querySelector('.modal-overlay.open, #layout-menu:not(.hidden), #audio-repeat-menu:not(.hidden)'));
+    const closeTop = () => {
+      const settingsBack = document.querySelector('#settings-modal.open .settings-page:not(.hidden) [data-settings-back]');
+      const isOverSettings = document.querySelector('.modal-overlay.open:not(#settings-modal)');
+      if (onboarding.isOpen) onboarding.goToStep(onboarding.step - 1);
+      else if (settingsBack && !isOverSettings) settingsBack.click();
+      else if (!closeTopWindow()) document.body.classList.remove('chrome-hidden');
+    };
+    import('./android.js').then(({ initAndroid }) =>
+      initAndroid({
+        // The first welcome page has nothing behind it, so Back leaves the app there
+        isOpen: () => (onboarding.isOpen ? onboarding.step > 0 : isWindowOpen() || document.body.classList.contains('chrome-hidden')),
+        isWindowOpen,
+        closeTop,
+      })
+    );
+  }
 
   // A shared link opens at its verse, also when it is opened in a tab the app is already in
   window.addEventListener('hashchange', () => {

@@ -1,7 +1,8 @@
 /**
  * Debugging mode: single-key shortcuts for comparing languages, layouts and themes quickly.
  * Phones and tablets, without a keyboard, get a floating button that switches the language: the rest is in the bottom bar.
- * Hidden and off for readers. 7 clicks or taps on the app's name in About turn it on or off.
+ * Hidden and off for readers. 7 clicks or taps on the app's name in About turn it on or off;
+ * Shift + H, or dragging the floating button onto the X at the bottom, turns it off too.
  */
 import { desktopQuery, getState, mouseQuery, setDebugMode } from './store.js';
 import { t } from './i18n.js';
@@ -55,7 +56,7 @@ const SHORTCUTS = {
 /* ---------- The cheat sheet: a panel in the side margin that can be dragged anywhere ---------- */
 
 // Kept for this browser tab, so a refresh does not move it or bring it back
-const PANEL_KEY = 'pure-quran-debug-panel';
+const PANEL_KEY = 'safa-quran-debug-panel';
 let panelState = { hidden: false, left: null, top: null };
 try {
   panelState = { ...panelState, ...JSON.parse(sessionStorage.getItem(PANEL_KEY)) };
@@ -69,7 +70,7 @@ function buildPanel() {
   panel.className = 'debug-panel';
   panel.dir = 'ltr';
   panel.lang = 'en';
-  for (const [key, what] of Object.values(SHORTCUTS)) {
+  for (const [key, what] of [...Object.values(SHORTCUTS), ['Shift + H', 'Exit']]) {
     const row = document.createElement('div');
     const cap = document.createElement('kbd');
     cap.textContent = key;
@@ -121,15 +122,29 @@ function updatePanel() {
 
 /* ---------- Without a keyboard: a button that switches the language and can be dragged anywhere ---------- */
 
-const BUTTON_KEY = 'pure-quran-debug-button';
+const BUTTON_KEY = 'safa-quran-debug-button';
 const DRAG_START = 8; // px; less is a tap
+const EXIT_REACH = 64; // px between the finger and the middle of the X
 let langButton = null;
+let exitTarget = null; // the X, shown while the button is dragged
 let buttonPlace = null; // { left, top } once it was dragged
 try {
   buttonPlace = JSON.parse(sessionStorage.getItem(BUTTON_KEY));
 } catch { /* starts in its usual place */ }
 
-function buildLangButton(onPress) {
+function isOverExit(e) {
+  const { left, top, width, height } = exitTarget.getBoundingClientRect();
+  return Math.hypot(e.clientX - (left + width / 2), e.clientY - (top + height / 2)) < EXIT_REACH;
+}
+
+function buildLangButton(onPress, onExit) {
+  exitTarget = document.createElement('div');
+  exitTarget.className = 'debug-exit-target';
+  exitTarget.setAttribute('aria-hidden', 'true');
+  exitTarget.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  document.body.append(exitTarget);
+
+
   langButton = document.createElement('button');
   langButton.type = 'button';
   langButton.className = 'debug-lang-button';
@@ -140,6 +155,10 @@ function buildLangButton(onPress) {
 
   let grip = null;
   let isDragged = false;
+  const markExit = (isNear) => {
+    exitTarget.classList.toggle('is-near', isNear);
+    langButton.classList.toggle('is-leaving', isNear);
+  };
   langButton.addEventListener('pointerdown', (e) => {
     const { left, top } = langButton.getBoundingClientRect();
     grip = { x: e.clientX - left, y: e.clientY - top, startX: e.clientX, startY: e.clientY };
@@ -153,11 +172,21 @@ function buildLangButton(onPress) {
     if (!isDragged) return;
     buttonPlace = { left: e.clientX - grip.x, top: e.clientY - grip.y };
     placeLangButton();
+    exitTarget.classList.add('is-shown');
+    markExit(isOverExit(e));
   });
   for (const type of ['pointerup', 'pointercancel']) {
-    langButton.addEventListener(type, () => {
+    langButton.addEventListener(type, (e) => {
+      if (!grip) return;
       grip = null;
-      if (isDragged) sessionStorage.setItem(BUTTON_KEY, JSON.stringify(buttonPlace));
+      const isLeaving = isDragged && type === 'pointerup' && isOverExit(e);
+      exitTarget.classList.remove('is-shown');
+      markExit(false);
+      if (isLeaving) {
+        buttonPlace = null; // back in its usual place next time
+        sessionStorage.removeItem(BUTTON_KEY);
+        onExit();
+      } else if (isDragged) sessionStorage.setItem(BUTTON_KEY, JSON.stringify(buttonPlace));
     });
   }
   langButton.addEventListener('click', (e) => {
@@ -177,11 +206,11 @@ function placeLangButton() {
   langButton.style.top = `${within(top, 48, window.innerHeight - height - 24)}px`;
 }
 
-function updateLangButton(onPress) {
+function updateLangButton(onPress, onExit) {
   const isShownHere = getState().debugMode && !mouseQuery.matches;
   if (!langButton) {
     if (!isShownHere) return;
-    buildLangButton(onPress);
+    buildLangButton(onPress, onExit);
   }
   langButton.classList.toggle('hidden', !isShownHere);
   if (isShownHere) placeLangButton();
@@ -208,19 +237,19 @@ function showNote(text) {
 
 /** `syncSettings` marks the current choices in Settings, which the shortcuts step on from. */
 export function initDebugMode({ onToast, syncSettings }) {
-  /** Settings goes back to its top when it is synced; comparing needs the same place. */
   const run = ([, , action]) => {
-    const settings = document.getElementById('settings-modal-body');
-    const place = settings.scrollTop;
     syncSettings();
-    const result = action();
-    settings.scrollTop = place;
-    return result;
+    return action();
   };
   const switchLanguage = () => run(SHORTCUTS.KeyL);
   const update = () => {
     updatePanel();
-    updateLangButton(switchLanguage);
+    updateLangButton(switchLanguage, exit);
+  };
+  const exit = () => {
+    setDebugMode(false);
+    update();
+    onToast(t('toastDebugOff'));
   };
 
   let clicks = 0;
@@ -242,6 +271,11 @@ export function initDebugMode({ onToast, syncSettings }) {
     if (!isOn() || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     if (e.target.closest('textarea, select, input:not([type="range"], [type="checkbox"])')) return;
     if (document.querySelector('.onboarding-overlay.open')) return;
+    if (e.shiftKey && e.code === 'KeyH') {
+      e.preventDefault();
+      exit();
+      return;
+    }
     const shortcut = SHORTCUTS[e.code];
     if (!shortcut) return;
     e.preventDefault();
@@ -253,6 +287,6 @@ export function initDebugMode({ onToast, syncSettings }) {
   mouseQuery.addEventListener('change', update);
   window.addEventListener('resize', () => {
     if (panel) placePanel();
-    updateLangButton(switchLanguage);
+    updateLangButton(switchLanguage, exit);
   });
 }

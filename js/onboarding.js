@@ -10,7 +10,7 @@ import {
   updateThemePrefs,
 } from './store.js';
 import { applyLanguageToDocument, t } from './i18n.js';
-import { applyTheme, resolveTheme } from './theme.js';
+import { applyTheme } from './theme.js';
 
 const TOTAL_STEPS = 3;
 
@@ -197,7 +197,7 @@ export class OnboardingController {
       `;
     }
 
-    const activeTheme = resolveTheme();
+    const activeTheme = state.theme.mode === 'sepia' || state.theme.mode === 'dark' ? state.theme.mode : 'light';
     const isPage = getReadingMode() === 'page';
 
     return `

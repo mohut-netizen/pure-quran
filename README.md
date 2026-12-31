@@ -1,9 +1,9 @@
-# Pure Quran — Read & Understand
+# Safa Quran — Read & Understand
 
 A distraction-free Progressive Web App designed for reading and understanding the Quran hassle-free on iOS and desktop.
 
 ## Core Features
-- **Three reading modes**: Continuous Scroll reading with resizable text, Classic Mushaf View, and Translation mode.
+- **Three reading modes**\*: Continuous Scroll reading with resizable text, Classic Mushaf View, and Translation mode.
 - A quickly accessible **tap-and-hold study mode** with multi-language Tafsir, translations, bilingual word-by-word view with native pronunciation, Arabic dictionary, and more.
 - **Tajweed mode** (color coded).
 - **Audio playback** with famous reciters, adjustable playback speeds, and options to loop verses.
@@ -14,6 +14,8 @@ A distraction-free Progressive Web App designed for reading and understanding th
 - **Customizable home UI** for advanced users.
 - **Bilingual support** for English and Arabic.
 - **Built for Charity**: open source with zero ads or in-app purchases.
+
+<sub>\* On desktop, Continuous Scroll and Mushaf View are merged into one layout for simplicity: Mushaf pages that you scroll through.</sub>
 
 
 ## Attributions & Licences

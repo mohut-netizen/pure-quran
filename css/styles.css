@@ -1,5 +1,5 @@
 /* ============================================================
-   Pure Quran — Read & Understand (Serene iOS PWA Design System)
+   Safa Quran — Read & Understand (Serene iOS PWA Design System)
    ============================================================ */
 
 @font-face {
@@ -161,6 +161,7 @@
   --question-soft: rgba(37, 96, 168, 0.12);
   --gold-soft: rgba(179, 138, 62, 0.14);
   --gold-border: rgba(179, 138, 62, 0.40);
+  --danger-text: #B44034;
   --border: #E5DDCC;
   --border-strong: #D3C8B2;
   --shadow-sheet: 0 -10px 36px rgba(27, 32, 30, 0.14);
@@ -189,6 +190,7 @@
   --question-soft: rgba(42, 90, 140, 0.13);
   --gold-soft: rgba(158, 116, 43, 0.18);
   --gold-border: rgba(158, 116, 43, 0.42);
+  --danger-text: #B44034;
   --border: #D9C9A9;
   --border-strong: #C5B28D;
   --shadow-sheet: 0 -10px 36px rgba(43, 33, 23, 0.18);
@@ -197,9 +199,13 @@
   --backdrop: rgba(32, 23, 15, 0.42);
 }
 
-/* Android: keeps the browser from darkening the light themes */
-html.is-android:not([data-theme="dark"]) {
+/* Android: keeps the browser from recoloring the app with its own dark mode */
+html.is-android {
   color-scheme: only light;
+}
+
+html.is-android[data-theme="dark"] {
+  color-scheme: only dark;
 }
 
 /* Dark Theme — Soft Tarteel-Style Charcoal Gray */
@@ -222,6 +228,7 @@ html.is-android:not([data-theme="dark"]) {
   --question-soft: rgba(134, 184, 242, 0.18);
   --gold-soft: rgba(210, 175, 100, 0.15);
   --gold-border: rgba(210, 175, 100, 0.36);
+  --danger-text: #F29489;
   --border: #36393E;
   --border-strong: #464A50;
   --shadow-sheet: 0 -10px 40px rgba(0, 0, 0, 0.40);
@@ -598,10 +605,6 @@ html[lang="ar"] .english-only {
   min-height: 36px; /* same height when every button is hidden */
 }
 
-.bar-item-row + .bar-item-row {
-  margin-top: 16px;
-}
-
 .mode-icon {
   width: 19px;
   height: 19px;
@@ -737,14 +740,6 @@ body.mode-page .menu-text-sizes {
   background: linear-gradient(var(--border-strong), var(--border-strong)) center / 100% 4px no-repeat;
 }
 
-.settings-section .translation-options {
-  margin-top: 12px;
-}
-
-.settings-section .toggle-row {
-  min-height: 40px;
-}
-
 .mode-segmented .seg-btn {
   display: flex;
   flex-direction: column;
@@ -852,9 +847,10 @@ body.mode-page .menu-text-sizes {
   height: 19px;
 }
 
-.theme-icon-chip .icon-sun { display: none; }
-html[data-theme="dark"] .theme-icon-chip .icon-moon { display: none; }
-html[data-theme="dark"] .theme-icon-chip .icon-sun { display: block; }
+html:not([data-theme="dark"]) .icon-sun,
+html[data-theme="dark"] .icon-moon {
+  display: none;
+}
 
 /* Segmented Controls */
 .segmented {
@@ -1677,21 +1673,51 @@ body.chrome-hidden .page-info {
   top: calc(100% - var(--mushaf-inset, 0px));
 }
 
+/* On phones held sideways the page scrolls over the whole screen, and its details scroll with it: the surah and
+   juz before the first line, the page and hizb after the last. While the bars are shown, the details keep the
+   bars' space instead, so that both lines can be scrolled clear of them (see keepSidewaysPlace in reader.js). */
 @media (orientation: landscape) and (max-height: 499px) {
-  .page-info.page-info-bottom.page-info-bottom {
-    top: auto;
-    bottom: 100%;
+  body .page-view.page-view {
+    padding-block: 0;
   }
-}
-
-/* Short landscape screens scroll, so hiding the bars can show more lines without moving the text,
-   and the color key keeps its space so the last line can be scrolled clear of it */
-@media (orientation: landscape) and (max-height: 499px) {
-  body.tajweed-enabled .page-view.page-view {
-    padding-bottom: calc(80px + var(--safe-bottom) * 0.4);
+  .page-stage {
+    flex-direction: column;
+    justify-content: flex-start;
+    overflow-y: auto;
+    overflow-anchor: none;
+    touch-action: pan-y;
   }
-  body.chrome-hidden .page-view.page-view {
-    padding-bottom: max(10px, var(--safe-bottom));
+  .mushaf-card {
+    flex: none;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    touch-action: pan-y;
+  }
+  .mushaf-page-body {
+    flex: none;
+    overflow: visible;
+  }
+  .page-info {
+    position: static;
+    flex: none;
+    box-sizing: border-box;
+    align-items: flex-start;
+    padding-top: 8px;
+  }
+  .page-info-top {
+    order: -1;
+    height: calc(var(--chrome-h) + var(--safe-top) + 8px);
+  }
+  .page-info-bottom {
+    height: calc(80px + var(--safe-bottom));
+  }
+  body.chrome-hidden .page-info-top {
+    height: calc(34px + var(--safe-top));
+    padding-top: calc(8px + var(--safe-top));
+  }
+  body.chrome-hidden .page-info-bottom {
+    height: calc(34px + var(--safe-bottom));
   }
 }
 
@@ -2597,13 +2623,6 @@ html[lang="ar"] .sheet-text-size-icon .glyph-en {
 ::highlight(tj-madd-obligatory) { color: var(--tj-madd-obligatory); }
 ::highlight(tj-madd-necessary) { color: var(--tj-madd-necessary); }
 
-.tajweed-mini-dots {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  flex-shrink: 0;
-}
-
 .tj-dot {
   width: 9px;
   height: 9px;
@@ -2691,23 +2710,6 @@ html[lang="ar"] .sheet-text-size-icon .glyph-en {
 .settings-item-title {
   font-size: 13.5px;
   font-weight: 500;
-}
-
-.settings-section .settings-item-title,
-.settings-choice-row .settings-choice-value {
-  font-size: 15px;
-}
-
-.tajweed-row {
-  margin-top: 12px;
-}
-
-.tajweed-guide-settings-btn {
-  width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
 }
 
 .tajweed-guide-subtitle {
@@ -4285,11 +4287,6 @@ body.chrome-hidden .audio-mini-bar {
 }
 
 .quick-pages-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   margin-top: 6px;
 }
 
@@ -4363,11 +4360,15 @@ body.chrome-hidden .audio-mini-bar {
 
 .settings-heading {
   margin: 0;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+html[lang="ar"] .settings-heading {
+  font-size: 15px; /* the font's letters are larger */
+  line-height: 1.6;
 }
 
 .settings-hint {
@@ -4581,17 +4582,15 @@ html[lang="ar"] .slider-glyph-lg .glyph-ar {
 .swatch-sepia { background: #E9D8B8; }
 .swatch-dark { background: #27292C; }
 
+/* Its own color is nearly the window's there, so the outline shows the circle */
+[data-theme="dark"] .swatch-dark {
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+}
+
 .auto-dark-row {
   display: flex;
   flex-direction: column;
   gap: 9px;
-  margin-top: 6px;
-}
-
-.auto-dark-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-primary);
 }
 
 .auto-dark-row .seg-btn {
@@ -4622,19 +4621,12 @@ html[lang="ar"] .slider-glyph-lg .glyph-ar {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: 11px;
   background: var(--gold-soft);
-  border: 1px solid var(--gold-border);
   font-size: 12px;
   color: var(--text-primary);
 }
 
 .auto-schedule-panel {
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--bg-page);
-  border: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -4831,6 +4823,9 @@ html[lang="ar"] .chrome-bottom .bottom-page-label {
 }
 
 /* Each language's name looks the same whichever one the app is in */
+.seg-btn[data-lang-choice] {
+  line-height: 18px; /* the Arabic font asks for much taller lines */
+}
 .seg-btn[data-lang-choice="en"] {
   font-family: 'Inter', -apple-system, 'SF Pro Text', sans-serif;
 }
@@ -4853,7 +4848,7 @@ html[lang="ar"] #settings-modal :is(.settings-hint, .ref-cat-sub, .reorder-sub, 
 
 /* Settings on a computer: the small text under and around its labels */
 @media (min-width: 860px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
-  html[lang="ar"] #settings-modal :is(.settings-hint, .settings-heading, .ref-cat-sub, .reorder-sub, .schedule-summary, .solar-status, .lang-group-label, .about-app-meta, .coord-field, .time-field) {
+  html[lang="ar"] #settings-modal :is(.settings-hint, .ref-cat-sub, .reorder-sub, .schedule-summary, .solar-status, .lang-group-label, .about-app-meta, .coord-field, .time-field) {
     font-size: 13.5px;
   }
   html[lang="ar"] #settings-modal :is(.ref-cat-title, .reorder-title) {
@@ -4896,8 +4891,6 @@ html[lang="ar"] .credits-list {
   }
 }
 
-html[lang="ar"] .settings-heading,
-html[lang="ar"] .quick-pages-label,
 html[lang="ar"] .lang-badge {
   letter-spacing: 0;
   text-transform: none;
@@ -5002,38 +4995,12 @@ html[lang="ar"] .study-prose[lang="en"] {
   cursor: default;
 }
 
-.advanced-item {
-  padding: 18px 13px;
-}
-
-.advanced-item + .advanced-item {
-  border-top: 1px solid var(--border);
-}
-
-.advanced-item .settings-hint {
-  margin: 3px 0 10px;
-}
-
-#btn-delete-saved {
-  margin-top: 10px;
-}
-
-.saved-transfer-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
 .reset-app-export {
   margin-bottom: 10px;
 }
 
 .danger-text {
-  color: #B44034;
-}
-
-[data-theme="dark"] .danger-text {
-  color: #F29489;
+  color: var(--danger-text);
 }
 
 .danger-btn {
@@ -6207,6 +6174,150 @@ html[lang="ar"] .ob-gesture-desc {
   overflow: hidden;
 }
 
+/* General and About: the same cards as Study Tabs, holding rows (icon, name, then a
+   switch, value or arrow), blocks with a control of their own, and pickers */
+.option-page {
+  gap: 24px;
+}
+
+.option-page .settings-section {
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.option-card {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+  overflow: hidden;
+}
+
+.option-row,
+.option-block {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 13px;
+}
+
+/* The line above a row starts where the names do */
+.option-row::before,
+.option-block::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 56px 0;
+  height: 1px;
+  background: var(--border);
+}
+
+.option-card > :first-child::before {
+  display: none;
+}
+
+.override-banner::before,
+.auto-schedule-panel::before {
+  inset-inline-start: 0;
+}
+
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 53px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+
+:is(button, label).option-row {
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+@media (hover: hover) {
+  :is(button, label).option-row:hover {
+    background: var(--bg-subtle);
+  }
+}
+
+.option-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.option-row:disabled {
+  opacity: 0.45;
+  background: transparent;
+  cursor: default;
+}
+
+.option-row .ios-switch {
+  flex-shrink: 0;
+}
+
+.option-row.is-danger .ref-cat-title {
+  color: var(--danger-text);
+}
+
+.option-row.is-danger .ref-cat-icon {
+  color: var(--danger-text);
+  background: color-mix(in srgb, var(--danger-text) 13%, transparent);
+}
+
+.option-block {
+  padding-block: 11px 13px;
+}
+
+.option-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.option-head + .segmented {
+  margin-top: 10px;
+}
+
+.auto-dark-row > .segmented {
+  margin-top: 0;
+}
+
+.option-head .slider-val {
+  font-size: 13.5px;
+}
+
+.option-letters {
+  font-family: var(--font-arabic);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.option-picker {
+  padding: 7px;
+}
+
+.option-picker .segmented {
+  border-color: transparent;
+  border-radius: 9px;
+}
+
+.option-picker .seg-btn {
+  padding-inline: 2px;
+}
+
+/* Boxes inside a card take the window's color, to stand out from it */
+.option-card :is(.type-preview-arabic, .type-preview-study, .theme-chip:not(.active)) {
+  background: var(--bg-surface);
+}
+
+.option-note {
+  padding-inline: 13px;
+  color: var(--text-muted);
+}
+
 .ref-cat-row {
   width: 100%;
   display: flex;
@@ -6598,7 +6709,9 @@ html[dir="rtl"] .subview-back-btn svg {
 
 .debug-panel kbd {
   display: inline-block;
-  width: 18px;
+  min-width: 18px;
+  padding-right: 6px;
+  box-sizing: border-box;
   font: inherit;
   font-weight: 700;
 }
@@ -6628,6 +6741,39 @@ html[dir="rtl"] .subview-back-btn svg {
 html[lang="ar"] .debug-lang-button .to-ar,
 html:not([lang="ar"]) .debug-lang-button .to-en {
   display: none;
+}
+
+/* Over the X, letting go turns the mode off */
+.debug-lang-button.is-leaving {
+  opacity: 0.4;
+}
+
+.debug-exit-target {
+  position: fixed;
+  z-index: 99997;
+  left: calc(50% - 22px);
+  bottom: calc(24px + var(--safe-bottom));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  background: #222;
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.18s, transform 0.18s, background-color 0.18s;
+  pointer-events: none;
+}
+.debug-exit-target.is-shown {
+  opacity: 1;
+  transform: none;
+}
+.debug-exit-target.is-shown.is-near {
+  background: #c62828;
+  transform: scale(1.15);
 }
 
 .debug-note {

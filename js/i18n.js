@@ -2,7 +2,9 @@ import { getState } from './store.js';
 
 export const STRINGS = {
   en: {
-    appTitle: 'Pure Quran — Read & Understand',
+    appTitle: 'Safa Quran — Read & Understand',
+    appName: 'Safa Quran',
+    appShortName: 'Safa', // under the icon
     // Chrome & HUD
     ariaReaderControls: 'Reader controls',
     ariaNavJump: 'Open Surah, Verse, Juz, or Page navigation',
@@ -340,7 +342,7 @@ export const STRINGS = {
     toastExported: 'Saved verses and notes exported',
     toastExportFailed: "Couldn't export. Please try again.",
     toastImported: 'Import complete. New verses: {count}',
-    toastImportInvalid: "This file isn't a Pure Quran export.",
+    toastImportInvalid: "This file isn't a Safa Quran export.",
     customizeUi: 'Customize UI',
     customizeUiHint: 'Choose what the top and bottom bars show',
     barSurahNames: 'Surah Names',
@@ -380,7 +382,7 @@ export const STRINGS = {
     whatsNewOpen: "See What's New",
     obStartReading: 'Start Reading',
     obStepCounter: '{step} of {total}',
-    obLangTitle: 'Welcome to Pure Quran',
+    obLangTitle: 'Welcome to Safa Quran',
     obLangSubtitle: 'Choose your preferred language · اختر لغتك المفضلة',
     obSetupTitle: 'Set Up Your Reading',
     obSetupPageFitNote: 'Mushaf View auto-fits a full 15-line page to your screen.',
@@ -522,7 +524,7 @@ export const STRINGS = {
     shareFullSurah: 'Full Surah',
     shareFullSurahRange: 'Full Surah (1–{count})',
     shareIncludeLink: 'Include Link',
-    shareIncludeLinkHint: 'Adds a link that opens this place in Pure Quran.',
+    shareIncludeLinkHint: 'Adds a link that opens this place in Safa Quran.',
     btnShareText: 'Share Text',
     btnCopyText: 'Copy Text',
     btnShareAudio: 'Share Audio (MP3)',
@@ -583,7 +585,9 @@ export const STRINGS = {
   },
 
   ar: {
-    appTitle: 'Pure Quran — قراءة وفهم',
+    appTitle: 'صفا: القرآن الكريم',
+    appName: 'صفا: القرآن الكريم',
+    appShortName: 'صفا',
     // Chrome & HUD
     ariaReaderControls: 'عناصر تحكم القارئ',
     ariaNavJump: 'فتح الانتقال إلى سورة أو آية أو جزء أو صفحة',
@@ -921,7 +925,7 @@ export const STRINGS = {
     toastExported: 'تم تصدير الآيات المحفوظة والملاحظات',
     toastExportFailed: 'تعذّر التصدير. حاول مرة أخرى.',
     toastImported: 'اكتمل الاستيراد. آيات جديدة: {count}',
-    toastImportInvalid: 'هذا الملف ليس ملف تصدير من Pure Quran.',
+    toastImportInvalid: 'هذا الملف ليس ملف تصدير من صفا.',
     customizeUi: 'تخصيص الواجهة',
     customizeUiHint: 'اختر ما يظهر في الشريطين العلوي والسفلي',
     barSurahNames: 'أسماء السور',
@@ -961,7 +965,7 @@ export const STRINGS = {
     whatsNewOpen: 'عرض الجديد',
     obStartReading: 'ابدأ القراءة',
     obStepCounter: '{step} من {total}',
-    obLangTitle: 'مرحباً بك في القرآن النقي',
+    obLangTitle: 'مرحباً بك في صفا',
     obLangSubtitle: 'اختر لغتك المفضلة · Choose your preferred language',
     obSetupTitle: 'اضبط قراءتك',
     obSetupPageFitNote: 'عرض المصحف يضبط الصفحة الكاملة (15 سطراً) تلقائياً لتناسب شاشتك.',
@@ -1103,7 +1107,7 @@ export const STRINGS = {
     shareFullSurah: 'السورة كاملة',
     shareFullSurahRange: 'السورة كاملة (1–{count})',
     shareIncludeLink: 'إضافة رابط',
-    shareIncludeLinkHint: 'يُضاف إلى النص رابط يفتح هذا الموضع في Pure Quran.',
+    shareIncludeLinkHint: 'يُضاف إلى النص رابط يفتح هذا الموضع في صفا.',
     btnShareText: 'مشاركة النص',
     btnCopyText: 'نسخ النص',
     btnShareAudio: 'مشاركة الصوت (MP3)',
@@ -1271,6 +1275,10 @@ export function applyLanguageToDocument() {
   document.documentElement.setAttribute('lang', lang);
   document.documentElement.setAttribute('dir', dir);
   document.title = t('appTitle');
+
+  // The name the app gets when it is added to the home screen
+  document.querySelector('meta[name="apple-mobile-web-app-title"]').setAttribute('content', t('appShortName'));
+  document.querySelector('link[rel="manifest"]').setAttribute('href', lang === 'ar' ? './manifest.ar.webmanifest' : './manifest.webmanifest');
 
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     el.textContent = t(el.dataset.i18n);

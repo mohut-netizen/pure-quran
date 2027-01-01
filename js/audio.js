@@ -1,6 +1,6 @@
 import { buildEveryAyahUrl } from './share.js';
 import { RECITERS, getGlobalAyahNumber, getSurahMeta } from './meta.js';
-import { getState, updateAudioPrefs } from './store.js';
+import { getState, showsOneSurah, updateAudioPrefs } from './store.js';
 
 const AUDIO_CDN = 'https://cdn.islamic.network/quran/audio/128';
 
@@ -209,7 +209,8 @@ export class AudioPlayer {
     }
     // A single verse stops here; the Next button can still step on from it
     const next = this.mode === 'single' ? null : this.getNextRef();
-    if (!next) {
+    // So does the surah's end, while the reader shows one surah at a time
+    if (!next || (next.surah !== this.surah && showsOneSurah())) {
       this.isPlaying = false;
       this.isLoading = false;
       this.emitState();

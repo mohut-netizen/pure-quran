@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## January 1, 2027
 
+### v181
+- Listen first asks where to start, such as "Play from 67:2?", and the verse can be changed before it plays
+- With One Surah at a Time on, listening stops at the end of the surah
+
 ### v180
 - Navigate opens at the surah you are reading and shows your verse, with the search box and your pinned surahs always above the list. The Juz tab marks your juz too
 - On touch screens, scrolling a list no longer leaves the row you touched marked

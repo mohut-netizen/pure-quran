@@ -148,6 +148,7 @@
   </main>
 
   <div id="layout-backdrop" class="menu-backdrop layout-backdrop hidden"></div>
+  <div id="listen-backdrop" class="menu-backdrop layout-backdrop hidden"></div>
 
   <!-- Subtle Bottom Reader Chrome (single-tap toggles visibility) -->
   <footer id="bottom-chrome" class="chrome chrome-bottom" aria-label="Page progress" data-i18n-aria-label="ariaPageProgress">
@@ -238,10 +239,18 @@
           </div>
         </div>
         <span class="bottom-page-label"><span id="bottom-page-label" data-bar-text="page">Page 1 of 604</span><span id="bottom-hizb-label" class="hidden" data-bar-item="hizb" data-bar-text="hizb"></span></span>
-        <button id="btn-audio-quick" data-bar-item="listen" class="text-chip audio-quick-chip" type="button" title="Listen to recitation" data-i18n-title="titleListenQuick" aria-label="Listen to recitation" data-i18n-aria-label="ariaListenQuick">
-          <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-          <span data-i18n="audioListen">Listen</span>
-        </button>
+        <div class="listen-anchor">
+          <button id="btn-audio-quick" data-bar-item="listen" class="text-chip audio-quick-chip" type="button" title="Listen to recitation" data-i18n-title="titleListenQuick" aria-label="Listen to recitation" data-i18n-aria-label="ariaListenQuick">
+            <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span data-i18n="audioListen">Listen</span>
+          </button>
+          <div id="listen-box" class="listen-box hidden" role="group" aria-labelledby="listen-from">
+            <span id="listen-from" data-i18n="listenFrom">Play from</span>
+            <span class="listen-place" dir="ltr"><span id="listen-surah"></span><label class="listen-verse"><span id="listen-ayah"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg><select id="listen-select" aria-label="Verse to start from" data-i18n-aria-label="ariaListenVerse"></select></label></span>
+            <span data-i18n="questionMark">?</span>
+            <button id="btn-listen-play" type="button" aria-label="Play" data-i18n-aria-label="sheetPlay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button>
+          </div>
+        </div>
       </div>
     </div>
   </footer>

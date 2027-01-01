@@ -346,8 +346,48 @@ async function boot() {
     onToast: showToast,
   });
 
-  btnAudioQuick?.addEventListener('click', () => {
-    audio.play({ surah: reader.currentSurah || 1, ayah: reader.currentAyah || 1, mode: 'continuous' });
+  // Listen asks where to start, in a line above its button: the verse at the top of the screen, or another of its surah
+  const listenBox = document.getElementById('listen-box');
+  const listenBackdrop = document.getElementById('listen-backdrop');
+  const listenSelect = document.getElementById('listen-select');
+  let listenSurah = 1;
+  const syncListenVerse = () => {
+    document.getElementById('listen-ayah').textContent = listenSelect.value;
+    reader.setSelectedVerse(listenSurah, Number(listenSelect.value));
+  };
+  const closeListenBox = () => {
+    if (listenBox.classList.contains('hidden')) return;
+    listenBox.classList.add('hidden');
+    listenBackdrop.classList.add('hidden');
+    btnAudioQuick.setAttribute('aria-expanded', 'false');
+    reader.setSelectedVerse(null, null);
+  };
+  btnAudioQuick.addEventListener('click', () => {
+    if (!listenBox.classList.contains('hidden')) {
+      closeListenBox();
+      return;
+    }
+    listenSurah = reader.currentSurah || 1;
+    document.getElementById('listen-surah').textContent = `${listenSurah}:`;
+    listenSelect.replaceChildren(...Array.from({ length: getSurahMeta(listenSurah).v }, (_, i) => new Option(i + 1)));
+    listenSelect.value = reader.currentAyah || 1;
+    syncListenVerse();
+    listenBox.classList.remove('hidden');
+    listenBackdrop.classList.remove('hidden');
+    btnAudioQuick.setAttribute('aria-expanded', 'true');
+  });
+  listenSelect.addEventListener('change', syncListenVerse);
+  // The arrow keys change the verse here, not the page
+  listenSelect.addEventListener('keydown', (e) => {
+    if (e.key.startsWith('Arrow')) e.stopPropagation();
+  });
+  document.getElementById('btn-listen-play').addEventListener('click', () => {
+    const ayah = Number(listenSelect.value);
+    closeListenBox();
+    audio.play({ surah: listenSurah, ayah, mode: 'continuous' });
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#listen-box, #btn-audio-quick')) closeListenBox();
   });
   btnAudioToggle?.addEventListener('click', () => audio.togglePlayPause());
   btnAudioRestart.addEventListener('click', () => audio.restartVerse());
@@ -451,6 +491,11 @@ async function boot() {
       btnAudioRepeat.focus();
       return true;
     }
+    if (!listenBox.classList.contains('hidden')) {
+      closeListenBox();
+      btnAudioQuick.focus();
+      return true;
+    }
     if (!layoutMenu.classList.contains('hidden')) {
       toggleLayoutMenu(false);
       btnLayout.focus();
@@ -499,7 +544,7 @@ async function boot() {
     const isWindowOpen = () =>
       sheet.isOpen ||
       reader.wordPeek.isOpen ||
-      Boolean(document.querySelector('.modal-overlay.open, #layout-menu:not(.hidden), #audio-repeat-menu:not(.hidden)'));
+      Boolean(document.querySelector('.modal-overlay.open, #layout-menu:not(.hidden), #audio-repeat-menu:not(.hidden), #listen-box:not(.hidden)'));
     const closeTop = () => {
       const settingsBack = document.querySelector('#settings-modal.open .settings-page:not(.hidden) [data-settings-back]');
       const isOverSettings = document.querySelector('.modal-overlay.open:not(#settings-modal)');

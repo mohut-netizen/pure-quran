@@ -3228,20 +3228,22 @@ html[dir="rtl"] .listen-box {
   gap: 3px;
 }
 
-.listen-verse {
+.listen-pick {
   position: relative;
-  display: inline-flex;
+}
+
+.listen-verse {
+  display: flex;
   align-items: center;
   gap: 4px;
-  height: 34px;
+  height: 36px;
   padding: 0 8px 0 10px;
   background: var(--bg-subtle);
   border: 1px solid var(--border);
   border-radius: 10px;
-}
-
-.listen-verse:focus-within {
-  border-color: var(--accent);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .listen-verse svg {
@@ -3250,14 +3252,51 @@ html[dir="rtl"] .listen-box {
   color: var(--text-muted);
 }
 
-/* Covers the number, so a tap on it opens the device's own list */
-.listen-verse select {
+/* Five verses tall */
+.listen-list {
   position: absolute;
-  inset: 0;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  width: 72px;
+  max-height: 212px;
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+  scrollbar-width: none;
+}
+
+.listen-list::-webkit-scrollbar {
+  display: none;
+}
+
+.listen-list button {
+  display: block;
   width: 100%;
-  opacity: 0;
-  font-size: 16px; /* smaller makes iOS zoom in */
+  height: 40px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 500;
   cursor: pointer;
+}
+
+.listen-list button[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  .listen-list button:not([aria-selected="true"]):hover {
+    background: var(--bg-subtle);
+  }
 }
 
 #btn-listen-play {
@@ -3280,6 +3319,7 @@ html[dir="rtl"] .listen-box {
 
 .menu-backdrop.hidden,
 .listen-box.hidden,
+.listen-list.hidden,
 .audio-repeat-menu.hidden {
   display: none;
 }

@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## January 1, 2027
 
+### v182
+- Changing the verse Listen starts from opens a small list around it, in place of the phone's large one
+
 ### v181
 - Listen first asks where to start, such as "Play from 67:2?", and the verse can be changed before it plays
 - With One Surah at a Time on, listening stops at the end of the surah

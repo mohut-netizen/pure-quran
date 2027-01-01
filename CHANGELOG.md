@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## January 1, 2027
 
+### v176
+- Navigate always opens at the top, where the search box and your pinned surahs are
+- Pins have a richer color in the dark theme
+
 ### v175
 - In Arabic, the surah list shows only the Arabic names, with the page number below and the verse count beside them
 

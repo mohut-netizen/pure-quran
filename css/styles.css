@@ -3211,7 +3211,7 @@ body.chrome-hidden .audio-mini-bar {
   color: #B8623F;
 }
 [data-theme="dark"] .pin-btn[aria-pressed="true"] {
-  color: #E0987A;
+  color: #D9734A;
 }
 
 .pin-btn[aria-pressed="true"] svg {
@@ -6548,6 +6548,7 @@ html[dir="rtl"] .ref-cat-chevron {
   padding: 5px 16px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
+  box-shadow: 0 -10px 0 var(--bg-surface); /* no text shows between it and the pills above */
 }
 
 .subview-back-btn {

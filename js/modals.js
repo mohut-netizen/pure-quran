@@ -280,6 +280,9 @@ export class ModalsController {
       this.renderSurahList();
     }
     this.openOverlay(this.navModal);
+    // Starts at the top, where the search box and the pinned surahs are
+    this.surahList.closest('.modal-body').scrollTop = 0;
+    this.pinnedSurahs.scrollLeft = 0;
   }
 
   /** Opens empty, with the recent searches below. */

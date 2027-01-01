@@ -5043,13 +5043,6 @@ html[dir="rtl"] .surah-row-right {
   text-align: left;
 }
 
-html[dir="rtl"] .surah-row-ar {
-  font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-
 html[dir="rtl"] .juz-card {
   text-align: right;
 }

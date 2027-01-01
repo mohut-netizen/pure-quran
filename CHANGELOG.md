@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## January 1, 2027
 
+### v175
+- In Arabic, the surah list shows only the Arabic names, with the page number below and the verse count beside them
+
 ### v174
 - Pin the surahs you return to: tap the pin on a surah in Navigate, and it gets its own button above the list
 - Pins are now a warm terracotta, for surahs and reciters

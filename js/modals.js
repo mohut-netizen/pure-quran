@@ -77,16 +77,19 @@ const PIN_ICON = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1
 
 function surahRow(s) {
   const rtl = isRtl();
+  const about = `${escapeHtml(formatRevelationType(s.type))} · ${escapeHtml(t('ayahsCount', { count: s.v }))}`;
+  const page = `<div class="surah-row-page">${escapeHtml(t('pageAbbrev', { page: s.p }))}</div>`;
+  // The page is always below the Arabic name
   return `
           <button type="button" class="surah-row" data-go="${s.n}:1">
             <span class="surah-num-badge">${s.n}</span>
             <span class="surah-row-info">
               <div class="surah-row-name">${escapeHtml(rtl ? s.ar : s.en)}</div>
-              <div class="surah-row-sub">${rtl ? '' : `${escapeHtml(s.tr)} · `}${escapeHtml(formatRevelationType(s.type))} · ${escapeHtml(t('ayahsCount', { count: s.v }))}</div>
+              ${rtl ? page : `<div class="surah-row-sub">${escapeHtml(s.tr)} · ${about}</div>`}
             </span>
             <span class="surah-row-right">
-              <div class="surah-row-ar" dir="${rtl ? 'ltr' : 'rtl'}" lang="${rtl ? 'en' : 'ar'}">${escapeHtml(rtl ? s.en : s.ar)}</div>
-              <div class="surah-row-page">${escapeHtml(t('pageAbbrev', { page: s.p }))}</div>
+              ${rtl ? `<div class="surah-row-sub">${about}</div>` : `<div class="surah-row-ar" dir="rtl" lang="ar">${escapeHtml(s.ar)}</div>
+              ${page}`}
             </span>
           </button>`;
 }

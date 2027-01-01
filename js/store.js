@@ -44,9 +44,16 @@ export function getReadingMode() {
   return desktopQuery.matches && state.readingMode === 'page' ? 'scroll' : state.readingMode;
 }
 
+/** Whether Continuous Scroll stops at the surah's end. Not on desktop, whose Mushaf pages can hold several surahs. */
+export function showsOneSurah() {
+  return state.oneSurah && getReadingMode() === 'scroll' && !desktopQuery.matches;
+}
+
 const DEFAULT_STATE = {
   language: 'en', // 'en' | 'ar'
   readingMode: 'scroll', // one of READING_MODES
+  oneSurah: false,
+  surahPlaces: {}, // { surah: { ayah, offset } }: where each was left, while only one is shown
   translationView: { arabic: true, transliteration: false }, // shown with the translation in Translation Mode
   lastPosition: {
     surah: 1,
@@ -210,6 +217,8 @@ function mergeState(saved) {
   return arrangeWordTabs({
     language: saved.language === 'ar' ? 'ar' : 'en',
     readingMode: READING_MODES.includes(saved.readingMode) ? saved.readingMode : 'scroll',
+    oneSurah: saved.oneSurah === true,
+    surahPlaces: mergeSurahPlaces(saved.surahPlaces),
     translationView: {
       arabic: saved.translationView?.arabic !== false,
       transliteration: saved.translationView?.transliteration === true,
@@ -363,6 +372,16 @@ function loadState() {
 }
 
 /** How much of the verse is scrolled past the top, as a share of its height (below 0 or above 1: the space around it). */
+function mergeSurahPlaces(saved) {
+  const places = {};
+  for (const [surah, place] of Object.entries(saved && typeof saved === 'object' ? saved : {})) {
+    const n = Number(surah);
+    if (!Number.isInteger(n) || n < 1 || n > 114 || !place) continue;
+    places[n] = { ayah: clampInt(place.ayah, 1, 286, 1), offset: clampOffset(place.offset) };
+  }
+  return places;
+}
+
 function clampOffset(value) {
   const n = Number(value);
   return Number.isFinite(n) ? Math.max(-10, Math.min(10, n)) : 0;
@@ -445,6 +464,18 @@ export function setReadingMode(mode) {
   if (state.readingMode === next) return;
   state.readingMode = next;
   emit('readingMode');
+}
+
+export function setOneSurah(isOn) {
+  state.oneSurah = Boolean(isOn);
+  emit('oneSurah');
+}
+
+/** Remembers where a surah was left; without a place, it opens at its start. */
+export function setSurahPlace(surah, place = null) {
+  const { [surah]: _, ...others } = state.surahPlaces;
+  state.surahPlaces = place ? { ...others, [surah]: { ayah: place.ayah, offset: clampOffset(place.offset) } } : others;
+  persist();
 }
 
 export function setTranslationView(partial) {

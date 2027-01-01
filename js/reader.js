@@ -1,7 +1,7 @@
 import { WordPeek, findWordAt } from './word-peek.js';
-import { TOTAL_PAGES, getSurahMeta, pageOfVerse } from './meta.js';
+import { SURAHS, TOTAL_PAGES, getSurahMeta, pageOfVerse } from './meta.js';
 import { fetchPage, fetchPageEdition, fetchPageTransliteration, fetchV4Layout, fetchPageWords, fetchVerse, escapeHtml } from './api.js';
-import { desktopQuery, getReaderTranslation, getReadingMode, getState, setLastPosition, setReadingMode, showsTajweed, sidewaysQuery } from './store.js';
+import { desktopQuery, getReaderTranslation, getReadingMode, getState, setLastPosition, setReadingMode, setSurahPlace, showsOneSurah, showsTajweed, sidewaysQuery } from './store.js';
 import { formatSurahName, t } from './i18n.js';
 import { loadQuranText, quranVerseHtml, quranWordHtml, shownQuranFont, verseNumberHtml } from './quran-text.js';
 import { hasPrintFont, loadPrintFont, printGlyphsHtml } from './print-font.js';
@@ -102,6 +102,8 @@ export class QuranReader {
     this.pageStage = document.getElementById('page-stage');
     this.mushafCard = document.getElementById('mushaf-card');
     this.pageBody = document.getElementById('mushaf-page-body');
+    this.surahEnd = document.getElementById('surah-end');
+    this.oneSurah = null; // the only surah in the continuous DOM, when the reader chose that
     this.btnPrevPage = document.getElementById('btn-prev-page');
     this.btnNextPage = document.getElementById('btn-next-page');
 
@@ -168,6 +170,10 @@ export class QuranReader {
       page: this.currentPage,
       offset: (this.readingTop() - rect.top) / rect.height,
     });
+    if (this.oneSurah !== this.currentSurah) return;
+    // A surah read to its end starts over next time
+    const isAtEnd = !this.surahEnd.classList.contains('hidden') && this.surahEnd.getBoundingClientRect().top < window.innerHeight;
+    setSurahPlace(this.oneSurah, isAtEnd ? null : { ayah: this.currentAyah, offset: (this.readingTop() - rect.top) / rect.height });
   }
 
   applyModeClasses(mode) {
@@ -284,6 +290,15 @@ export class QuranReader {
     this.pageView.addEventListener('touchmove', (e) => {
       if (this.swipeLocked === 'h' && e.cancelable) e.preventDefault();
     }, { passive: false });
+
+    // One surah at a time: the same swipes, and buttons at the surah's end
+    this.contView.addEventListener('pointerdown', (e) => this.handleSurahPointerDown(e));
+    this.contView.addEventListener('pointerup', (e) => this.handleSurahPointerUp(e));
+    this.contView.addEventListener('pointercancel', () => { this.surahSwipe = null; });
+    this.surahEnd.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-surah-step]');
+      if (btn) this.turnSurah(Number(btn.dataset.surahStep));
+    });
 
     // Re-fit one-screen Mushaf View whenever its space changes (window resize, rotation, Tajweed
     // legend). Hiding the bars does not change its space, so the page stays still.
@@ -510,6 +525,66 @@ export class QuranReader {
     }
   }
 
+  handleSurahPointerDown(e) {
+    const canSwipe = this.oneSurah && e.isPrimary && !e.button && !e.target.closest('button');
+    this.surahSwipe = canSwipe ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+  }
+
+  handleSurahPointerUp(e) {
+    const swipe = this.surahSwipe;
+    this.surahSwipe = null;
+    if (!swipe || swipe.id !== e.pointerId) return;
+    const dx = e.clientX - swipe.x;
+    // Clearly sideways, so that scrolling never changes the surah
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(e.clientY - swipe.y) * 2) this.turnSurah(dx > 0 ? 1 : -1);
+  }
+
+  /** Opens the next or previous surah where it was left. */
+  async turnSurah(delta) {
+    const surah = this.oneSurah + delta;
+    if (this.isTurningSurah || !this.oneSurah || surah < 1 || surah > 114) return;
+    this.isTurningSurah = true;
+    this.savePlace();
+    const { ayah, offset } = getState().surahPlaces[surah] || { ayah: 1, offset: 0 };
+    try {
+      this.contView.style.opacity = '0';
+      await new Promise((r) => setTimeout(r, 120));
+      await this.jumpTo({ surah, ayah, offset, highlight: false, smooth: false });
+    } finally {
+      this.isTurningSurah = false;
+      this.contView.style.opacity = '';
+    }
+  }
+
+  /** The first and last pages to load: the whole Quran's, or the only surah's. */
+  pageRange() {
+    if (!this.oneSurah) return [1, TOTAL_PAGES];
+    return [pageOfVerse(this.oneSurah, 1), pageOfVerse(this.oneSurah, getSurahMeta(this.oneSurah).v)];
+  }
+
+  /** The buttons below the only surah, once its last page is there. */
+  renderSurahEnd() {
+    const isShown = Boolean(this.oneSurah) && this.loadedPages.includes(this.pageRange()[1]);
+    this.surahEnd.classList.toggle('hidden', !isShown);
+    if (!isShown) return;
+    // The next one is on the left, as in Mushaf View
+    const button = (delta, label, arrow) => {
+      const surah = this.oneSurah + delta;
+      if (surah < 1 || surah > 114) return '<span></span>';
+      return `<button type="button" class="surah-end-btn" data-surah-step="${delta}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="${arrow}"/></svg>
+        <span class="surah-end-text" dir="auto"><small>${escapeHtml(t(label))}</small><b>${escapeHtml(formatSurahName(getSurahMeta(surah)))}</b></span>
+      </button>`;
+    };
+    this.surahEnd.innerHTML = button(1, 'nextSurah', '15 18 9 12 15 6') + button(-1, 'prevSurah', '9 18 15 12 9 6');
+  }
+
+  /** Redraws the text after "One Surah at a Time" is switched, from the verse being read. */
+  refreshSurahView() {
+    if (getReadingMode() !== 'scroll') return;
+    this.jumpTo({ page: this.currentPage, surah: this.currentSurah, ayah: this.currentAyah, highlight: false, smooth: false });
+  }
+
   async turnPage(delta) {
     if (this.isTurningPage) return;
     const next = Math.max(1, Math.min(TOTAL_PAGES, this.currentPage + delta));
@@ -595,7 +670,7 @@ export class QuranReader {
   /** What the scrolling pages show: changes with the layout, the font, the translation and its options. */
   contentKey() {
     const { arabicFont, translationView } = getState();
-    if (getReadingMode() !== 'translation') return [desktopQuery.matches ? 'mushaf' : 'scroll', arabicFont].join();
+    if (getReadingMode() !== 'translation') return [desktopQuery.matches ? 'mushaf' : 'scroll', arabicFont, this.oneSurah].join();
     return ['translation', arabicFont, getReaderTranslation().id, translationView.arabic, translationView.transliteration].join();
   }
 
@@ -691,10 +766,12 @@ export class QuranReader {
     // desktop lose its scroll bar for a moment, shifting everything sideways
     this.loadedPages = [];
     this.shownContent = this.contentKey();
+    const [, lastPage] = this.pageRange();
 
     try {
-      const [ayahs, block] = await Promise.all([fetchPage(p), this.fetchScrollBlock(p)]);
+      const [pageAyahs, block] = await Promise.all([fetchPage(p), this.fetchScrollBlock(p)]);
       if (request !== this.contRequest) return; // a newer jump has started since
+      const ayahs = this.versesToShow(pageAyahs);
       this.printObserver.disconnect();
       this.contView.classList.toggle('is-mushaf', this.shownContent.startsWith('mushaf'));
       this.contPages.replaceChildren(block);
@@ -702,7 +779,8 @@ export class QuranReader {
       this.loadedPages.push(p);
       // Room to scroll any verse to the top before the next page arrives. Not at the very end,
       // where too little text follows for that anyway.
-      this.contPages.style.marginBottom = p < TOTAL_PAGES - 1 ? '100vh' : '';
+      this.contPages.style.marginBottom = p < lastPage - 1 ? '100vh' : '';
+      this.renderSurahEnd();
 
       this.currentPage = p;
       const targetAyah =
@@ -723,6 +801,7 @@ export class QuranReader {
     } catch (err) {
       if (request !== this.contRequest) return;
       this.contPages.style.marginBottom = '';
+      this.surahEnd.classList.add('hidden');
       this.contPages.innerHTML = `<div class="empty-state">${escapeHtml(t('readerLoadPageError', { page: p }))}</div>`;
     }
   }
@@ -814,7 +893,7 @@ export class QuranReader {
   async appendNextPage() {
     if (this.isAppending || !this.loadedPages.length) return;
     const next = this.loadedPages[this.loadedPages.length - 1] + 1;
-    if (next > TOTAL_PAGES) return;
+    if (next > this.pageRange()[1]) return;
 
     const request = this.contRequest;
     this.isAppending = true;
@@ -834,6 +913,7 @@ export class QuranReader {
       this.contPages.appendChild(block);
       this.fitScrollBlock(block);
       this.loadedPages.push(next);
+      this.renderSurahEnd();
     });
     if (block) this.loadNearbyPages();
   }
@@ -841,7 +921,7 @@ export class QuranReader {
   async prependPrevPage() {
     if (this.isPrepending || !this.loadedPages.length) return;
     const prev = this.loadedPages[0] - 1;
-    if (prev < 1) return;
+    if (prev < this.pageRange()[0]) return;
 
     const request = this.contRequest;
     this.isPrepending = true;
@@ -914,6 +994,11 @@ export class QuranReader {
     this.fitLines(lines, gridOf(lines), size, lines.clientWidth);
   }
 
+  /** A page's verses, without those of other surahs when only one is shown. */
+  versesToShow(ayahs) {
+    return this.oneSurah ? ayahs.filter((a) => a.surah.number === this.oneSurah) : ayahs;
+  }
+
   async fetchScrollBlock(page) {
     if (this.shownContent.startsWith('mushaf')) {
       const mushaf = await this.fetchMushafPage(page);
@@ -936,7 +1021,7 @@ export class QuranReader {
     const opensWithBismillah = ayahs.some((a) => a.numberInSurah === 1 && a.surah.number !== 1 && a.surah.number !== 9);
     const bismillah =
       book && opensWithBismillah ? (await fetchPageEdition(1, book.id).catch(() => null))?.get('1:1') : null;
-    return this.createScrollBlock(page, ayahs, { translation: book && { book, texts, transliteration, bismillah } });
+    return this.createScrollBlock(page, this.versesToShow(ayahs), { translation: book && { book, texts, transliteration, bismillah } });
   }
 
   reportLoadFailure(page) {
@@ -1132,6 +1217,8 @@ export class QuranReader {
     if (surah && ayah) page = pageOfVerse(surah, ayah);
     const mode = getReadingMode();
     const verseRef = surah && ayah ? { surah, ayah } : null;
+    // A page alone opens the surah named with it in Navigate: the last one to begin by then
+    this.oneSurah = showsOneSurah() ? surah || SURAHS.filter((s) => s.p <= page).pop().n : null;
 
     if (mode !== 'page') {
       const existingEl = verseRef
@@ -1310,6 +1397,7 @@ export class QuranReader {
   }
 
   refreshLocalizedContent() {
+    this.renderSurahEnd();
     this.refreshBreakLabels();
     document.querySelectorAll('[data-surah-banner]').forEach((el) => {
       const meta = getSurahMeta(Number(el.dataset.surahBanner));

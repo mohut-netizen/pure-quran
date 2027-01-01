@@ -25,6 +25,7 @@ import {
   setLanguage,
   setShareLink,
   setShowWhatsNew,
+  setOneSurah,
   setTranslationView,
   setTafsirOrder,
   setTabVisibility,
@@ -672,12 +673,6 @@ export class ModalsController {
     });
   }
 
-  /** After Customize UI changes the language of the names. The other windows are filled as they open. */
-  refreshSurahNames() {
-    this.populateShareRangeSurahs();
-    this.populateAudioRangeSurahs();
-  }
-
   renderVerseJumpSurahs() {
     const current = this.verseJumpSurah.value || '1';
     this.verseJumpSurah.innerHTML = SURAHS.map(
@@ -996,14 +991,12 @@ export class ModalsController {
     document.querySelectorAll('[data-bar-toggle]').forEach((el) => {
       el.addEventListener('change', () => {
         setBottomBarItem(el.dataset.barToggle, el.checked);
-        if (el.dataset.barToggle === 'arabicSurah') this.refreshSurahNames();
         this.onSettingsChange('bottomBar');
         this.syncCustomizePage();
       });
     });
     document.getElementById('btn-reset-bar')?.addEventListener('click', () => {
       resetBottomBar();
-      this.refreshSurahNames();
       this.syncCustomizePage();
       this.onSettingsChange('bottomBar');
       this.onToast(t('toastBarReset'));
@@ -1187,6 +1180,15 @@ export class ModalsController {
     document.getElementById('toggle-whats-new').addEventListener('change', (e) => setShowWhatsNew(e.target.checked));
     document.getElementById('btn-whats-new').addEventListener('click', () => this.openWhatsNew());
 
+    // Continuous Scroll's option, in Settings and the layout menu
+    document.querySelectorAll('[data-one-surah]').forEach((toggle) => {
+      toggle.addEventListener('change', () => {
+        setOneSurah(toggle.checked);
+        this.syncSettingsUI();
+        this.onSettingsChange('oneSurah');
+      });
+    });
+
     // Translation Mode options, in Settings and the layout menu
     document.querySelectorAll('[data-translation-part]').forEach((toggle) => {
       toggle.addEventListener('change', () => {
@@ -1369,6 +1371,9 @@ export class ModalsController {
       b.setAttribute('aria-pressed', String(isActive));
     });
     document.getElementById('toggle-whats-new').checked = state.showWhatsNew;
+    document.querySelectorAll('[data-one-surah]').forEach((toggle) => {
+      toggle.checked = state.oneSurah;
+    });
     document.querySelectorAll('[data-translation-part]').forEach((toggle) => {
       toggle.checked = state.translationView[toggle.dataset.translationPart];
     });
@@ -2367,7 +2372,7 @@ export class ModalsController {
     if (!this.shareRangeSurah) return;
     const prev = this.shareRangeSurah.value || '1';
     this.shareRangeSurah.innerHTML = SURAHS.map(
-      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(shownSurahName(s))}</option>`
+      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(formatSurahName(s))}</option>`
     ).join('');
     this.shareRangeSurah.value = prev;
   }
@@ -2577,7 +2582,7 @@ export class ModalsController {
     if (!this.audioRangeSurah) return;
     const prev = this.audioRangeSurah.value || '1';
     this.audioRangeSurah.innerHTML = SURAHS.map(
-      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(shownSurahName(s))}</option>`
+      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(formatSurahName(s))}</option>`
     ).join('');
     this.audioRangeSurah.value = prev;
   }

@@ -116,6 +116,7 @@
       <div id="scroll-top-sentinel" class="scroll-sentinel" aria-hidden="true"></div>
       <div id="scroll-top-loader" class="page-loader hidden" data-i18n="loadingPrevPage">Loading previous page…</div>
       <div id="continuous-pages" class="continuous-pages"></div>
+      <nav id="surah-end" class="surah-end hidden" dir="ltr" aria-label="Other Surahs" data-i18n-aria-label="ariaSurahEnd"></nav>
       <div id="scroll-bottom-loader" class="page-loader hidden" data-i18n="loadingNextPage">Loading next page…</div>
       <div id="scroll-bottom-sentinel" class="scroll-sentinel" aria-hidden="true"></div>
     </section>
@@ -185,6 +186,9 @@
             <button type="button" class="layout-menu-item" data-setting-mode="scroll"><svg class="mode-icon not-desktop" aria-hidden="true"><use href="#icon-mode-scroll"/></svg><span class="not-desktop" data-i18n="modeScrollFull">Continuous Scroll</span><svg class="mode-icon desktop-only" aria-hidden="true"><use href="#icon-mode-page"/></svg><span class="desktop-only" data-i18n="modePageFull">Mushaf View</span></button>
             <button type="button" class="layout-menu-item" data-setting-mode="page"><svg class="mode-icon" aria-hidden="true"><use href="#icon-mode-page"/></svg><span data-i18n="modePageFull">Mushaf View</span></button>
             <button type="button" class="layout-menu-item" data-setting-mode="translation"><svg class="mode-icon" aria-hidden="true"><use href="#icon-mode-translation"/></svg><span data-i18n="modeTranslationFull">Translation Mode</span></button>
+            <div class="scroll-options not-desktop">
+              <label class="toggle-row"><span data-i18n="oneSurah">One Surah at a Time</span><input type="checkbox" class="ios-switch" data-one-surah /></label>
+            </div>
             <div class="translation-options">
               <label class="toggle-row"><span data-i18n="translationArabic">Arabic Verse</span><input type="checkbox" class="ios-switch" data-translation-part="arabic" /></label>
               <label class="toggle-row"><span data-i18n="translationTransliteration">Transliteration</span><input type="checkbox" class="ios-switch" data-translation-part="transliteration" /></label>
@@ -520,6 +524,9 @@
                   <button type="button" class="seg-btn" data-setting-mode="page"><svg class="mode-icon" aria-hidden="true"><use href="#icon-mode-page"/></svg><span data-i18n="modePageFull">Mushaf View</span></button>
                   <button type="button" class="seg-btn" data-setting-mode="translation"><svg class="mode-icon" aria-hidden="true"><use href="#icon-mode-translation"/></svg><span data-i18n="modeTranslationFull">Translation Mode</span></button>
                 </div>
+              </div>
+              <div class="scroll-options not-desktop">
+                <label class="option-row"><span class="ref-cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v4M18 3v4M6 21v-4M18 21v-4M4 7h16M4 17h16M8 12h8"/></svg></span><span class="ref-cat-text"><span class="ref-cat-title" data-i18n="oneSurah">One Surah at a Time</span><span class="ref-cat-sub" data-i18n="oneSurahHint">Scrolling stops at its end. Swipe sideways for the next or previous surah.</span></span><input type="checkbox" class="ios-switch" data-one-surah /></label>
               </div>
               <div class="translation-options">
                 <label class="option-row"><span class="ref-cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M13 18h8"/><circle cx="6.2" cy="18" r="3"/></svg></span><span class="ref-cat-text"><span class="ref-cat-title" data-i18n="translationArabic">Arabic Verse</span></span><input type="checkbox" class="ios-switch" data-translation-part="arabic" /></label>

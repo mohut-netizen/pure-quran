@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## January 1, 2027
 
+### v179
+- New on phones and tablets: One Surah at a Time, a switch under Continuous Scroll. Scrolling stops at the end of the surah, and a sideways swipe or the buttons there open the next or previous one where you left it
+- The surah pickers in Share and Listen are larger and show English names when the app is in English
+
 ### v178
 - With the app in English, Navigate shows English surah names again, which are easier to read there. The surah list still shows both languages
 

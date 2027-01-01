@@ -302,6 +302,8 @@ async function boot() {
         sheet.syncFooterRef();
       } else if (key === 'tabOrder') {
         sheet.refreshTabsIfOrderChanged();
+      } else if (key === 'oneSurah') {
+        reader.refreshSurahView();
       } else if (key === 'translationView') {
         reader.refreshTranslation();
       } else if (key === 'translationOrder' || key === 'tafsirOrder') {

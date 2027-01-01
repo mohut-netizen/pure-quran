@@ -4,6 +4,12 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## January 1, 2027
 
+### v174
+- Pin the surahs you return to: tap the pin on a surah in Navigate, and it gets its own button above the list
+- Pins are now a warm terracotta, for surahs and reciters
+- In Settings, the back button stays in view as you scroll, and going back returns you to where you were. On iPhone and iPad, you can also swipe back from the edge
+- On phones held sideways, the bars line up and the Tajweed color key is one row with larger text
+
 ### v173
 - On phones and tablets held sideways, Mushaf View stays still when the bars come and go
 - On iPad, the top and bottom bars line up, the Tajweed color key has larger text, and the page arrows are fainter and hide with the bars

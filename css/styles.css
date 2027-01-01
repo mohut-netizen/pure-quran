@@ -3188,7 +3188,7 @@ body.chrome-hidden .audio-mini-bar {
   position: relative;
 }
 
-.audio-reciter-pin {
+.pin-btn {
   position: absolute;
   inset-block: 0;
   inset-inline-end: 2px;
@@ -3201,17 +3201,20 @@ body.chrome-hidden .audio-mini-bar {
   cursor: pointer;
 }
 
-.audio-reciter-pin svg {
+.pin-btn svg {
   width: 20px;
   height: 20px;
   fill: none;
 }
 
-.audio-reciter-pin[aria-pressed="true"] {
-  color: var(--accent);
+.pin-btn[aria-pressed="true"] {
+  color: #B8623F;
+}
+[data-theme="dark"] .pin-btn[aria-pressed="true"] {
+  color: #E0987A;
 }
 
-.audio-reciter-pin[aria-pressed="true"] svg {
+.pin-btn[aria-pressed="true"] svg {
   fill: currentColor;
 }
 
@@ -3339,8 +3342,8 @@ body.chrome-hidden .audio-mini-bar {
   }
 }
 
-/* Tablets: the bottom bar and the Tajweed color key are as wide as the top bar, as on computers */
-@media (pointer: coarse) and (min-width: 640px) and (min-height: 500px) {
+/* Tablets, and phones held sideways: the bottom bar and the Tajweed color key are as wide as the top bar, as on computers */
+@media (pointer: coarse) and (min-width: 640px) and (min-height: 500px), (orientation: landscape) and (max-height: 499px) {
   .chrome-bottom .chrome-bottom-inner,
   .tajweed-mini-legend .tj-mini-grid {
     max-width: 920px;
@@ -3349,6 +3352,8 @@ body.chrome-hidden .audio-mini-bar {
   .chrome-bottom .tajweed-mini-legend {
     padding-inline: 0;
   }
+}
+@media (pointer: coarse) and (min-width: 640px) and (min-height: 500px) {
   /* Larger text than on computers, as a tablet's pixels are smaller */
   .chrome-bottom .tj-mini-item {
     gap: 5px;
@@ -3368,7 +3373,17 @@ body.chrome-hidden .audio-mini-bar {
     line-height: 17px;
   }
 }
-/* Held sideways, the color key is one row from edge to edge, and needs a little more space after the page's last line */
+/* Phones held sideways: the color key is one row from edge to edge, with room for larger text */
+@media (orientation: landscape) and (max-height: 499px) {
+  .tajweed-mini-legend .tj-mini-grid {
+    display: flex;
+    justify-content: space-between;
+  }
+  .chrome-bottom .tj-mini-label {
+    font-size: 12.5px;
+  }
+}
+/* Tablets held sideways, the color key is one row from edge to edge, and needs a little more space after the page's last line */
 @media (orientation: landscape) and (pointer: coarse) and (min-width: 640px) and (min-height: 500px) {
   .chrome-bottom .tajweed-mini-legend {
     padding-block: 6px;
@@ -4055,6 +4070,53 @@ body.chrome-hidden .audio-mini-bar {
   transition: background-color 0.14s ease;
 }
 
+.surah-item {
+  position: relative;
+}
+
+.surah-item .surah-row {
+  padding-inline-end: 50px; /* room for the pin */
+}
+
+#surah-list {
+  overflow-anchor: none; /* toggleSurahPin keeps the rows in place itself */
+}
+
+/* One line of buttons, swiped sideways when they don't fit */
+.pinned-surahs {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px 10px;
+  padding: 2px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* A mouse can't swipe, so they wrap */
+@media (hover: hover) and (pointer: fine) {
+  .pinned-surahs {
+    flex-wrap: wrap;
+  }
+}
+
+.pinned-surahs::-webkit-scrollbar {
+  display: none;
+}
+
+.pinned-surah {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 .surah-row:hover {
   background: var(--bg-subtle);
 }
@@ -4373,6 +4435,7 @@ body.chrome-hidden .audio-mini-bar {
    Settings UI
    ============================================================ */
 .settings-body {
+  overflow-x: hidden; /* a page swiped back moves past the window's side */
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -6484,7 +6547,13 @@ html[dir="rtl"] .ref-cat-chevron {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 10px;
+  /* Stays at the top while the page scrolls, over the window's own padding */
+  position: sticky;
+  top: -14px;
+  z-index: 5;
+  margin: -14px -16px 0;
+  padding: 5px 16px;
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
 }
 
@@ -6497,8 +6566,12 @@ html[dir="rtl"] .ref-cat-chevron {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 2px 0;
+  min-height: 36px;
+  padding: 0 10px 0 0;
   cursor: pointer;
+}
+html[dir="rtl"] .subview-back-btn {
+  padding: 0 0 0 10px;
 }
 
 .subview-back-btn svg {

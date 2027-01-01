@@ -568,3 +568,76 @@ export function attachSheetDrag(overlay, onClose) {
     target.addEventListener('touchcancel', cancel);
   }, { passive: true });
 }
+
+/**
+ * Swiping in from the side where pages begin (left, or right in Arabic) goes back, as in iOS apps.
+ * `getPage` gives the page that follows the finger, or nothing when there is no page to go back from.
+ */
+export function attachEdgeSwipeBack(card, getPage, onBack) {
+  const EDGE = 44; // px; wide enough to start clear of the phone's own gesture at the screen's edge
+  let stop = null;
+
+  card.addEventListener('touchstart', (e) => {
+    stop?.();
+    const page = getPage();
+    if (!page || e.touches.length !== 1 || e.target.closest('.drag-handle, input[type="range"], textarea')) return;
+    const { clientX: startX, clientY: startY } = e.touches[0];
+    const direction = document.documentElement.dir === 'rtl' ? -1 : 1;
+    const box = card.getBoundingClientRect();
+    if ((direction === 1 ? startX - box.left : box.right - startX) > EDGE) return;
+
+    const target = e.target;
+    let swiping = false;
+    let distance = 0;
+    let speed = 0; // px per ms, towards going back
+    let lastTime = e.timeStamp;
+
+    const slide = (to, then) => {
+      const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const from = { transform: page.style.transform, opacity: page.style.opacity };
+      page.style.transform = '';
+      page.style.opacity = '';
+      const end = { transform: `translateX(${to * direction}px)`, opacity: to ? 0 : 1 };
+      page.animate([from, end], { duration: isStill ? 0 : 160, easing: 'ease-out' }).finished.then(then, then);
+    };
+    const move = (ev) => {
+      if (ev.touches.length !== 1) return cancel();
+      const { clientX: x, clientY: y } = ev.touches[0];
+      const across = (x - startX) * direction;
+      if (!swiping) {
+        if (x === startX && y === startY) return;
+        if (across <= Math.abs(y - startY)) return stop();
+        swiping = true;
+      }
+      if (ev.cancelable) ev.preventDefault();
+      const elapsed = ev.timeStamp - lastTime;
+      if (elapsed > 0) speed = (Math.max(0, across) - distance) / elapsed;
+      lastTime = ev.timeStamp;
+      distance = Math.max(0, across);
+      page.style.transform = `translateX(${distance * direction}px)`;
+      page.style.opacity = String(1 - Math.min(0.5, distance / box.width));
+    };
+    const end = (ev) => {
+      const isHeld = ev.timeStamp - lastTime > 100;
+      const isBack = swiping && ((!isHeld && speed > 0.4 && distance > 24) || (distance > box.width * 0.3 && (isHeld || speed > -0.2)));
+      if (swiping && ev.cancelable) ev.preventDefault(); // letting go over a button does not press it
+      stop();
+      if (isBack) slide(box.width, () => page === getPage() && onBack());
+      else if (swiping) slide(0);
+    };
+    const cancel = () => {
+      stop();
+      if (swiping) slide(0);
+    };
+
+    stop = () => {
+      stop = null;
+      target.removeEventListener('touchmove', move);
+      target.removeEventListener('touchend', end);
+      target.removeEventListener('touchcancel', cancel);
+    };
+    target.addEventListener('touchmove', move, { passive: false });
+    target.addEventListener('touchend', end);
+    target.addEventListener('touchcancel', cancel);
+  }, { passive: true });
+}

@@ -65,6 +65,7 @@ const DEFAULT_STATE = {
   // Verses kept with the Save button, newest first: { surah, ayah, text, note }
   savedVerses: [],
   recentSearches: [], // newest first
+  pinnedSurahs: [], // surah numbers, oldest pin first
   tabOrder: REFERENCE_TABS.map((t) => t.id),
   hiddenTabs: [],
   tabOrderChosen: false, // the reader moved a tab, so the order no longer follows the language
@@ -226,6 +227,9 @@ function mergeState(saved) {
     savedVerses: mergeSavedVerses(saved.savedVerses),
     recentSearches: Array.isArray(saved.recentSearches)
       ? saved.recentSearches.filter((q) => typeof q === 'string' && q).slice(0, MAX_RECENT_SEARCHES)
+      : [],
+    pinnedSurahs: Array.isArray(saved.pinnedSurahs)
+      ? [...new Set(saved.pinnedSurahs)].filter((n) => Number.isInteger(n) && n >= 1 && n <= 114)
       : [],
     tabOrder: savedTabs,
     hiddenTabs: savedHidden,
@@ -485,6 +489,13 @@ export function addRecentSearch(query) {
 export function clearRecentSearches() {
   state.recentSearches = [];
   emit('recentSearches');
+}
+
+export function toggleSurahPin(surah) {
+  const isPinned = !state.pinnedSurahs.includes(surah);
+  state.pinnedSurahs = isPinned ? [...state.pinnedSurahs, surah] : state.pinnedSurahs.filter((n) => n !== surah);
+  emit('pinnedSurahs');
+  return isPinned;
 }
 
 export function setDoubleTap(action) {

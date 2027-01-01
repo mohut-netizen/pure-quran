@@ -36,6 +36,7 @@ import {
   showsTajweed,
   saveVerse,
   toggleReciterPin,
+  toggleSurahPin,
   updateSavedVerse,
   updateThemePrefs,
 } from './store.js';
@@ -47,7 +48,7 @@ import {
   isAutoDark,
   resolveTheme,
 } from './theme.js';
-import { attachSheetDrag, attachVerticalDragReorder } from './drag.js';
+import { attachEdgeSwipeBack, attachSheetDrag, attachVerticalDragReorder } from './drag.js';
 import { matchSurahs, matchVerses, normalizeArabic, searchVerses } from './search.js';
 import { buildWhatsNewHtml } from './whatsnew.js';
 import { FEEDBACK_FORM, detectDevice, isFeedbackConfigured, submitFeedback } from './feedback.js';
@@ -72,6 +73,8 @@ const BAR_PREVIEW_META = [9, 10]; // that page's surah and juz
 const SEARCH_BATCH = 50;
 const HISTORY_ICON = '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
 
+const PIN_ICON = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 7 4 4H6l4-4z"/><path d="M12 14v7"/></svg>';
+
 function surahRow(s) {
   const rtl = isRtl();
   return `
@@ -86,6 +89,15 @@ function surahRow(s) {
               <div class="surah-row-page">${escapeHtml(t('pageAbbrev', { page: s.p }))}</div>
             </span>
           </button>`;
+}
+
+/** A row of the Navigate window's list, with its pin. */
+function pinnableSurahRow(s) {
+  const isPinned = getState().pinnedSurahs.includes(s.n);
+  return `
+          <div class="surah-item">${surahRow(s)}
+            <button type="button" class="pin-btn" data-surah-pin="${s.n}" aria-pressed="${isPinned}" aria-label="${escapeHtml(t('pinReciter', { name: formatSurahName(s) }))}">${PIN_ICON}</button>
+          </div>`;
 }
 
 /** `line`, below the surah's name, is HTML. */
@@ -168,6 +180,7 @@ export class ModalsController {
     this.searchInput = document.getElementById('search-input');
     this.searchResults = document.getElementById('search-results');
     this.surahList = document.getElementById('surah-list');
+    this.pinnedSurahs = document.getElementById('pinned-surahs');
     this.surahSearch = document.getElementById('surah-search-input');
     this.juzGrid = document.getElementById('juz-grid');
     this.pageJumpInput = document.getElementById('page-jump-input');
@@ -808,10 +821,40 @@ export class ModalsController {
     const query = this.surahSearch.value.trim();
     const rows = query
       ? matchVerses(query).map(({ surah, ayah }) => verseRow(surah.n, ayah, `<div class="surah-row-sub">${escapeHtml(t('verseJumpRow', { ayah }))}</div>`)).join('')
-        || matchSurahs(query).map(surahRow).join('')
-      : SURAHS.map(surahRow).join('');
+        || matchSurahs(query).map(pinnableSurahRow).join('')
+      : SURAHS.map(pinnableSurahRow).join('');
     this.surahList.innerHTML = rows || `<div class="empty-state" role="status">${escapeHtml(t('noSurahMatch', { query }))}</div>`;
     this.bindResultRows(this.surahList);
+    this.surahList.querySelectorAll('[data-surah-pin]').forEach((btn) => {
+      btn.addEventListener('click', () => this.toggleSurahPin(btn));
+    });
+    this.renderPinnedSurahs();
+  }
+
+  /** Buttons for the pinned surahs, above the list. While searching, only the results show. */
+  renderPinnedSurahs() {
+    const { pinnedSurahs } = getState();
+    this.pinnedSurahs.classList.toggle('hidden', !pinnedSurahs.length || Boolean(this.surahSearch.value.trim()));
+    this.pinnedSurahs.innerHTML = pinnedSurahs
+      .map((n) => `<button type="button" class="pinned-surah" data-go="${n}:1">${escapeHtml(formatSurahName(getSurahMeta(n)))}</button>`)
+      .join('');
+    this.pinnedSurahs.querySelectorAll('[data-go]').forEach((btn) => {
+      btn.addEventListener('click', () => this.goToVerse(Number(btn.dataset.go.split(':')[0]), 1));
+    });
+  }
+
+  toggleSurahPin(btn) {
+    const scroller = this.surahList.closest('.modal-body');
+    const before = btn.getBoundingClientRect().top;
+    const isPinned = toggleSurahPin(Number(btn.dataset.surahPin));
+    btn.setAttribute('aria-pressed', String(isPinned));
+    this.renderPinnedSurahs();
+    // The first pin adds the buttons above the list; the rows on screen stay where they are
+    if (scroller.scrollTop > 0) scroller.scrollTop += btn.getBoundingClientRect().top - before;
+    if (isPinned) {
+      this.pinnedSurahs.scrollLeft = this.pinnedSurahs.scrollWidth * (isRtl() ? -1 : 1); // the new one is last
+      this.onToast(t('toastReciterPinned'));
+    }
   }
 
   /** Surahs and verses found by name or number, then verses containing the Arabic words. */
@@ -911,20 +954,29 @@ export class ModalsController {
     });
 
     // Sub-view navigation inside Study Tabs -> Add a Reference Card
+    const settingsBody = document.getElementById('settings-modal-body');
+    let leftAt = 0; // going back returns to where the sub-view was opened from
     document.querySelectorAll('[data-settings-sub]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        leftAt = settingsBody.scrollTop;
         this.showSettingsPage(btn.dataset.settingsSub);
       });
     });
     document.querySelectorAll('[data-settings-back]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const page = btn.dataset.settingsBack || 'study-tabs';
-        this.showSettingsPage(page);
-        // Advanced, where the customize page is opened from, sits at the end of General
-        const body = document.getElementById('settings-modal-body');
-        if (page === 'general') body.scrollTop = body.scrollHeight;
+        this.showSettingsPage(btn.dataset.settingsBack || 'study-tabs');
+        settingsBody.scrollTop = leftAt;
       });
     });
+    const backButton = () => document.querySelector('.settings-page:not(.hidden) [data-settings-back]');
+    // Android has its own back gesture there (initBack in android.js)
+    if (!document.documentElement.classList.contains('is-android')) {
+      attachEdgeSwipeBack(
+        document.querySelector('#settings-modal .modal-card'),
+        () => backButton()?.closest('.settings-page'),
+        () => backButton()?.click()
+      );
+    }
 
     document.querySelectorAll('[data-bar-toggle]').forEach((el) => {
       el.addEventListener('change', () => {
@@ -2530,8 +2582,8 @@ export class ModalsController {
           </span>
           <svg class="audio-reciter-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
         </button>
-        <button type="button" class="audio-reciter-pin" data-reciter-pin="${r.id}" aria-label="${escapeHtml(t('pinReciter', { name }))}">
-          <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 7 4 4H6l4-4z"/><path d="M12 14v7"/></svg>
+        <button type="button" class="pin-btn" data-reciter-pin="${r.id}" aria-label="${escapeHtml(t('pinReciter', { name }))}">
+          ${PIN_ICON}
         </button>
         </div>
       `;
@@ -2570,7 +2622,7 @@ export class ModalsController {
     const ids = [...pinned, ...RECITERS.map((r) => r.id).filter((id) => !pinned.includes(id))];
     this.audioReciterList.append(...ids.map((id) => {
       const item = this.audioReciterList.querySelector(`[data-reciter-item="${id}"]`);
-      item.querySelector('.audio-reciter-pin').setAttribute('aria-pressed', String(pinned.includes(id)));
+      item.querySelector('.pin-btn').setAttribute('aria-pressed', String(pinned.includes(id)));
       return item;
     }));
   }

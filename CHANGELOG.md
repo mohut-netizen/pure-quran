@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## January 1, 2027
 
+### v180
+- Navigate opens at the surah you are reading and shows your verse, with the search box and your pinned surahs always above the list. The Juz tab marks your juz too
+- On touch screens, scrolling a list no longer leaves the row you touched marked
+
 ### v179
 - New on phones and tablets: One Surah at a Time, a switch under Continuous Scroll. Scrolling stops at the end of the surah, and a sideways swipe or the buttons there open the next or previous one where you left it
 - The surah pickers in Share and Listen are larger and show English names when the app is in English

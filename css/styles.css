@@ -394,8 +394,10 @@ body.chrome-hidden .chrome-bottom {
   transition: background-color 0.16s ease;
 }
 
-.nav-pill:hover {
-  background: var(--bg-subtle);
+@media (hover: hover) {
+  .nav-pill:hover {
+    background: var(--bg-subtle);
+  }
 }
 
 .nav-pill-surah {
@@ -474,8 +476,10 @@ html:not([dir="rtl"]) .nav-pill-surah.is-calligraphy {
   transform: scale(0.94);
 }
 
-.icon-btn:hover {
-  background: var(--bg-subtle);
+@media (hover: hover) {
+  .icon-btn:hover {
+    background: var(--bg-subtle);
+  }
 }
 
 .icon-btn-subtle {
@@ -1926,7 +1930,13 @@ html[lang="ar"] .hint-bubble {
   cursor: pointer;
 }
 
-.word-peek .word-peek-more:hover,
+@media (hover: hover) {
+  .word-peek .word-peek-more:hover {
+    background: var(--accent);
+    color: #fff;
+  }
+}
+
 .word-peek .word-peek-more[aria-expanded="true"] {
   background: var(--accent);
   color: #fff;
@@ -2320,7 +2330,12 @@ html[lang="ar"] .hint-bubble {
   transition: background-color 0.14s ease, color 0.14s ease;
 }
 
-.sheet-more-item:hover,
+@media (hover: hover) {
+  .sheet-more-item:hover {
+    background: var(--bg-subtle);
+  }
+}
+
 .sheet-more-item:active {
   background: var(--bg-subtle);
 }
@@ -2535,9 +2550,11 @@ html[lang="ar"] .sheet-text-size-icon .glyph-en {
   transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
-.share-full-surah-chip:hover {
-  color: var(--text-primary);
-  border-color: var(--accent);
+@media (hover: hover) {
+  .share-full-surah-chip:hover {
+    color: var(--text-primary);
+    border-color: var(--accent);
+  }
 }
 
 .share-full-surah-chip.active {
@@ -2735,12 +2752,16 @@ html[lang="ar"] .sheet-text-size-icon .glyph-en {
   transition: background 140ms ease;
 }
 
-.tajweed-mini-legend:hover {
-  background: rgba(0, 0, 0, 0.025);
+@media (hover: hover) {
+  .tajweed-mini-legend:hover {
+    background: rgba(0, 0, 0, 0.025);
+  }
 }
 
-[data-theme="dark"] .tajweed-mini-legend:hover {
-  background: rgba(255, 255, 255, 0.04);
+@media (hover: hover) {
+  [data-theme="dark"] .tajweed-mini-legend:hover {
+    background: rgba(255, 255, 255, 0.04);
+  }
 }
 
 .tajweed-mini-legend:active {
@@ -2913,9 +2934,11 @@ html[lang="ar"] .sheet-text-size-icon .glyph-en {
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
-.tafsir-info-btn:hover {
-  color: var(--text-primary);
-  background: var(--bg-subtle);
+@media (hover: hover) {
+  .tafsir-info-btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-subtle);
+  }
 }
 
 .tafsir-info-btn.active {
@@ -4173,9 +4196,27 @@ html:not([lang="ar"]) :is(.sheet-footer-ref, .toast, .copy-range-meta) {
   line-height: 1;
 }
 
+/* The search box and the pinned surahs stay above the list as it scrolls */
+.nav-surah-top {
+  position: sticky;
+  top: -14px;
+  z-index: 2;
+  margin: -14px -16px 4px;
+  padding: 14px 16px 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+/* No room for that on a phone held sideways */
+@media (max-height: 499px) {
+  .nav-surah-top {
+    position: static;
+  }
+}
+
 /* Looks like the Page tab's Quick Landmarks */
 .pinned-surahs {
-  margin: 16px 0 6px;
+  margin: 0;
 }
 
 /* One line of buttons, swiped sideways when they don't fit */
@@ -4209,6 +4250,8 @@ html:not([lang="ar"]) :is(.sheet-footer-ref, .toast, .copy-range-meta) {
 @media (hover: hover) and (pointer: fine) {
   .pinned-surahs-row {
     flex-wrap: wrap;
+    max-height: 96px;
+    overflow-y: auto;
   }
 
   .pinned-surahs-row .quick-page-chip::after {
@@ -4216,8 +4259,10 @@ html:not([lang="ar"]) :is(.sheet-footer-ref, .toast, .copy-range-meta) {
   }
 }
 
-.surah-row:hover {
-  background: var(--bg-subtle);
+@media (hover: hover) {
+  .surah-row:hover {
+    background: var(--bg-subtle);
+  }
 }
 
 .surah-num-badge {
@@ -4398,9 +4443,26 @@ html:not([lang="ar"]) :is(.sheet-footer-ref, .toast, .copy-range-meta) {
   transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
-.juz-card:hover {
-  border-color: var(--accent);
+@media (hover: hover) {
+  .juz-card:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+}
+
+/* Where the reader is */
+.surah-row[aria-current],
+.juz-card[aria-current] {
   background: var(--accent-soft);
+}
+
+.juz-card[aria-current] {
+  border-color: var(--accent);
+}
+
+.surah-row[aria-current] .surah-row-sub b {
+  font-weight: 600;
+  color: var(--accent);
 }
 
 .juz-card-num {
@@ -4525,9 +4587,11 @@ html:not([lang="ar"]) :is(.sheet-footer-ref, .toast, .copy-range-meta) {
   cursor: pointer;
 }
 
-.quick-page-chip:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+@media (hover: hover) {
+  .quick-page-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 }
 
 /* ============================================================
@@ -6317,9 +6381,11 @@ html[lang="ar"] .ob-gesture-desc {
   transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
-.settings-pill:hover {
-  background: var(--bg-subtle);
-  color: var(--text-primary);
+@media (hover: hover) {
+  .settings-pill:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
 }
 
 .settings-pill.active {
@@ -6357,9 +6423,11 @@ html[lang="ar"] .ob-gesture-desc {
   border-radius: 6px;
 }
 
-.drag-handle:hover {
-  color: var(--text-primary);
-  background: var(--bg-subtle);
+@media (hover: hover) {
+  .drag-handle:hover {
+    color: var(--text-primary);
+    background: var(--bg-subtle);
+  }
 }
 
 .drag-handle:active {
@@ -6574,8 +6642,10 @@ html[dir="rtl"] .ref-cat-main {
   padding: 12px 13px 12px 6px;
 }
 
-.ref-cat-row:hover {
-  background: var(--bg-subtle);
+@media (hover: hover) {
+  .ref-cat-row:hover {
+    background: var(--bg-subtle);
+  }
 }
 
 .ref-cat-switch {
@@ -6718,10 +6788,12 @@ html[dir="rtl"] .subview-back-btn svg {
   transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
 }
 
-.sheet-tabs-edit-btn:hover {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: var(--accent-soft);
+@media (hover: hover) {
+  .sheet-tabs-edit-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
 }
 
 .sheet-tabs-edit-btn svg {
@@ -6771,9 +6843,11 @@ html[dir="rtl"] .subview-back-btn svg {
   transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
-.feedback-cat-pill:hover {
-  background: var(--bg-subtle);
-  color: var(--text-primary);
+@media (hover: hover) {
+  .feedback-cat-pill:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
 }
 
 .feedback-cat-pill.active {

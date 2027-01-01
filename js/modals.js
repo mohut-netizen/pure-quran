@@ -78,30 +78,32 @@ const HISTORY_ICON = '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3.5 2" f
 
 const PIN_ICON = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 7 4 4H6l4-4z"/><path d="M12 14v7"/></svg>';
 
-function surahRow(s) {
+/** `ayah`: the verse being read, when it is in this surah. */
+function surahRow(s, ayah = null) {
   const rtl = isRtl();
   const about = `${escapeHtml(formatRevelationType(s.type))} · ${escapeHtml(t('ayahsCount', { count: s.v }))}`;
   const page = `<div class="surah-row-page">${escapeHtml(t('pageAbbrev', { page: s.p }))}</div>`;
+  const place = ayah && `<div class="surah-row-sub"><b>${escapeHtml(t('youAreAtVerse', { ayah }))}</b> ${escapeHtml(t('ofCount', { count: s.v }))}</div>`;
   // The page is always below the Arabic name
   return `
-          <button type="button" class="surah-row" data-go="${s.n}:1">
+          <button type="button" class="surah-row" data-go="${s.n}:1"${ayah ? ' aria-current="true"' : ''}>
             <span class="surah-num-badge">${s.n}</span>
             <span class="surah-row-info">
               <div class="surah-row-name">${escapeHtml(rtl ? s.ar : s.en)}</div>
-              ${rtl ? page : `<div class="surah-row-sub">${escapeHtml(s.tr)} · ${about}</div>`}
+              ${rtl ? page : place || `<div class="surah-row-sub">${escapeHtml(s.tr)} · ${about}</div>`}
             </span>
             <span class="surah-row-right">
-              ${rtl ? `<div class="surah-row-sub">${about}</div>` : `<div class="surah-row-ar" dir="rtl" lang="ar">${escapeHtml(s.ar)}</div>
+              ${rtl ? place || `<div class="surah-row-sub">${about}</div>` : `<div class="surah-row-ar" dir="rtl" lang="ar">${escapeHtml(s.ar)}</div>
               ${page}`}
             </span>
           </button>`;
 }
 
 /** A row of the Navigate window's list, with its pin. */
-function pinnableSurahRow(s) {
+function pinnableSurahRow(s, place) {
   const isPinned = getState().pinnedSurahs.includes(s.n);
   return `
-          <div class="surah-item">${surahRow(s)}
+          <div class="surah-item">${surahRow(s, place?.surah === s.n ? place.ayah : null)}
             <button type="button" class="pin-btn" data-surah-pin="${s.n}" aria-pressed="${isPinned}" aria-label="${escapeHtml(t('pinReciter', { name: formatSurahName(s) }))}">${PIN_ICON}</button>
           </div>`;
 }
@@ -279,14 +281,32 @@ export class ModalsController {
     this.verseJumpSurah.value = String(surah);
     this.verseJumpAyah.value = String(ayah);
     this.syncVerseJump();
-    if (this.surahSearch.value) {
-      this.surahSearch.value = '';
-      this.renderSurahList();
-    }
+    this.surahSearch.value = '';
+    this.navPlace = { surah, ayah };
+    this.renderSurahList();
+    this.renderJuzGrid();
     this.openOverlay(this.navModal);
-    // Starts at the top, where the search box and the pinned surahs are
-    this.surahList.closest('.modal-body').scrollTop = 0;
+    this.scrollNavToPlace();
     this.pinnedSurahsRow.scrollLeft = 0;
+  }
+
+  /** Scrolls the list of surahs, or of juz, to the one being read, with a row above it in view. */
+  scrollNavToPlace() {
+    const body = document.getElementById('nav-modal-body');
+    const row = [...body.querySelectorAll('[aria-current]')].find((el) => el.offsetParent);
+    if (!row) {
+      body.scrollTop = 0;
+      return;
+    }
+    const target = row.closest('.surah-item')?.previousElementSibling || row;
+    const above = row.matches('.juz-card') ? row.offsetHeight + 16 : 4;
+    const head = document.getElementById('nav-surah-top');
+    const isHeadFixed = head.offsetParent && getComputedStyle(head).position === 'sticky';
+    // Twice: the search box and the pinned surahs reach their place above the list while it scrolls
+    for (let i = 0; i < 2; i++) {
+      const line = isHeadFixed ? head.getBoundingClientRect().bottom : body.getBoundingClientRect().top;
+      body.scrollTop += target.getBoundingClientRect().top - line - above;
+    }
   }
 
   /** Opens empty, with the recent searches below. */
@@ -604,12 +624,17 @@ export class ModalsController {
         document.getElementById('nav-panel-verse').classList.toggle('hidden', target !== 'verse');
         document.getElementById('nav-panel-juz').classList.toggle('hidden', target !== 'juz');
         document.getElementById('nav-panel-page').classList.toggle('hidden', target !== 'page');
+        this.scrollNavToPlace();
       });
     });
 
     // Surah list + live filter
     this.renderSurahList();
-    this.surahSearch.addEventListener('input', () => this.renderSurahList());
+    this.surahSearch.addEventListener('input', () => {
+      this.renderSurahList();
+      if (this.surahSearch.value.trim()) document.getElementById('nav-modal-body').scrollTop = 0;
+      else this.scrollNavToPlace();
+    });
     this.surahSearch.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') this.surahSearch.blur();
     });
@@ -702,10 +727,12 @@ export class ModalsController {
   }
 
   renderJuzGrid() {
+    const { surah, ayah } = this.navPlace || {};
+    const current = surah && JUZ_LIST.filter((j) => j.s < surah || (j.s === surah && j.a <= ayah)).pop();
     this.juzGrid.innerHTML = JUZ_LIST.map((j) => {
       const meta = getSurahMeta(j.s);
       return `
-      <button type="button" class="juz-card" data-juz-page="${j.p}" data-juz-surah="${j.s}" data-juz-ayah="${j.a}">
+      <button type="button" class="juz-card" data-juz-page="${j.p}" data-juz-surah="${j.s}" data-juz-ayah="${j.a}"${j === current ? ' aria-current="true"' : ''}>
         <div class="juz-card-num">${escapeHtml(t('juzLabel', { juz: j.j }))}</div>
         <div class="juz-card-sub">${escapeHtml(formatSurahName(meta))} ${j.s}:${j.a}</div>
         <div class="juz-card-page">${escapeHtml(t('pageLabel', { page: j.p }))}</div>
@@ -831,8 +858,8 @@ export class ModalsController {
     const query = this.surahSearch.value.trim();
     const rows = query
       ? matchVerses(query).map(({ surah, ayah }) => verseRow(surah.n, ayah, `<div class="surah-row-sub">${escapeHtml(t('verseJumpRow', { ayah }))}</div>`)).join('')
-        || matchSurahs(query).map(pinnableSurahRow).join('')
-      : SURAHS.map(pinnableSurahRow).join('');
+        || matchSurahs(query).map((s) => pinnableSurahRow(s, this.navPlace)).join('')
+      : SURAHS.map((s) => pinnableSurahRow(s, this.navPlace)).join('');
     this.surahList.innerHTML = rows || `<div class="empty-state" role="status">${escapeHtml(t('noSurahMatch', { query }))}</div>`;
     this.bindResultRows(this.surahList);
     this.surahList.querySelectorAll('[data-surah-pin]').forEach((btn) => {

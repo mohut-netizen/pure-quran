@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## January 1, 2027
 
+### v178
+- With the app in English, Navigate shows English surah names again, which are easier to read there. The surah list still shows both languages
+
 ### v177
 - "Show Surah Names in Arabic" now applies throughout the app: bookmarks, saved verses, notes, search, the Juz and Page tabs, and sharing
 - Pinned surahs have their own heading in Navigate and match the Quick Landmarks buttons

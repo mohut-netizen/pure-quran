@@ -3828,7 +3828,7 @@ html[lang="ar"] .verse-step-btn {
 }
 
 /* Arabic surah names within plain English text */
-html:not([lang="ar"]) :is(.sheet-footer-ref, .toast, .page-jump-preview, .copy-range-meta, .copy-range-select) {
+html:not([lang="ar"]) :is(.sheet-footer-ref, .toast, .copy-range-meta, .copy-range-select) {
   font-family: 'Inter', 'Arabic Surah Names', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
 }
 
@@ -4139,14 +4139,6 @@ html:not([lang="ar"]) :is(.sheet-footer-ref, .toast, .page-jump-preview, .copy-r
   position: relative;
   flex-shrink: 0;
   white-space: nowrap;
-}
-
-/* Arabic names while the app is in English, lettered as in the list below */
-html[dir="ltr"] .pinned-surahs-row .quick-page-chip[lang="ar"] {
-  padding-block: 2px;
-  font-family: var(--font-arabic);
-  font-size: 17px;
-  line-height: 1.5;
 }
 
 /* Easier to tap than it looks */

@@ -352,7 +352,7 @@ export const STRINGS = {
     barItemSearch: 'Search Button',
     barBottom: 'Bottom Bar',
     barItemArabicSurah: 'Show Surah Names in Arabic',
-    barItemArabicSurahHint: 'Throughout the app. The list in Navigate shows both.',
+    barItemArabicSurahHint: 'In the top bar, Study Mode, bookmarks, notes and search.',
     barPreview: 'Preview',
     barItemTheme: 'Theme Button',
     barItemLayout: 'Layout Button',

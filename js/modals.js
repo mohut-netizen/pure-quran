@@ -65,7 +65,6 @@ import {
   setTopBarPlace,
   setTopBarSurah,
   shownSurahName,
-  showsArabicSurahNames,
   surahNameHtml,
   t,
 } from './i18n.js';
@@ -130,7 +129,7 @@ function getPageSummary(pageNum) {
     if (JUZ_LIST[i].p <= p) juz = JUZ_LIST[i];
     else break;
   }
-  return t('pageSummary', { page: p, surah: shownSurahName(surah), juz: juz.j });
+  return t('pageSummary', { page: p, surah: formatSurahName(surah), juz: juz.j });
 }
 
 const questionLabel = () =>
@@ -283,7 +282,6 @@ export class ModalsController {
       this.surahSearch.value = '';
       this.renderSurahList();
     }
-    this.renderPinnedSurahs(); // Customize UI may have changed the language of the names
     this.openOverlay(this.navModal);
     // Starts at the top, where the search box and the pinned surahs are
     this.surahList.closest('.modal-body').scrollTop = 0;
@@ -633,7 +631,6 @@ export class ModalsController {
 
     // Juz grid
     this.renderJuzGrid();
-    this.syncLandmarks();
 
     // Verse jump (surah + verse number)
     this.renderVerseJumpSurahs();
@@ -677,28 +674,14 @@ export class ModalsController {
 
   /** After Customize UI changes the language of the names. The other windows are filled as they open. */
   refreshSurahNames() {
-    this.renderVerseJumpSurahs();
-    this.renderJuzGrid();
-    this.syncLandmarks();
     this.populateShareRangeSurahs();
     this.populateAudioRangeSurahs();
-  }
-
-  /** The Quick Landmarks that are surahs. */
-  syncLandmarks() {
-    document.querySelectorAll('[data-landmark-surah]').forEach((chip) => {
-      if (showsArabicSurahNames() && !isRtl()) {
-        chip.innerHTML = `${surahNameHtml(getSurahMeta(Number(chip.dataset.landmarkSurah)))} (${chip.dataset.jumpPage})`;
-      } else {
-        chip.textContent = t(chip.dataset.i18n);
-      }
-    });
   }
 
   renderVerseJumpSurahs() {
     const current = this.verseJumpSurah.value || '1';
     this.verseJumpSurah.innerHTML = SURAHS.map(
-      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(shownSurahName(s))}</option>`
+      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(formatSurahName(s))}</option>`
     ).join('');
     this.verseJumpSurah.value = current;
     this.syncVerseJump();
@@ -729,7 +712,7 @@ export class ModalsController {
       return `
       <button type="button" class="juz-card" data-juz-page="${j.p}" data-juz-surah="${j.s}" data-juz-ayah="${j.a}">
         <div class="juz-card-num">${escapeHtml(t('juzLabel', { juz: j.j }))}</div>
-        <div class="juz-card-sub">${surahNameHtml(meta)} ${j.s}:${j.a}</div>
+        <div class="juz-card-sub">${escapeHtml(formatSurahName(meta))} ${j.s}:${j.a}</div>
         <div class="juz-card-page">${escapeHtml(t('pageLabel', { page: j.p }))}</div>
       </button>
     `;
@@ -866,10 +849,9 @@ export class ModalsController {
   /** Buttons for the pinned surahs, above the list. While searching, only the results show. */
   renderPinnedSurahs() {
     const { pinnedSurahs } = getState();
-    const inArabic = showsArabicSurahNames();
     this.pinnedSurahs.classList.toggle('hidden', !pinnedSurahs.length || Boolean(this.surahSearch.value.trim()));
     this.pinnedSurahsRow.innerHTML = pinnedSurahs
-      .map((n) => `<button type="button" class="quick-page-chip" data-go="${n}:1"${inArabic ? ' lang="ar" dir="rtl"' : ''}>${escapeHtml(inArabic ? getSurahMeta(n).ar : formatSurahName(getSurahMeta(n)))}</button>`)
+      .map((n) => `<button type="button" class="quick-page-chip" data-go="${n}:1">${escapeHtml(formatSurahName(getSurahMeta(n)))}</button>`)
       .join('');
     this.pinnedSurahsRow.querySelectorAll('[data-go]').forEach((btn) => {
       btn.addEventListener('click', () => this.goToVerse(Number(btn.dataset.go.split(':')[0]), 1));
@@ -1075,7 +1057,6 @@ export class ModalsController {
         this.renderSurahList();
         this.renderVerseJumpSurahs();
         this.renderJuzGrid();
-        this.syncLandmarks();
         this.populateShareRangeSurahs();
         this.populateAudioRangeSurahs();
         this.renderAudioReciterList();

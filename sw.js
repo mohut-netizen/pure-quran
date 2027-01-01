@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'safa-quran-shell-v182';
+const SHELL_CACHE = 'safa-quran-shell-v183';
 const DATA_CACHE = 'safa-quran-data-v2';
 const OLD_DATA_CACHE = 'noor-quran-data-v2'; // from before the app was renamed; still read, so nothing downloads again
 

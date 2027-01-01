@@ -346,70 +346,8 @@ async function boot() {
     onToast: showToast,
   });
 
-  // Listen asks where to start, in a line above its button: the verse at the top of the screen, or another of its surah
-  const listenBox = document.getElementById('listen-box');
-  const listenBackdrop = document.getElementById('listen-backdrop');
-  const listenList = document.getElementById('listen-list');
-  const btnListenVerse = document.getElementById('btn-listen-verse');
-  let listenSurah = 1;
-  let listenAyah = 1;
-  const setListenVerse = (ayah) => {
-    listenAyah = ayah;
-    document.getElementById('listen-ayah').textContent = ayah;
-    reader.setSelectedVerse(listenSurah, ayah);
-  };
-  // A small list with the chosen verse in its middle, as most changes are a few verses either way
-  const toggleListenList = (open) => {
-    listenList.classList.toggle('hidden', !open);
-    btnListenVerse.setAttribute('aria-expanded', String(open));
-    if (!open) return;
-    listenList.innerHTML = Array.from({ length: getSurahMeta(listenSurah).v }, (_, i) =>
-      `<button type="button" role="option" aria-selected="${i + 1 === listenAyah}">${i + 1}</button>`).join('');
-    const chosen = listenList.children[listenAyah - 1];
-    listenList.scrollTop = chosen.offsetTop - (listenList.clientHeight - chosen.offsetHeight) / 2;
-    chosen.focus({ preventScroll: true });
-  };
-  const closeListenBox = () => {
-    if (listenBox.classList.contains('hidden')) return;
-    toggleListenList(false);
-    listenBox.classList.add('hidden');
-    listenBackdrop.classList.add('hidden');
-    btnAudioQuick.setAttribute('aria-expanded', 'false');
-    reader.setSelectedVerse(null, null);
-  };
-  btnAudioQuick.addEventListener('click', () => {
-    if (!listenBox.classList.contains('hidden')) {
-      closeListenBox();
-      return;
-    }
-    listenSurah = reader.currentSurah || 1;
-    document.getElementById('listen-surah').textContent = `${listenSurah}:`;
-    setListenVerse(reader.currentAyah || 1);
-    listenBox.classList.remove('hidden');
-    listenBackdrop.classList.remove('hidden');
-    btnAudioQuick.setAttribute('aria-expanded', 'true');
-  });
-  btnListenVerse.addEventListener('click', () => toggleListenList(listenList.classList.contains('hidden')));
-  listenList.addEventListener('click', (e) => {
-    const option = e.target.closest('button');
-    if (!option) return;
-    setListenVerse(Number(option.textContent));
-    toggleListenList(false);
-    btnListenVerse.focus();
-  });
-  listenList.addEventListener('keydown', (e) => {
-    const step = { ArrowDown: 'nextElementSibling', ArrowUp: 'previousElementSibling' }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    document.activeElement[step]?.focus();
-  });
-  document.getElementById('btn-listen-play').addEventListener('click', () => {
-    closeListenBox();
-    audio.play({ surah: listenSurah, ayah: listenAyah, mode: 'continuous' });
-  });
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('#listen-box, #btn-audio-quick')) closeListenBox();
-    else if (!e.target.closest('.listen-pick')) toggleListenList(false);
+  btnAudioQuick?.addEventListener('click', () => {
+    audio.play({ surah: reader.currentSurah || 1, ayah: reader.currentAyah || 1, mode: 'continuous' });
   });
   btnAudioToggle?.addEventListener('click', () => audio.togglePlayPause());
   btnAudioRestart.addEventListener('click', () => audio.restartVerse());
@@ -513,16 +451,6 @@ async function boot() {
       btnAudioRepeat.focus();
       return true;
     }
-    if (!listenList.classList.contains('hidden')) {
-      toggleListenList(false);
-      btnListenVerse.focus();
-      return true;
-    }
-    if (!listenBox.classList.contains('hidden')) {
-      closeListenBox();
-      btnAudioQuick.focus();
-      return true;
-    }
     if (!layoutMenu.classList.contains('hidden')) {
       toggleLayoutMenu(false);
       btnLayout.focus();
@@ -571,7 +499,7 @@ async function boot() {
     const isWindowOpen = () =>
       sheet.isOpen ||
       reader.wordPeek.isOpen ||
-      Boolean(document.querySelector('.modal-overlay.open, #layout-menu:not(.hidden), #audio-repeat-menu:not(.hidden), #listen-box:not(.hidden)'));
+      Boolean(document.querySelector('.modal-overlay.open, #layout-menu:not(.hidden), #audio-repeat-menu:not(.hidden)'));
     const closeTop = () => {
       const settingsBack = document.querySelector('#settings-modal.open .settings-page:not(.hidden) [data-settings-back]');
       const isOverSettings = document.querySelector('.modal-overlay.open:not(#settings-modal)');

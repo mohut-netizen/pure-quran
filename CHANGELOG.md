@@ -4,6 +4,9 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## January 1, 2027
 
+### v183
+- Listen plays right away again, without asking where to start
+
 ### v182
 - Changing the verse Listen starts from opens a small list around it, in place of the phone's large one
 

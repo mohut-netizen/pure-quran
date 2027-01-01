@@ -3,7 +3,7 @@
  * they match one of these; css/styles.css has the same list for the page's own scrollbar.
  */
 const OPEN_POPUPS = '.modal-overlay.open, .verse-sheet.open, .onboarding-overlay.open, .menu-backdrop:not(.hidden)';
-const POPUPS = '.modal-overlay, .verse-sheet, .onboarding-overlay, .layout-menu, .audio-repeat-menu, .listen-list';
+const POPUPS = '.modal-overlay, .verse-sheet, .onboarding-overlay, .layout-menu, .audio-repeat-menu';
 
 /** Whether something inside the popup, at or around `target`, has more to scroll to. */
 function scrollsInPopup(target) {

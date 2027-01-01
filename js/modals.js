@@ -64,6 +64,9 @@ import {
   isRtl,
   setTopBarPlace,
   setTopBarSurah,
+  shownSurahName,
+  showsArabicSurahNames,
+  surahNameHtml,
   t,
 } from './i18n.js';
 
@@ -109,7 +112,7 @@ function verseRow(surah, ayah, line) {
           <button type="button" class="surah-row" data-go="${surah}:${ayah}">
             <span class="surah-num-badge surah-num-badge-verse">${surah}:${ayah}</span>
             <span class="surah-row-info">
-              <div class="surah-row-name">${escapeHtml(formatSurahName(getSurahMeta(surah)))}</div>
+              <div class="surah-row-name">${surahNameHtml(getSurahMeta(surah))}</div>
               ${line}
             </span>
           </button>`;
@@ -127,7 +130,7 @@ function getPageSummary(pageNum) {
     if (JUZ_LIST[i].p <= p) juz = JUZ_LIST[i];
     else break;
   }
-  return t('pageSummary', { page: p, surah: formatSurahName(surah), juz: juz.j });
+  return t('pageSummary', { page: p, surah: shownSurahName(surah), juz: juz.j });
 }
 
 const questionLabel = () =>
@@ -184,6 +187,7 @@ export class ModalsController {
     this.searchResults = document.getElementById('search-results');
     this.surahList = document.getElementById('surah-list');
     this.pinnedSurahs = document.getElementById('pinned-surahs');
+    this.pinnedSurahsRow = document.getElementById('pinned-surahs-row');
     this.surahSearch = document.getElementById('surah-search-input');
     this.juzGrid = document.getElementById('juz-grid');
     this.pageJumpInput = document.getElementById('page-jump-input');
@@ -279,10 +283,11 @@ export class ModalsController {
       this.surahSearch.value = '';
       this.renderSurahList();
     }
+    this.renderPinnedSurahs(); // Customize UI may have changed the language of the names
     this.openOverlay(this.navModal);
     // Starts at the top, where the search box and the pinned surahs are
     this.surahList.closest('.modal-body').scrollTop = 0;
-    this.pinnedSurahs.scrollLeft = 0;
+    this.pinnedSurahsRow.scrollLeft = 0;
   }
 
   /** Opens empty, with the recent searches below. */
@@ -393,7 +398,7 @@ export class ModalsController {
     this.noteInput.value = saved?.note || '';
     this.noteQuestion.checked = Boolean(saved?.question);
     this.syncNotePlaceholder();
-    document.getElementById('note-modal-ref').textContent = `${formatSurahName(getSurahMeta(surah))} ${surah}:${ayah}`;
+    document.getElementById('note-modal-ref').innerHTML = `${surahNameHtml(getSurahMeta(surah))} ${surah}:${ayah}`;
     document.getElementById('toast').classList.add('hidden'); // its Undo would delete the note too
     this.openOverlay(this.noteModal);
     this.noteInput.focus({ preventScroll: true });
@@ -414,7 +419,7 @@ export class ModalsController {
       ['surahInfoVerses', meta.v],
       ['surahInfoOrder', REVELATION_ORDER[surah - 1]],
     ];
-    document.getElementById('surah-info-title').textContent = formatSurahName(meta);
+    document.getElementById('surah-info-title').innerHTML = surahNameHtml(meta);
     document.getElementById('surah-info-meaning').textContent = lang === 'ar' ? '' : meta.tr;
     document.getElementById('surah-info-facts').innerHTML = facts
       .map(([label, value]) => `<div><dt>${escapeHtml(t(label))}</dt><dd>${escapeHtml(value)}</dd></div>`)
@@ -628,6 +633,7 @@ export class ModalsController {
 
     // Juz grid
     this.renderJuzGrid();
+    this.syncLandmarks();
 
     // Verse jump (surah + verse number)
     this.renderVerseJumpSurahs();
@@ -669,10 +675,30 @@ export class ModalsController {
     });
   }
 
+  /** After Customize UI changes the language of the names. The other windows are filled as they open. */
+  refreshSurahNames() {
+    this.renderVerseJumpSurahs();
+    this.renderJuzGrid();
+    this.syncLandmarks();
+    this.populateShareRangeSurahs();
+    this.populateAudioRangeSurahs();
+  }
+
+  /** The Quick Landmarks that are surahs. */
+  syncLandmarks() {
+    document.querySelectorAll('[data-landmark-surah]').forEach((chip) => {
+      if (showsArabicSurahNames() && !isRtl()) {
+        chip.innerHTML = `${surahNameHtml(getSurahMeta(Number(chip.dataset.landmarkSurah)))} (${chip.dataset.jumpPage})`;
+      } else {
+        chip.textContent = t(chip.dataset.i18n);
+      }
+    });
+  }
+
   renderVerseJumpSurahs() {
     const current = this.verseJumpSurah.value || '1';
     this.verseJumpSurah.innerHTML = SURAHS.map(
-      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(formatSurahName(s))}</option>`
+      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(shownSurahName(s))}</option>`
     ).join('');
     this.verseJumpSurah.value = current;
     this.syncVerseJump();
@@ -703,7 +729,7 @@ export class ModalsController {
       return `
       <button type="button" class="juz-card" data-juz-page="${j.p}" data-juz-surah="${j.s}" data-juz-ayah="${j.a}">
         <div class="juz-card-num">${escapeHtml(t('juzLabel', { juz: j.j }))}</div>
-        <div class="juz-card-sub">${escapeHtml(formatSurahName(meta))} ${j.s}:${j.a}</div>
+        <div class="juz-card-sub">${surahNameHtml(meta)} ${j.s}:${j.a}</div>
         <div class="juz-card-page">${escapeHtml(t('pageLabel', { page: j.p }))}</div>
       </button>
     `;
@@ -727,7 +753,7 @@ export class ModalsController {
           <button type="button" class="surah-row">
             <span class="surah-num-badge ${badgeClass}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span>
             <span class="surah-row-info">
-              <div class="surah-row-name">${escapeHtml(formatSurahName(getSurahMeta(surah)))} <bdi>${surah}:${ayah}</bdi></div>
+              <div class="surah-row-name">${surahNameHtml(getSurahMeta(surah))} <bdi>${surah}:${ayah}</bdi></div>
               <div class="surah-row-sub">${escapeHtml(formatDay(updatedAt))}</div>
             </span>
           </button>`;
@@ -780,7 +806,7 @@ export class ModalsController {
           <button type="button" class="surah-row saved-row" data-saved="${surah}:${ayah}">
             <span class="surah-num-badge surah-num-badge-verse">${surah}:${ayah}</span>
             <span class="surah-row-info">
-              <div class="surah-row-name"><span>${escapeHtml(formatSurahName(getSurahMeta(surah)))}</span>${question ? questionLabel() : ''}</div>
+              <div class="surah-row-name"><span>${surahNameHtml(getSurahMeta(surah))}</span>${question ? questionLabel() : ''}</div>
               <div class="saved-row-text" dir="rtl" lang="ar">${quranVerseHtml({ surah, ayah })}</div>
               ${note ? `<div class="saved-row-note" dir="auto">${escapeHtml(note)}</div>` : ''}
             </span>
@@ -840,11 +866,12 @@ export class ModalsController {
   /** Buttons for the pinned surahs, above the list. While searching, only the results show. */
   renderPinnedSurahs() {
     const { pinnedSurahs } = getState();
+    const inArabic = showsArabicSurahNames();
     this.pinnedSurahs.classList.toggle('hidden', !pinnedSurahs.length || Boolean(this.surahSearch.value.trim()));
-    this.pinnedSurahs.innerHTML = pinnedSurahs
-      .map((n) => `<button type="button" class="pinned-surah" data-go="${n}:1">${escapeHtml(formatSurahName(getSurahMeta(n)))}</button>`)
+    this.pinnedSurahsRow.innerHTML = pinnedSurahs
+      .map((n) => `<button type="button" class="quick-page-chip" data-go="${n}:1"${inArabic ? ' lang="ar" dir="rtl"' : ''}>${escapeHtml(inArabic ? getSurahMeta(n).ar : formatSurahName(getSurahMeta(n)))}</button>`)
       .join('');
-    this.pinnedSurahs.querySelectorAll('[data-go]').forEach((btn) => {
+    this.pinnedSurahsRow.querySelectorAll('[data-go]').forEach((btn) => {
       btn.addEventListener('click', () => this.goToVerse(Number(btn.dataset.go.split(':')[0]), 1));
     });
   }
@@ -858,7 +885,7 @@ export class ModalsController {
     // The first pin adds the buttons above the list; the rows on screen stay where they are
     if (scroller.scrollTop > 0) scroller.scrollTop += btn.getBoundingClientRect().top - before;
     if (isPinned) {
-      this.pinnedSurahs.scrollLeft = this.pinnedSurahs.scrollWidth * (isRtl() ? -1 : 1); // the new one is last
+      this.pinnedSurahsRow.scrollLeft = this.pinnedSurahsRow.scrollWidth * (isRtl() ? -1 : 1); // the new one is last
       this.onToast(t('toastReciterPinned'));
     }
   }
@@ -987,12 +1014,14 @@ export class ModalsController {
     document.querySelectorAll('[data-bar-toggle]').forEach((el) => {
       el.addEventListener('change', () => {
         setBottomBarItem(el.dataset.barToggle, el.checked);
+        if (el.dataset.barToggle === 'arabicSurah') this.refreshSurahNames();
         this.onSettingsChange('bottomBar');
         this.syncCustomizePage();
       });
     });
     document.getElementById('btn-reset-bar')?.addEventListener('click', () => {
       resetBottomBar();
+      this.refreshSurahNames();
       this.syncCustomizePage();
       this.onSettingsChange('bottomBar');
       this.onToast(t('toastBarReset'));
@@ -1046,6 +1075,7 @@ export class ModalsController {
         this.renderSurahList();
         this.renderVerseJumpSurahs();
         this.renderJuzGrid();
+        this.syncLandmarks();
         this.populateShareRangeSurahs();
         this.populateAudioRangeSurahs();
         this.renderAudioReciterList();
@@ -2356,7 +2386,7 @@ export class ModalsController {
     if (!this.shareRangeSurah) return;
     const prev = this.shareRangeSurah.value || '1';
     this.shareRangeSurah.innerHTML = SURAHS.map(
-      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(formatSurahName(s))}</option>`
+      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(shownSurahName(s))}</option>`
     ).join('');
     this.shareRangeSurah.value = prev;
   }
@@ -2453,7 +2483,7 @@ export class ModalsController {
 
     if (sel.scope === 'verse') {
       const meta = getSurahMeta(sel.surah);
-      this.shareSummary.textContent = `${formatSurahName(meta)} ${sel.surah}:${sel.ayah} · ${reciterName}`;
+      this.shareSummary.textContent = `${shownSurahName(meta)} ${sel.surah}:${sel.ayah} · ${reciterName}`;
     } else if (sel.scope === 'range') {
       const countTxt = sel.count === 1 ? t('copyRangeCountOne') : t('copyRangeCount', { count: sel.count });
       this.shareSummary.textContent = `${countTxt} · ${reciterName}`;
@@ -2566,7 +2596,7 @@ export class ModalsController {
     if (!this.audioRangeSurah) return;
     const prev = this.audioRangeSurah.value || '1';
     this.audioRangeSurah.innerHTML = SURAHS.map(
-      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(formatSurahName(s))}</option>`
+      (s) => `<option value="${s.n}">${s.n}. ${escapeHtml(shownSurahName(s))}</option>`
     ).join('');
     this.audioRangeSurah.value = prev;
   }

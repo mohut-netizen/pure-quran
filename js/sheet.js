@@ -29,7 +29,7 @@ import {
   showsTajweed,
   unsaveVerse,
 } from './store.js';
-import { formatSurahName, formatTab, isRtl, showsArabicSurahNames, t } from './i18n.js';
+import { formatSurahName, formatTab, isRtl, shownSurahName, showsArabicSurahNames, t } from './i18n.js';
 import { attachHorizontalDragReorder } from './drag.js';
 import { findWordAt } from './word-peek.js';
 
@@ -144,7 +144,7 @@ export class VerseSheet {
       this.syncBookmarkButton();
       this.onBookmarkChange({ surah: this.surah, ayah: this.ayah, page: this.page });
       const meta = getSurahMeta(this.surah);
-      this.onToast(t('toastBookmarkMoved', { surah: formatSurahName(meta), ref: `${this.surah}:${this.ayah}` }));
+      this.onToast(t('toastBookmarkMoved', { surah: shownSurahName(meta), ref: `${this.surah}:${this.ayah}` }));
     });
 
     this.btnSave.addEventListener('click', () => this.saveOrEditNote());
@@ -715,7 +715,7 @@ export class VerseSheet {
     if (bookmark.updatedAt && bookmark.surah === surah && bookmark.ayah === ayah) return;
     setBookmark({ surah, ayah, page: pageOfVerse(surah, ayah) });
     this.onBookmarkChange();
-    this.onToast(t('toastBookmarkMoved', { surah: formatSurahName(getSurahMeta(surah)), ref: `${surah}:${ayah}` }), [
+    this.onToast(t('toastBookmarkMoved', { surah: shownSurahName(getSurahMeta(surah)), ref: `${surah}:${ayah}` }), [
       {
         label: t('undo'),
         onClick: () => {

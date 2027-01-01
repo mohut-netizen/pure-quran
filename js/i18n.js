@@ -1,3 +1,4 @@
+import { escapeHtml } from './api.js';
 import { getState } from './store.js';
 
 export const STRINGS = {
@@ -141,7 +142,7 @@ export const STRINGS = {
     navPage: 'Page',
     searchSurahPlaceholder: 'Surah name, number, or 2:255…',
     ariaSurahSearch: 'Find a surah',
-    ariaPinnedSurahs: 'Pinned surahs',
+    pinnedSurahs: 'Pinned Surahs',
     noSurahMatch: 'No surah matches "{query}".',
     search: 'Search',
     ariaCloseSearch: 'Close search',
@@ -171,11 +172,11 @@ export const STRINGS = {
     goToPage: 'Go to Page',
     pageSummary: 'Page {page} · {surah} · Juz {juz}',
     quickLandmarks: 'Quick Landmarks',
-    landmarkFatihah: 'Al-Fatihah (1)',
-    landmarkBaqarah: 'Al-Baqarah (2)',
+    landmarkFatihah: 'Al-Faatiha (1)',
+    landmarkBaqarah: 'Al-Baqara (2)',
     landmarkKursi: 'Ayat al-Kursi (42)',
     landmarkKahf: 'Al-Kahf (293)',
-    landmarkYasin: 'Ya-Sin (440)',
+    landmarkYasin: 'Yaseen (440)',
     landmarkMulk: 'Al-Mulk (562)',
     landmarkJuzAmma: 'Juz Amma (582)',
     landmarkLastPage: 'Last Page (604)',
@@ -351,7 +352,7 @@ export const STRINGS = {
     barItemSearch: 'Search Button',
     barBottom: 'Bottom Bar',
     barItemArabicSurah: 'Show Surah Names in Arabic',
-    barItemArabicSurahHint: 'In the top bar and in Study Mode.',
+    barItemArabicSurahHint: 'Throughout the app. The list in Navigate shows both.',
     barPreview: 'Preview',
     barItemTheme: 'Theme Button',
     barItemLayout: 'Layout Button',
@@ -731,7 +732,7 @@ export const STRINGS = {
     navPage: 'الصفحة',
     searchSurahPlaceholder: 'اسم السورة أو رقمها أو 2:255…',
     ariaSurahSearch: 'البحث عن سورة',
-    ariaPinnedSurahs: 'السور المثبتة',
+    pinnedSurahs: 'السور المثبتة',
     noSurahMatch: 'لا توجد سورة تطابق "{query}".',
     search: 'بحث',
     ariaCloseSearch: 'إغلاق البحث',
@@ -941,7 +942,7 @@ export const STRINGS = {
     barItemSearch: 'زر البحث',
     barBottom: 'الشريط السفلي',
     barItemArabicSurah: 'عرض أسماء السور بالعربية',
-    barItemArabicSurahHint: 'في الشريط العلوي ووضع الدراسة.',
+    barItemArabicSurahHint: 'في كل التطبيق.',
     barPreview: 'معاينة',
     barItemTheme: 'زر المظهر',
     barItemLayout: 'زر التخطيط',
@@ -1215,9 +1216,21 @@ export function formatSurahName(meta) {
   return isRtl() ? (meta.ar || meta.name || '') : (meta.en || meta.englishName || '');
 }
 
-/** The top bar and Study Mode can name surahs in Arabic while the app is in English. */
+/** Customize UI can show surah names in Arabic while the app is in English. Shared text and feedback keep the English ones. */
 export function showsArabicSurahNames() {
   return isRtl() || getState().bottomBar.arabicSurah;
+}
+
+/** A surah's name as shown in the app, for plain text. Marked so that the numbers after an Arabic name stay after it. */
+export function shownSurahName(meta) {
+  return showsArabicSurahNames() && !isRtl() ? `\u2068${meta.ar}\u2069` : formatSurahName(meta);
+}
+
+/** The same as HTML, in the app's Arabic lettering. */
+export function surahNameHtml(meta) {
+  return showsArabicSurahNames() && !isRtl()
+    ? `<bdi class="arabic-surah-name" lang="ar">${escapeHtml(meta.ar)}</bdi>`
+    : escapeHtml(formatSurahName(meta));
 }
 
 /** Fills the top bar's surah name. */

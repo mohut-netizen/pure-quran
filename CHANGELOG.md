@@ -4,6 +4,11 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## January 1, 2027
 
+### v177
+- "Show Surah Names in Arabic" now applies throughout the app: bookmarks, saved verses, notes, search, the Juz and Page tabs, and sharing
+- Pinned surahs have their own heading in Navigate and match the Quick Landmarks buttons
+- In Arabic, the bar at the bottom of Study Mode is the same height as in English
+
 ### v176
 - Navigate always opens at the top, where the search box and your pinned surahs are
 - Pins have a richer color in the dark theme

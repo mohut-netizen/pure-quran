@@ -77,7 +77,7 @@
     <div class="chrome-top-inner">
       <button id="btn-nav-jump" class="nav-pill" type="button" aria-label="Open Surah, Verse, Juz, or Page navigation" data-i18n-aria-label="ariaNavJump">
         <span class="nav-pill-title">
-          <span class="nav-pill-surah" id="hud-surah">Al-Fatihah</span>
+          <span class="nav-pill-surah" id="hud-surah">Al-Faatiha</span>
           <svg class="nav-pill-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
         </span>
         <span class="nav-pill-meta" id="hud-meta">Juz 1 · Page 1</span>
@@ -396,7 +396,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input id="surah-search-input" type="search" enterkeyhint="search" dir="auto" placeholder="Surah name, number, or 2:255…" data-i18n-placeholder="searchSurahPlaceholder" aria-label="Find a surah" data-i18n-aria-label="ariaSurahSearch" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
           </div>
-          <div id="pinned-surahs" class="pinned-surahs hidden" role="group" aria-label="Pinned surahs" data-i18n-aria-label="ariaPinnedSurahs"></div>
+          <div id="pinned-surahs" class="pinned-surahs hidden" role="group" aria-labelledby="pinned-surahs-title">
+            <div id="pinned-surahs-title" class="settings-heading" data-i18n="pinnedSurahs">Pinned Surahs</div>
+            <div id="pinned-surahs-row" class="pinned-surahs-row"></div>
+          </div>
           <div id="surah-list" class="surah-list"></div>
         </div>
 
@@ -428,15 +431,15 @@
               <input id="page-jump-input" type="number" min="1" max="604" value="1" inputmode="numeric" />
               <button id="btn-page-jump-go" class="primary-btn" type="button" data-i18n="goToPage">Go to Page</button>
             </div>
-            <div id="page-jump-preview" class="page-jump-preview">Page 1 · Al-Fatihah · Juz 1</div>
+            <div id="page-jump-preview" class="page-jump-preview">Page 1 · Al-Faatiha · Juz 1</div>
             <div class="settings-heading quick-pages-label" data-i18n="quickLandmarks">Quick Landmarks</div>
             <div class="quick-pages-grid">
-              <button type="button" class="quick-page-chip" data-jump-page="1" data-i18n="landmarkFatihah">Al-Fatihah (1)</button>
-              <button type="button" class="quick-page-chip" data-jump-page="2" data-i18n="landmarkBaqarah">Al-Baqarah (2)</button>
+              <button type="button" class="quick-page-chip" data-jump-page="1" data-landmark-surah="1" data-i18n="landmarkFatihah">Al-Faatiha (1)</button>
+              <button type="button" class="quick-page-chip" data-jump-page="2" data-landmark-surah="2" data-i18n="landmarkBaqarah">Al-Baqara (2)</button>
               <button type="button" class="quick-page-chip" data-jump-page="42" data-i18n="landmarkKursi">Ayat al-Kursi (42)</button>
-              <button type="button" class="quick-page-chip" data-jump-page="293" data-i18n="landmarkKahf">Al-Kahf (293)</button>
-              <button type="button" class="quick-page-chip" data-jump-page="440" data-i18n="landmarkYasin">Ya-Sin (440)</button>
-              <button type="button" class="quick-page-chip" data-jump-page="562" data-i18n="landmarkMulk">Al-Mulk (562)</button>
+              <button type="button" class="quick-page-chip" data-jump-page="293" data-landmark-surah="18" data-i18n="landmarkKahf">Al-Kahf (293)</button>
+              <button type="button" class="quick-page-chip" data-jump-page="440" data-landmark-surah="36" data-i18n="landmarkYasin">Yaseen (440)</button>
+              <button type="button" class="quick-page-chip" data-jump-page="562" data-landmark-surah="67" data-i18n="landmarkMulk">Al-Mulk (562)</button>
               <button type="button" class="quick-page-chip" data-jump-page="582" data-i18n="landmarkJuzAmma">Juz Amma (582)</button>
               <button type="button" class="quick-page-chip" data-jump-page="604" data-i18n="landmarkLastPage">Last Page (604)</button>
             </div>
@@ -790,7 +793,7 @@
           <section class="settings-section english-only">
             <h3 class="settings-heading" data-i18n="barSurahNames">Surah Names</h3>
             <div class="option-card">
-              <label class="option-row"><span class="ref-cat-icon option-letters" aria-hidden="true" lang="ar">أب</span><span class="ref-cat-text"><span class="ref-cat-title" data-i18n="barItemArabicSurah">Show Surah Names in Arabic</span><span class="ref-cat-sub" data-i18n="barItemArabicSurahHint">In the top bar and in Study Mode.</span></span><input type="checkbox" class="ios-switch" data-bar-toggle="arabicSurah" aria-label="Show Surah Names in Arabic" data-i18n-aria-label="barItemArabicSurah" /></label>
+              <label class="option-row"><span class="ref-cat-icon option-letters" aria-hidden="true" lang="ar">أب</span><span class="ref-cat-text"><span class="ref-cat-title" data-i18n="barItemArabicSurah">Show Surah Names in Arabic</span><span class="ref-cat-sub" data-i18n="barItemArabicSurahHint">Throughout the app. The list in Navigate shows both.</span></span><input type="checkbox" class="ios-switch" data-bar-toggle="arabicSurah" aria-label="Show Surah Names in Arabic" data-i18n-aria-label="barItemArabicSurah" /></label>
             </div>
           </section>
 

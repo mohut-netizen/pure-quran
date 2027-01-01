@@ -2,6 +2,11 @@
 
 The main updates to the app, newest first. Small fixes are left out.
 
+## January 1, 2027
+
+### v172
+- On an iPad held sideways, Mushaf View fills the width with larger text and scrolls, and Continuous Scroll uses the sides of the screen
+
 ## December 31, 2026
 
 ### v171

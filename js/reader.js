@@ -1,7 +1,7 @@
 import { WordPeek, findWordAt } from './word-peek.js';
 import { TOTAL_PAGES, getSurahMeta, pageOfVerse } from './meta.js';
 import { fetchPage, fetchPageEdition, fetchPageTransliteration, fetchV4Layout, fetchPageWords, fetchVerse, escapeHtml } from './api.js';
-import { desktopQuery, getReaderTranslation, getReadingMode, getState, setLastPosition, setReadingMode, showsTajweed } from './store.js';
+import { desktopQuery, getReaderTranslation, getReadingMode, getState, setLastPosition, setReadingMode, showsTajweed, sidewaysQuery } from './store.js';
 import { formatSurahName, t } from './i18n.js';
 import { loadQuranText, quranVerseHtml, quranWordHtml, shownQuranFont, verseNumberHtml } from './quran-text.js';
 import { hasPrintFont, loadPrintFont, printGlyphsHtml } from './print-font.js';
@@ -959,8 +959,8 @@ export class QuranReader {
     const availW = body.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     if (availH < 80 || availW < 100) return;
 
-    // Short landscape phones scroll vertically, so there only the width limits the letter size
-    const canScroll = window.innerWidth > window.innerHeight && window.innerHeight < 500;
+    // Phones and tablets held sideways scroll vertically, so there only the width limits the letter size
+    const canScroll = sidewaysQuery.matches;
     const grid = gridOf(body.querySelector('.mushaf-lines'));
     const size = canScroll
       ? availW / grid.column
@@ -979,7 +979,7 @@ export class QuranReader {
   }
 
   /**
-   * On phones held sideways the bars need more space above the first line than the page details do.
+   * On phones and tablets held sideways the bars need more space above the first line than the page details do.
    * Showing or hiding them mid-page scrolls by the difference, so the text stays still.
    */
   keepSidewaysPlace() {
@@ -1042,7 +1042,7 @@ export class QuranReader {
 
       this.pageBody.innerHTML = renderedHtml;
       this.pageBody.scrollTop = 0;
-      this.pageStage.scrollTop = 0; // what scrolls on phones held sideways
+      this.pageStage.scrollTop = 0; // what scrolls on phones and tablets held sideways
 
       this.fitMushafPage();
 

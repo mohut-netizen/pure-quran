@@ -36,6 +36,9 @@ export const mouseQuery = window.matchMedia('(hover: hover) and (pointer: fine)'
 /** A window with a mouse and room for the mushaf's lines. css/styles.css has the same condition. */
 export const desktopQuery = window.matchMedia('(min-width: 860px) and (min-height: 500px) and (hover: hover) and (pointer: fine)');
 
+/** A phone or tablet held sideways, where one-screen Mushaf View scrolls. css/styles.css has the same condition. */
+export const sidewaysQuery = window.matchMedia('(orientation: landscape) and (max-height: 499px), (orientation: landscape) and (pointer: coarse)');
+
 /** The layout on screen. On desktop, Continuous Scroll and the one-screen Mushaf View are one. */
 export function getReadingMode() {
   return desktopQuery.matches && state.readingMode === 'page' ? 'scroll' : state.readingMode;

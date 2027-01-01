@@ -1638,6 +1638,20 @@ p.study-prose.bismillah-translation {
   }
 }
 
+/* Tablets held sideways: the text uses the sides of the screen. Translations keep a comfortable line length. */
+@media (orientation: landscape) and (pointer: coarse) {
+  body:not(.mode-translation) .continuous-view {
+    max-width: 92vw;
+  }
+}
+
+/* Between the page arrows */
+@media (orientation: landscape) and (pointer: coarse) and (min-width: 860px) and (min-height: 500px) {
+  .page-stage {
+    max-width: calc(100% - 132px);
+  }
+}
+
 /* Page details shown while the bars are hidden: directly above and below the text, as wide as it */
 .page-info {
   position: absolute;
@@ -1673,10 +1687,10 @@ body.chrome-hidden .page-info {
   top: calc(100% - var(--mushaf-inset, 0px));
 }
 
-/* On phones held sideways the page scrolls over the whole screen, and its details scroll with it: the surah and
+/* On phones and tablets held sideways (sidewaysQuery in js/store.js) the page scrolls over the whole screen, and its details scroll with it: the surah and
    juz before the first line, the page and hizb after the last. While the bars are shown, the details keep the
    bars' space instead, so that both lines can be scrolled clear of them (see keepSidewaysPlace in reader.js). */
-@media (orientation: landscape) and (max-height: 499px) {
+@media (orientation: landscape) and (max-height: 499px), (orientation: landscape) and (pointer: coarse) {
   body .page-view.page-view {
     padding-block: 0;
   }

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="What Safa Quran keeps on your device, what it sends, and why." />
+  <title>Privacy — Safa Quran</title>
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <!-- What this page says must match the app: the feedback fields in js/feedback.js and the services in js/api.js, js/audio.js, js/share.js, js/print-font.js and index.html -->
+  <script>
+    // The app's own language and theme, when it has been used on this device
+    (function () {
+      var root = document.documentElement;
+      var saved = {};
+      try { saved = JSON.parse(localStorage.getItem('safa-quran-state-v1')) || {}; } catch (e) {}
+      var theme = (saved.theme || {}).overrideTheme || (saved.theme || {}).mode;
+      if (theme !== 'light' && theme !== 'dark' && theme !== 'sepia') {
+        theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      root.setAttribute('data-theme', theme);
+      window.showLanguage = function (lang) {
+        root.lang = lang;
+        root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        document.title = lang === 'ar' ? 'الخصوصية — صفا' : 'Privacy — Safa Quran';
+      };
+      showLanguage(saved.language === 'ar' || location.hash === '#ar' ? 'ar' : 'en');
+      // The Android app shows this page in the app's place, so its Back button returns to the app
+      if (window.SafaAndroid) window.safaBridge = { back: function () { location.replace('./'); return true; } };
+    })();
+  </script>
+  <style>
+    :root { --page: #FBF8F1; --text: #1B201E; --soft: #5B645F; --accent: #1F5E4B; --border: #E5DDCC; color-scheme: light; }
+    [data-theme="sepia"] { --page: #F2E7D0; --text: #2B2117; --soft: #685642; --accent: #315944; --border: #D9C9A9; }
+    [data-theme="dark"] { --page: #1E2022; --text: #E7E5DE; --soft: #A4A8AE; --accent: #52B090; --border: #36393E; color-scheme: dark; }
+    body {
+      margin: 0 auto;
+      max-width: 680px;
+      padding: calc(20px + var(--safe-top, env(safe-area-inset-top))) 20px calc(48px + var(--safe-bottom, env(safe-area-inset-bottom)));
+      background: var(--page);
+      color: var(--text);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Naskh Arabic', 'Geeza Pro', sans-serif;
+    }
+    html { background: var(--page); -webkit-text-size-adjust: 100%; }
+    html[lang="en"] [lang="ar"]:not(button), html[lang="ar"] [lang="en"]:not(button) { display: none; }
+    nav { display: flex; justify-content: space-between; align-items: center; }
+    nav a, nav button { padding: 10px 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+    html[lang="en"] nav button[lang="en"], html[lang="ar"] nav button[lang="ar"] { display: none; }
+    a { color: var(--accent); }
+    h1 { margin: 16px 0 4px; font-size: 28px; line-height: 1.25; }
+    h2 { margin: 32px 0 8px; font-size: 19px; }
+    p, ul, dl { margin: 0 0 12px; }
+    ul { padding-inline-start: 22px; }
+    li { margin-bottom: 6px; }
+    .date { color: var(--soft); font-size: 14px; }
+    dl > div { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    dt { font-weight: 600; }
+    dd { margin: 0; color: var(--soft); }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="./"><span lang="en">Open Safa Quran</span><span lang="ar">فتح صفا</span></a>
+    <button type="button" lang="ar" onclick="showLanguage('ar')">العربية</button>
+    <button type="button" lang="en" onclick="showLanguage('en')">English</button>
+  </nav>
+
+  <main lang="en">
+    <h1>Privacy</h1>
+    <p class="date">Last updated: December 31, 2026</p>
+    <p>This covers the Safa Quran website and app. There are no accounts, no ads and no tracking or analytics. We receive information about you only when you send feedback.</p>
+
+    <h2>What stays on your device</h2>
+    <ul>
+      <li>Your settings, bookmark, previous places, saved verses and notes.</li>
+      <li>Your location, only if you choose to use it for light and dark themes that follow sunrise and sunset. It is rounded to about 1 km and is never sent to us.</li>
+      <li>Quran text, fonts and books you have opened, so they load again without internet.</li>
+    </ul>
+    <p>We can't see any of this. If backup is on, your phone may include it in your own backup. You can delete it by resetting the app in Settings or by removing the app or website data.</p>
+
+    <h2>What you send with feedback</h2>
+    <p>The app sends this only when you press Send Feedback. The details it found by itself are listed above the button.</p>
+    <dl>
+      <div><dt>Category and message</dt><dd>To understand what you are reporting. If you report a verse, its name and a link to it are added.</dd></div>
+      <div><dt>Platform and its version, such as Android 16</dt><dd>To find problems that happen only on some systems.</dd></div>
+      <div><dt>Device model, such as Pixel 8</dt><dd>To find problems that happen only on some devices. If your device doesn't tell the app, you are asked, and you can leave it empty.</dd></div>
+      <div><dt>Browser, or that you use the installed app</dt><dd>To repeat the problem the way you saw it.</dd></div>
+      <div><dt>Email address, only if you enter it</dt><dd>To reply to you about your feedback.</dd></div>
+    </dl>
+    <p>Feedback is collected with Google Forms, so Google stores it under <a href="https://policies.google.com/privacy">its privacy policy</a>. We use it only to answer you and improve the app. We don't sell it or use it for ads.</p>
+
+    <h2>Services the app connects to</h2>
+    <p>The app loads its content from the services below. Like any website you visit, they receive your internet (IP) address, basic browser details, and which content was requested, such as a surah or a recitation. They don't receive your notes, saved verses or location.</p>
+    <ul>
+      <li>Cloudflare: hosts the app</li>
+      <li>AlQuran Cloud and Islamic Network: Quran text, translations and recitations</li>
+      <li>Quran.com and Quran Foundation: words, word audio, surah introductions and page fonts</li>
+      <li>QuranEnc: translations and word meanings</li>
+      <li>EveryAyah: recitations</li>
+      <li>jsDelivr: tafsir and transliteration</li>
+      <li>Google Fonts: fonts of the app's interface</li>
+    </ul>
+
+    <h2>Questions, or deleting your feedback</h2>
+    <p>Write to us with Send Feedback in Settings, About, or with <a href="https://docs.google.com/forms/d/e/1FAIpQLSd0H7LR_ZqM5vGrI4YbP4oCh9EWrJbgP3293MNfaptZNv5SbQ/viewform">this form</a>. To have feedback deleted, tell us roughly when you sent it and what it said, so we can find it. Add your email if you want a reply.</p>
+
+    <h2>Changes</h2>
+    <p>If what the app collects changes, we will update this page and the date at the top.</p>
+  </main>
+
+  <main lang="ar">
+    <h1>الخصوصية</h1>
+    <p class="date">آخر تحديث: 31 ديسمبر 2026</p>
+    <p>تشمل هذه الصفحة موقع صفا وتطبيقه. لا حسابات ولا إعلانات ولا تتبّع ولا تحليلات. لا تصلنا معلومات عنك إلا عندما ترسل ملاحظة.</p>
+
+    <h2>ما يبقى على جهازك</h2>
+    <ul>
+      <li>إعداداتك وعلامتك ومواضعك السابقة وآياتك المحفوظة وملاحظاتك عليها.</li>
+      <li>موقعك، فقط إن اخترت استخدامه ليتبع المظهر الفاتح والداكن شروق الشمس وغروبها. يُقرَّب إلى نحو كيلومتر واحد ولا يُرسل إلينا أبدًا.</li>
+      <li>ما فتحته من نص القرآن والخطوط والكتب، ليعمل دون إنترنت.</li>
+    </ul>
+    <p>لا يمكننا رؤية شيء من ذلك. إن كان النسخ الاحتياطي مفعّلًا، فقد يضيفه هاتفك إلى نسختك الاحتياطية الخاصة. يمكنك حذفه بإعادة ضبط التطبيق من الإعدادات، أو بإزالة التطبيق أو بيانات الموقع.</p>
+
+    <h2>ما ترسله مع الملاحظة</h2>
+    <p>لا يرسل التطبيق هذه المعلومات إلا عندما تضغط على إرسال الملاحظة. وما يعرفه من تلقاء نفسه مذكور فوق الزر.</p>
+    <dl>
+      <div><dt>النوع والرسالة</dt><dd>لنفهم ما تبلّغ عنه. وإن أبلغت عن آية، يُضاف اسمها ورابطها.</dd></div>
+      <div><dt>النظام وإصداره، مثل أندرويد 16</dt><dd>لنجد المشكلات التي تظهر في بعض الأنظمة فقط.</dd></div>
+      <div><dt>طراز الجهاز، مثل Pixel 8</dt><dd>لنجد المشكلات التي تظهر في بعض الأجهزة فقط. إن لم يُفصح عنه جهازك نسألك، ويمكنك تركه فارغًا.</dd></div>
+      <div><dt>المتصفح، أو أنك تستخدم التطبيق المثبّت</dt><dd>لنكرر المشكلة كما ظهرت لك.</dd></div>
+      <div><dt>البريد الإلكتروني، فقط إن كتبته</dt><dd>لنرد عليك بشأن ملاحظتك.</dd></div>
+    </dl>
+    <p>تُجمع الملاحظات عبر نماذج Google، فتخزّنها Google وفق <a href="https://policies.google.com/privacy?hl=ar">سياسة الخصوصية الخاصة بها</a>. لا نستخدمها إلا للرد عليك وتحسين التطبيق، ولا نبيعها ولا نستخدمها للإعلانات.</p>
+
+    <h2>الخدمات التي يتصل بها التطبيق</h2>
+    <p>يحمّل التطبيق محتواه من الخدمات أدناه. وكأي موقع تزوره، يصلها عنوانك على الإنترنت (IP) ومعلومات أساسية عن المتصفح والمحتوى المطلوب، مثل سورة أو تلاوة. ولا تصلها ملاحظاتك ولا آياتك المحفوظة ولا موقعك.</p>
+    <ul>
+      <li><bdi>Cloudflare</bdi>: استضافة التطبيق</li>
+      <li><bdi>AlQuran Cloud</bdi> و<bdi>Islamic Network</bdi>: نص القرآن والترجمات والتلاوات</li>
+      <li><bdi>Quran.com</bdi> و<bdi>Quran Foundation</bdi>: الكلمات وصوتها وتعريف السور وخطوط الصفحات</li>
+      <li><bdi>QuranEnc</bdi>: الترجمات ومعاني الكلمات</li>
+      <li><bdi>EveryAyah</bdi>: التلاوات</li>
+      <li><bdi>jsDelivr</bdi>: التفاسير والنطق بالأحرف اللاتينية</li>
+      <li><bdi>Google Fonts</bdi>: خطوط واجهة التطبيق</li>
+    </ul>
+
+    <h2>الأسئلة وحذف ملاحظتك</h2>
+    <p>راسلنا من الإعدادات، حول التطبيق، إرسال ملاحظة، أو عبر <a href="https://docs.google.com/forms/d/e/1FAIpQLSd0H7LR_ZqM5vGrI4YbP4oCh9EWrJbgP3293MNfaptZNv5SbQ/viewform">هذا النموذج</a>. لحذف ملاحظة، أخبرنا بوقت إرسالها تقريبًا وبما جاء فيها لنتمكن من إيجادها. أضف بريدك إن أردت ردًا.</p>
+
+    <h2>التغييرات</h2>
+    <p>إن تغيّر ما يجمعه التطبيق، فسنحدّث هذه الصفحة والتاريخ في أعلاها.</p>
+  </main>
+</body>
+</html>

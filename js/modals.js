@@ -50,7 +50,7 @@ import {
 import { attachSheetDrag, attachVerticalDragReorder } from './drag.js';
 import { matchSurahs, matchVerses, normalizeArabic, searchVerses } from './search.js';
 import { buildWhatsNewHtml } from './whatsnew.js';
-import { FEEDBACK_FORM, detectPlatform, isFeedbackConfigured, isHomeScreenApp, submitFeedback } from './feedback.js';
+import { FEEDBACK_FORM, detectDevice, isFeedbackConfigured, submitFeedback } from './feedback.js';
 import {
   formatDay,
   applyLanguageToDocument,
@@ -448,12 +448,43 @@ export class ModalsController {
       this.reportedVerses.push(verse);
     }
     this.renderReportedVerses();
+    this.renderFeedbackDevice();
     this.openOverlay(this.feedbackModal);
     document.getElementById('feedback-status').classList.add('hidden');
     this.feedbackModal.querySelector('.modal-body').scrollTop = 0;
     if (hasTouchKeyboard()) return;
     messageEl.focus({ preventScroll: true });
     messageEl.setSelectionRange(messageEl.value.length, messageEl.value.length);
+  }
+
+  /** Lists what the device told about itself, and shows a box for each thing it didn't. */
+  renderFeedbackDevice() {
+    const device = this.feedbackDevice;
+    if (!device) return;
+    const examples = {
+      version: { iOS: '26.1', iPadOS: '26.1', Android: '16', macOS: '26.1', Windows: '11' }[device.os] || 'Linux',
+      model: { iOS: 'iPhone 15 Pro', iPadOS: 'iPad Air', Android: 'Samsung Galaxy S23', macOS: 'MacBook Air' }[device.os] || 'Surface Laptop',
+      browser: 'Safari',
+    };
+    const fields = Object.keys(examples).map((key) => {
+      const input = document.getElementById(`feedback-${key}`);
+      input.placeholder = t('feedbackExample').replace('{example}', examples[key]);
+      input.parentElement.classList.toggle('hidden', Boolean(device[key]));
+      return input.parentElement;
+    });
+    document.querySelector('label[for="feedback-version"]').textContent =
+      t('feedbackVersionLabel').replace('{os}', device.os || t('feedbackSystem'));
+    document.querySelector('.feedback-device').classList.toggle('hidden', fields.every((el) => el.classList.contains('hidden')));
+
+    const names = { 'iPhone or iPad': t('feedbackPlatformIos'), Other: t('feedbackCatOther') };
+    const browser = device.browser
+      .replace('Home Screen app', t('feedbackHomeScreenApp'))
+      .replace('Android app', t('feedbackAndroidApp'));
+    // Android and Windows are already named by their version
+    const isNamed = device.version.startsWith(device.platform) || (device.platform === 'Other' && device.version);
+    document.getElementById('feedback-detected').innerHTML = [
+      isNamed ? '' : names[device.platform] || device.platform, device.model, device.version, browser,
+    ].filter(Boolean).map((detail) => `<bdi>${escapeHtml(detail)}</bdi>`).join(' · ');
   }
 
   /** The tags of the verses being reported, each with a button to remove it. */
@@ -1757,9 +1788,6 @@ export class ModalsController {
 
     const messageEl = document.getElementById('feedback-message');
     const emailEl = document.getElementById('feedback-email');
-    const platformEl = document.getElementById('feedback-platform');
-    const browserEl = document.getElementById('feedback-browser');
-    const browserOtherEl = document.getElementById('feedback-browser-other');
     const statusEl = document.getElementById('feedback-status');
     const submitBtn = document.getElementById('btn-submit-feedback');
     const fallbackLink = document.getElementById('feedback-fallback-link');
@@ -1797,20 +1825,9 @@ export class ModalsController {
       });
     });
 
-    // The browser is asked, as some (such as Zen) call themselves another. From the Home Screen there is none to name.
-    const platform = detectPlatform();
-    const isFromHomeScreen = () => isHomeScreenApp() && platformEl.value === platform;
-    const syncBrowser = () => {
-      const isAsked = !isFromHomeScreen();
-      document.getElementById('feedback-browser-field').classList.toggle('hidden', !isAsked);
-      browserOtherEl.classList.toggle('hidden', !isAsked || browserEl.value !== 'Other');
-    };
-    platformEl.value = platform;
-    syncBrowser();
-    platformEl.addEventListener('change', syncBrowser);
-    browserEl.addEventListener('change', () => {
-      syncBrowser();
-      if (browserEl.value === 'Other') browserOtherEl.focus();
+    detectDevice().then((device) => {
+      this.feedbackDevice = device;
+      this.renderFeedbackDevice();
     });
 
     messageEl?.addEventListener('input', hideStatus);
@@ -1866,14 +1883,15 @@ export class ModalsController {
       }
 
       try {
-        const browser = isFromHomeScreen()
-          ? 'Home Screen app'
-          : (browserEl.value === 'Other' && browserOtherEl.value.trim()) || browserEl.value;
+        const device = { ...this.feedbackDevice };
+        for (const key of ['version', 'model', 'browser']) {
+          device[key] ||= document.getElementById(`feedback-${key}`).value.trim();
+        }
         // With links to the verses, so that whoever reads the report can open them
         const verses = this.reportedVerses;
         const links = verses.map((v) => buildVerseLink(v.surah, v.ayah)).join('\n');
         const report = verses.length ? `${verses.map(formatReportedVerse).join(', ')}: ${message}\n\n${links}` : message;
-        await submitFeedback({ category: selectedCategory, message: report, platform: platformEl.value, browser, email });
+        await submitFeedback({ category: selectedCategory, message: report, ...device, email });
         if (messageEl) messageEl.value = '';
         this.reportedVerses = [];
         this.renderReportedVerses();

@@ -6240,13 +6240,14 @@ html[lang="ar"] .ob-gesture-desc {
   text-align: start;
 }
 
-:is(button, label).option-row {
+:is(button, label, a).option-row {
   cursor: pointer;
+  text-decoration: none;
   transition: background-color 0.14s ease;
 }
 
 @media (hover: hover) {
-  :is(button, label).option-row:hover {
+  :is(button, label, a).option-row:hover {
     background: var(--bg-subtle);
   }
 }
@@ -6617,7 +6618,7 @@ html[dir="rtl"] .subview-back-btn svg {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* Platform and Browser side by side */
+/* What the device didn't tell about itself, side by side */
 .feedback-device {
   display: flex;
   gap: 10px;
@@ -6638,6 +6639,18 @@ html[dir="rtl"] .subview-back-btn svg {
 .feedback-input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.feedback-sent {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.feedback-sent a {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .feedback-status {

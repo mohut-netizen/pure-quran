@@ -4,6 +4,11 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## December 31, 2026
 
+### v171
+- Send Feedback fills in your device's details by itself, shows what it found, and asks only for what is missing
+- A new "General Feedback" category
+- A Privacy page, in Settings, About: what stays on your device, what feedback sends and why
+
 ### v170
 - On phones and tablets, Send Feedback opens taller and stays still while you write your message. The keyboard appears once you tap a field
 

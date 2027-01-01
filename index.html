@@ -875,6 +875,7 @@
           <section class="settings-section">
             <div class="option-card">
               <button id="btn-open-feedback" type="button" class="option-row" aria-haspopup="dialog"><span class="ref-cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M12 14h.01"/></svg></span><span class="ref-cat-text"><span class="ref-cat-title" data-i18n="feedbackHeading">Send Feedback</span></span><svg class="ref-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+              <a class="option-row" href="./privacy" target="_blank" rel="noopener"><span class="ref-cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 7.9-7.5 9.5-4.4-1.6-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.2 10"/></svg></span><span class="ref-cat-text"><span class="ref-cat-title" data-i18n="privacyHeading">Privacy</span></span><svg class="ref-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></a>
             </div>
           </section>
 
@@ -1129,6 +1130,7 @@
             <button type="button" class="feedback-cat-pill active" data-feedback-cat="Bug" aria-checked="true" role="radio" data-i18n="feedbackCatBug">Bug</button>
             <button type="button" class="feedback-cat-pill" data-feedback-cat="Suggestion" aria-checked="false" role="radio" data-i18n="feedbackCatSuggestion">Suggestion</button>
             <button type="button" class="feedback-cat-pill" data-feedback-cat="Translation" aria-checked="false" role="radio" data-i18n="feedbackCatTranslation">Translation</button>
+            <button type="button" class="feedback-cat-pill" data-feedback-cat="General Feedback" aria-checked="false" role="radio" data-i18n="feedbackCatGeneral">General Feedback</button>
             <button type="button" class="feedback-cat-pill" data-feedback-cat="Other" aria-checked="false" role="radio" data-i18n="feedbackCatOther">Other</button>
           </div>
 
@@ -1139,26 +1141,28 @@
             <textarea id="feedback-message" class="feedback-textarea" rows="4" maxlength="2000" placeholder="Tell us what happened or what you'd like to see…" data-i18n-placeholder="feedbackMessagePlaceholder" required></textarea>
           </div>
 
-          <div class="feedback-device">
-            <div class="feedback-field">
-              <label for="feedback-platform" data-i18n="feedbackPlatformLabel">Platform</label>
-              <select id="feedback-platform" class="feedback-input">
-                <option value="iPhone or iPad" data-i18n="feedbackPlatformIos">iPhone or iPad</option><option value="Android">Android</option><option value="Mac">Mac</option><option value="Windows">Windows</option><option value="Other" data-i18n="feedbackCatOther">Other</option>
-              </select>
+          <!-- Only what the device doesn't tell by itself is asked (js/feedback.js) -->
+          <div class="feedback-device hidden">
+            <div class="feedback-field hidden">
+              <label for="feedback-version"></label>
+              <input id="feedback-version" class="feedback-input" type="text" maxlength="60" autocomplete="off" />
             </div>
-            <div id="feedback-browser-field" class="feedback-field">
+            <div class="feedback-field hidden">
+              <label for="feedback-model" data-i18n="feedbackModelLabel">Device model (optional)</label>
+              <input id="feedback-model" class="feedback-input" type="text" maxlength="60" autocomplete="off" />
+            </div>
+            <div class="feedback-field hidden">
               <label for="feedback-browser" data-i18n="feedbackBrowserLabel">Browser (optional)</label>
-              <select id="feedback-browser" class="feedback-input">
-                <option value="" data-i18n="feedbackBrowserChoose">Choose…</option><option value="Safari">Safari</option><option value="Chrome">Chrome</option><option value="Edge">Edge</option><option value="Firefox">Firefox</option><option value="Other" data-i18n="feedbackCatOther">Other</option>
-              </select>
+              <input id="feedback-browser" class="feedback-input" type="text" maxlength="60" autocomplete="off" />
             </div>
           </div>
-          <input id="feedback-browser-other" class="feedback-input hidden" type="text" maxlength="60" autocomplete="off" placeholder="Browser name, such as Zen" aria-label="Browser name" data-i18n-placeholder="feedbackBrowserOther" data-i18n-aria-label="feedbackBrowserOther" />
 
           <div class="feedback-field">
             <label for="feedback-email" data-i18n="feedbackEmailLabel">Email (optional)</label>
             <input id="feedback-email" class="feedback-input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" data-i18n-placeholder="feedbackEmailPlaceholder" />
           </div>
+
+          <p class="feedback-sent"><span data-i18n="feedbackSentWith">Sent with your message:</span> <span id="feedback-detected"></span>. <a href="./privacy" target="_blank" rel="noopener" data-i18n="privacyHeading">Privacy</a></p>
 
           <div id="feedback-status" class="feedback-status hidden" role="status" aria-live="polite"></div>
 

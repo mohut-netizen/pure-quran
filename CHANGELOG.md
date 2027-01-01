@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## January 1, 2027
 
+### v173
+- On phones and tablets held sideways, Mushaf View stays still when the bars come and go
+- On iPad, the top and bottom bars line up, the Tajweed color key has larger text, and the page arrows are fainter and hide with the bars
+
 ### v172
 - On an iPad held sideways, Mushaf View fills the width with larger text and scrolls, and Continuous Scroll uses the sides of the screen
 

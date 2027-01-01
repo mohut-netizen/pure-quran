@@ -1577,16 +1577,21 @@ p.study-prose.bismillah-translation {
   transform: translateY(-50%);
   width: 42px;
   height: 64px;
-  border: 1px solid var(--border);
-  background: var(--bg-chrome);
-  backdrop-filter: blur(10px);
-  border-radius: 14px;
+  border: 0;
+  background: transparent;
   color: var(--text-secondary);
+  opacity: 0.55;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   z-index: 15;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: opacity 0.24s ease, visibility 0.24s;
+}
+
+/* The arrows come and go with the bars */
+body.chrome-hidden .page-edge-arrow {
+  opacity: 0;
+  visibility: hidden;
 }
 
 .page-edge-arrow svg {
@@ -1594,9 +1599,10 @@ p.study-prose.bismillah-translation {
   height: 22px;
 }
 
-.page-edge-arrow:hover {
-  background: var(--bg-surface);
-  color: var(--text-primary);
+@media (hover: hover) {
+  body:not(.chrome-hidden) .page-edge-arrow:hover {
+    opacity: 1;
+  }
 }
 
 .page-edge-left { left: 16px; }
@@ -1687,9 +1693,10 @@ body.chrome-hidden .page-info {
   top: calc(100% - var(--mushaf-inset, 0px));
 }
 
-/* On phones and tablets held sideways (sidewaysQuery in js/store.js) the page scrolls over the whole screen, and its details scroll with it: the surah and
-   juz before the first line, the page and hizb after the last. While the bars are shown, the details keep the
-   bars' space instead, so that both lines can be scrolled clear of them (see keepSidewaysPlace in reader.js). */
+/* On phones and tablets held sideways (sidewaysQuery in js/store.js) the page scrolls over the whole screen, and
+   its details scroll with it: the surah and juz before the first line, the page and hizb after the last. They always
+   keep the bars' space, so both lines can be scrolled clear of the bars and the text stays still when those
+   come and go. */
 @media (orientation: landscape) and (max-height: 499px), (orientation: landscape) and (pointer: coarse) {
   body .page-view.page-view {
     padding-block: 0;
@@ -1722,16 +1729,10 @@ body.chrome-hidden .page-info {
   .page-info-top {
     order: -1;
     height: calc(var(--chrome-h) + var(--safe-top) + 8px);
+    padding-top: calc(8px + var(--safe-top));
   }
   .page-info-bottom {
     height: calc(80px + var(--safe-bottom));
-  }
-  body.chrome-hidden .page-info-top {
-    height: calc(34px + var(--safe-top));
-    padding-top: calc(8px + var(--safe-top));
-  }
-  body.chrome-hidden .page-info-bottom {
-    height: calc(34px + var(--safe-bottom));
   }
 }
 
@@ -3338,6 +3339,49 @@ body.chrome-hidden .audio-mini-bar {
   }
 }
 
+/* Tablets: the bottom bar and the Tajweed color key are as wide as the top bar, as on computers */
+@media (pointer: coarse) and (min-width: 640px) and (min-height: 500px) {
+  .chrome-bottom .chrome-bottom-inner,
+  .tajweed-mini-legend .tj-mini-grid {
+    max-width: 920px;
+    padding-inline: max(14px, var(--safe-left)) max(14px, var(--safe-right));
+  }
+  .chrome-bottom .tajweed-mini-legend {
+    padding-inline: 0;
+  }
+  /* Larger text than on computers, as a tablet's pixels are smaller */
+  .chrome-bottom .tj-mini-item {
+    gap: 5px;
+  }
+  .chrome-bottom .tj-mini-item .tj-dot {
+    width: 10px;
+    height: 10px;
+  }
+  .chrome-bottom .tj-mini-label {
+    font-size: 13px;
+  }
+  html[lang="ar"] .chrome-bottom .tajweed-mini-legend {
+    padding-top: 9px;
+  }
+  html[lang="ar"] .chrome-bottom .tj-mini-label {
+    font-size: 15px;
+    line-height: 17px;
+  }
+}
+/* Held sideways, the color key is one row from edge to edge, and needs a little more space after the page's last line */
+@media (orientation: landscape) and (pointer: coarse) and (min-width: 640px) and (min-height: 500px) {
+  .chrome-bottom .tajweed-mini-legend {
+    padding-block: 6px;
+  }
+  .tajweed-mini-legend .tj-mini-grid {
+    display: flex;
+    justify-content: space-between;
+  }
+  .page-info-bottom {
+    height: calc(90px + var(--safe-bottom));
+  }
+}
+
 /* Study Mode scrolls as one, from the verse to the end of the panel */
 .sheet-scroll {
   position: relative;
@@ -4805,8 +4849,12 @@ html[lang="ar"] {
 
 /* The bars and small buttons. Phones keep their English sizes, as the font's larger letters are enough there */
 html[lang="ar"] .chrome-bottom .tj-mini-label {
-  line-height: 14px;
   overflow: visible;
+}
+@media (max-width: 639px), (max-height: 499px), (pointer: fine) {
+  html[lang="ar"] .chrome-bottom .tj-mini-label {
+    line-height: 14px;
+  }
 }
 html[lang="ar"] .chrome-bottom .bottom-page-label {
   line-height: 16px;

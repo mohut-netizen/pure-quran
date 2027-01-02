@@ -668,6 +668,74 @@ export function formatStudyTextToHtml(rawText) {
     .join('');
 }
 
+/** Where the editor's note opened by the "[[" at `start` ends, or -1 if it is never closed. */
+function endOfNote(text, start) {
+  let close = text.indexOf(']]', start);
+  // A note can hold another note
+  const inner = text.indexOf('[[', start + 2);
+  if (close > 0 && inner > 0 && inner < close) {
+    const next = text.indexOf('[[', inner + 2);
+    close = text.indexOf(']]', close + 2);
+    if (next > 0 && next < close) return -1;
+  }
+  if (close < 0) return -1;
+  // In "[[… [x]]]" the first bracket belongs to the "[x]"
+  const body = text.slice(start + 2, close);
+  if (text[close + 2] === ']' && body.split('[').length > body.split(']').length) close += 1;
+  return close;
+}
+
+const toArabicDigits = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+
+/**
+ * An Arabic tafsir as HTML. The source has its editors' notes inside the text, as "[[…]]": each becomes a small
+ * number, which shows the note below its paragraph. Also drops what is left of the source's own formatting:
+ * a backslash before a quotation mark, and lines with only asterisks or a full stop. The words stay as they are.
+ * `noteLabel` names a note's button, from its number.
+ */
+export function formatArabicTafsirToHtml(rawText, noteLabel) {
+  if (!rawText) return '';
+  const text = rawText
+    .replace(/\\+"/g, '"')
+    .replace(/^[ \t]*(?:(?:\*[ \t]*)+|\.[ \t]*)$/gm, '');
+
+  const notes = [];
+  let marked = '';
+  let from = 0;
+  for (let start = text.indexOf('[['); start >= 0; start = text.indexOf('[[', from)) {
+    const end = endOfNote(text, start);
+    if (end < 0) {
+      marked += text.slice(from, start + 2);
+      from = start + 2;
+      continue;
+    }
+    // The number stands where the note did, after the punctuation that followed it, unless there is some before it too
+    const before = text.slice(from, start).replace(/ +$/, '');
+    const punctuation = /[.،؛:]$/.test(before) ? null : /^ *([.،؛])(?!\.)/.exec(text.slice(end + 2, end + 12));
+    marked += before + (punctuation?.[1] ?? '') + `\uE000${notes.length}\uE001`;
+    notes.push(text.slice(start + 2, end).trim());
+    from = end + 2 + (punctuation?.[0].length ?? 0);
+  }
+  marked += text.slice(from);
+
+  // Each note goes inside its paragraph, at the end
+  return formatStudyTextToHtml(marked).replace(/<p>([^]*?)<\/p>/g, (_, body) => {
+    let below = '';
+    const number = (_, i) => {
+      const n = Number(i) + 1;
+      const note = formatStudyTextToHtml(notes[i]).replace(/<\/p><p>/g, '<br>').replace(/<\/?p>/g, '');
+      below += `<span class="tafsir-note" data-note="${n}" hidden><b>${toArabicDigits(n)}</b> ${note}</span>`;
+      return `<button class="tafsir-note-ref" type="button" data-note-ref="${n}" aria-expanded="false" aria-label="${escapeHtml(noteLabel(n))}">${toArabicDigits(n)}</button>`;
+    };
+    // A number stays on the line of the word before it
+    const withNumbers = body.replace(/(\S*?)((?:\uE000\d+\uE001)+)/g, (_, word, marks) => {
+      const numbers = marks.replace(/\uE000(\d+)\uE001/g, number);
+      return word && word.length < 40 ? `<span class="tafsir-note-word">${word}${numbers}</span>` : word + numbers;
+    });
+    return `<p>${withNumbers}${below}</p>`;
+  });
+}
+
 /** `words` as a pattern that also matches them with vowel marks. */
 const vowelled = (words) => [...words].map((c) => (c === ' ' ? '\\s+' : `${c}[\u064b-\u065f\u0670]*`)).join('');
 const COMMENTARY_START = new RegExp(vowelled('القول في تأويل'));

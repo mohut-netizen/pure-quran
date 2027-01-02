@@ -4,6 +4,10 @@ The main updates to the app, newest first. Small fixes are left out.
 
 ## January 1, 2027
 
+### v184
+- Editors' footnotes in the Arabic tafsir books are now small numbers in the text. Tap one to open its note below the paragraph, and again to close it
+- Stray symbols in the Arabic tafsir, such as `\"` and lines with only asterisks, are gone
+
 ### v183
 - Listen plays right away again, without asking where to start
 

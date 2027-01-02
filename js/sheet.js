@@ -9,6 +9,7 @@ import {
   fetchTranslations,
   fetchVerse,
   fetchWordByWord,
+  formatArabicTafsirToHtml,
   formatCopyArabicVerse,
   formatStudyTextToHtml,
   getCachedVerse,
@@ -70,6 +71,8 @@ export class VerseSheet {
       if (chip) this.playWord(chip);
       const edit = e.target.closest('[data-edit-sources]');
       if (edit) this.onEditTabs(edit.dataset.editSources);
+      const noteRef = e.target.closest('.tafsir-note-ref');
+      if (noteRef) this.toggleTafsirNote(noteRef);
     });
 
     this.btnPlay = document.getElementById('btn-sheet-play');
@@ -1026,6 +1029,20 @@ export class VerseSheet {
     }
   }
 
+  /** Opens or closes an editor's note. One that opens out of sight is scrolled to, with its number still showing. */
+  toggleTafsirNote(ref) {
+    const note = ref.closest('p').querySelector(`.tafsir-note[data-note="${ref.dataset.noteRef}"]`);
+    const opens = note.hidden;
+    note.hidden = !opens;
+    ref.setAttribute('aria-expanded', String(opens));
+    if (!opens) return;
+    const view = this.scroller.getBoundingClientRect();
+    const hiddenBelow = note.getBoundingClientRect().bottom + 12 - view.bottom;
+    const roomAbove = ref.getBoundingClientRect().top - view.top - 60;
+    const by = Math.min(hiddenBelow, roomAbove);
+    if (by > 0) this.scroller.scrollBy({ top: by, behavior: 'smooth' });
+  }
+
   /**
    * Continuous-Scroll Tafsir Stack (Tarteel Style):
    * Stacks all enabled Arabic & English Tafsir books in user-configured order.
@@ -1056,7 +1073,10 @@ export class VerseSheet {
           if (!text) {
             body.innerHTML = `<div class="empty-state" style="padding:12px 6px;">${escapeHtml(t('noTafsirEntry', { ref: `${s}:${a}` }))}</div>`;
           } else {
-            body.innerHTML = `<div class="study-prose ${book.lang === 'ar' ? 'arabic' : ''}" dir="${book.dir}" lang="${book.lang}">${formatStudyTextToHtml(text)}</div>`;
+            const html = book.lang === 'ar'
+              ? formatArabicTafsirToHtml(text, (n) => t('tafsirNoteAria', { n }))
+              : formatStudyTextToHtml(text);
+            body.innerHTML = `<div class="study-prose ${book.lang === 'ar' ? 'arabic' : ''}" dir="${book.dir}" lang="${book.lang}">${html}</div>`;
           }
         } catch {
           if (token !== this.renderToken) return;
